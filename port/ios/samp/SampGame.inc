@@ -86,7 +86,7 @@ extern "C" int samp_ios_checkpoint(float *pos, float *size);
 extern "C" unsigned samp_ios_checkpoint_life();
 extern "C" int samp_ios_race_checkpoint(int *type, float *pos, float *next, float *size);
 extern "C" unsigned samp_ios_race_checkpoint_life();
-extern "C" void samp_ios_send_pickup(int id, int type);
+extern "C" int samp_ios_send_pickup(int id, int type); // LS:36954-36958
 extern "C" int samp_ios_label(int id, unsigned *color, float *pos, float *dist, int *los, int *pid, int *vid, char *text);
 extern "C" int samp_ios_local_id();
 static CVehicle *g_sampVeh[2000];
@@ -1106,8 +1106,7 @@ static void SampWorldPickups()
         }
         else if (samp_ios_spawned() && type != PICKUP_IN_SHOP && now >= g_sampPickNext[i] && CPickups::IsPickUpPickedUp(g_sampPickH[i]))
         {
-            samp_ios_send_pickup(i, type);
-            g_sampPickNext[i] = now + 0.25;
+            if (samp_ios_send_pickup(i, type) == 0) g_sampPickNext[i] = now + 0.25; // LS:36959-36960
         }
     }
 }

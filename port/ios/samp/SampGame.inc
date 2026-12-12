@@ -1403,6 +1403,36 @@ extern "C" int samp_ios_trailer_of(int vid);
 extern "C" void samp_ios_set_trailer(int t);
 extern "C" int samp_ios_trailer_due();
 extern "C" void samp_ios_send_trailer(int vid, const float *pos, const float *q, const float *spd, const float *turn);
+// UNOCC_V1: libsamp runtime_bridge.c:44880 first network-player passenger of a driverless, non-train vehicle
+extern "C" void samp_ios_send_unoccupied(int vid, int seat, const float *roll, const float *rot, const float *pos, const float *spd, const float *turn, float health);
+static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
+{
+    if (vid < 0 || v->pDriver != NULL) return;
+    int m = v->m_nModelIndex;
+    if (m == 537 || m == 538 || m == 569 || m == 570 || m == 449) return; // vehicle_compat_is_train_model
+    int seat = 0;
+    for (int i = 0; i < 7; i++)
+    {
+        CPed *o = v->pPassengers[i];
+        if (!o) continue;
+        bool net = o == me; // ped_is_network_player_compat: local or remote player ped
+        for (int k = 0; k < 1000 && !net; k++) net = g_sampPed[k] == o;
+        if (!net) continue;
+        if (o == me) seat = i + 1;
+        break;
+    }
+    if (!seat) return;
+    CMatrix &mx = v->GetMatrix();
+    const CVector &r = mx.GetRight();
+    const CVector &f = mx.GetForward();
+    CVector a = v->GetPosition();
+    float roll[3] = { r.x, r.y, r.z };
+    float rot[3] = { f.x, f.y, f.z };
+    float pos[3] = { a.x, a.y, a.z };
+    float spd[3] = { v->m_vecMoveSpeed.x, v->m_vecMoveSpeed.y, v->m_vecMoveSpeed.z };
+    float turn[3] = { v->m_vecTurnSpeed.x, v->m_vecTurnSpeed.y, v->m_vecTurnSpeed.z };
+    samp_ios_send_unoccupied(vid, seat, roll, rot, pos, spd, turn, v->m_nHealth);
+}
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -1511,6 +1541,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
             lastPass = 1;
             float ppos[3] = { pp.x, pp.y, pp.z };
             samp_ios_send_passenger(vid, seat, ppos, keys, pad->NewState.LeftStickX, 0);
+            SampUnoccupied(me, cv, vid);
         }
     }
 }

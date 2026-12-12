@@ -2376,7 +2376,7 @@ extern "C" void samp_ios_send_unoccupied(int vid, int seat, const float *roll, c
 {
     static double last = 0;
     if (SampSyncBlocked()) return;
-    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000 || seat < 1 || seat > 7) return;
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return; // UNOCC_V3: PORT-ONLY seat bound removed (libsamp 45172/45202 has none)
     // UNOCC_V2: libsamp 45195-45198 train check on slot->model (vehicle_compat_is_train_model 9332, constants 1075-1079)
     { int m = g_veh[vid].model; if (m == 538 || m == 537 || m == 570 || m == 569 || m == 449) return; }
     for (int i = 0; i < 3; i++)

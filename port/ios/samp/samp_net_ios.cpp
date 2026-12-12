@@ -304,6 +304,7 @@ struct SampPick { int active, model, type; float pos[3]; };
 static SampPick g_pick[4096];
 static unsigned g_pickLife[4096];
 static uint32_t g_pickSeq = 0;
+static double g_specLast = 0; // SPECCTL_V1: libsamp spectator_sync_last_tick (runtime_bridge.c:2812)
 static int g_pickMiss = 0, g_pickN = 0;
 
 struct SampLbl
@@ -849,6 +850,7 @@ static void SampProcessRemote()
             {
                 spT = s->spectate_toggle_seq;
                 SampCamPush(5, s->spectate_toggle != 0 ? 1 : 0, 0, NULL, 0);
+                if (s->spectate_toggle == 0) g_specLast = 0; // SPECCTL_V1: libsamp 37543-37545
                 snprintf(cb, sizeof(cb), "client_control: spectate_toggle seq=%u active=%d", (unsigned)spT, s->spectate_toggle != 0);
                 samp_ios_crumb(cb);
             }
@@ -2175,11 +2177,10 @@ extern "C" int samp_ios_camq_take(int *kind, int *a, int *b, float *f)
 // libsamp client_spectator_sync_compat (45548-45590): every 200 ms, camera position plus the analog axes and the fire key only
 extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int ud)
 {
-    static double last = 0;
     static unsigned n = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
     double t = Now();
-    if (last != 0 && t - last < 0.2) return;
+    if (g_specLast != 0 && t - g_specLast < 0.2) return;
     samp_raknet_spectator_sync o;
     memset(&o, 0, sizeof(o));
     o.left_right_keys = (uint16_t)(int16_t)lr;
@@ -2192,7 +2193,7 @@ extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int u
         return;
     if (samp_raknet_client_send_spectator_sync(g_c, &o) == 0)
     {
-        last = t;
+        g_specLast = t;
         if (n++ % 25 == 0)
         {
             char cb[120];

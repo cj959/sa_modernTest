@@ -34,3 +34,20 @@ PORT-ONLY: ENEXSYNC_V1 interior apply (SampGame.inc:2796-2807), RequestCollision
 | 45857-45859, 45885-45893 | target choice. DIFFERENT: read from the snapshot; libsamp's local clears of spawn flags/outcome (24676-24679, 37215-37218) are not shown equivalent |
 
 PORT-ONLY: :2681-2688 one-time RequestCollision at the ped position on interior change.
+
+## Controllable block (45960-45983), CTLPOS_V2, port head 79e284e65 (pre-patch line numbers)
+
+| libsamp line | port / status |
+|---|---|
+| 45960-45963 | samp_net_ios.cpp:2797-2802 and SampGame.inc:2709. DIFFERENT: g_ctl_seq not reset on reconnect (47252, 47377) |
+| 45964 | samp_net_ios.cpp:2801 |
+| 45965 | SampGame.inc:2742 MakePlayerSafe(cv == 0) (01B4, script2.cpp:590-597) |
+| 45966, 45969 | MISSING: script failure records |
+| 45968 | :2743 bCoorsFrozenByScript (04D7, script7.cpp:405-411) |
+| 45971 | :2744 |
+| 45975-45976 | :2746-2749 |
+| 45977 | :2750 Teleport; CTLPOS_V2 adds matrix position and zero speed (39667-39672) |
+| 45980 | set when queued (samp_net_ios.cpp:2800), not after the apply: DIFFERENT |
+| 45981-45982 | :2752-2754 |
+
+PORT-ONLY: :2736-2739 DisableControlsScript / DisablePlayerControls = 0; :2728-2735 forces cv = 1 at first spawn (not mapped to 46450 here).

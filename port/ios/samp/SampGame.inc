@@ -1841,7 +1841,7 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     float front[3] = { cam.Front.x, cam.Front.y, cam.Front.z };
     float pos[3] = { cam.Source.x, cam.Source.y, cam.Source.z };
     int src = 2;
-    bool ok = SampFin(front[0]) && SampFin(front[1]) && SampFin(front[2]) && SampFin(pos[0]) && SampFin(pos[1]) && SampFin(pos[2])
+    bool ok = __builtin_isfinite(front[0]) && __builtin_isfinite(front[1]) && __builtin_isfinite(front[2]) && __builtin_isfinite(pos[0]) && __builtin_isfinite(pos[1]) && __builtin_isfinite(pos[2]) // LS:43358
         && pos[0] > -20000.0f && pos[0] < 20000.0f && pos[1] > -20000.0f && pos[1] < 20000.0f && pos[2] > -1000.0f && pos[2] < 200000.0f
         && (front[0] * front[0] + front[1] * front[1] + front[2] * front[2]) > 0.000001f;
     if (!ok)
@@ -1849,6 +1849,7 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
         src = 1;
         CVector fw = me->GetForward();
         CVector pp = me->GetPosition();
+        if (!__builtin_isfinite(pp.x) || !__builtin_isfinite(pp.y) || !__builtin_isfinite(pp.z)) { static int n = 0; if (++n <= 3 || (n % 20) == 0) SampCrumb("aim_sync: skip reason=aim_read"); return; } // LS:43386
         front[0] = fw.x; front[1] = fw.y; front[2] = fw.z;
         pos[0] = pp.x - fw.x * 2.0f; pos[1] = pp.y - fw.y * 2.0f; pos[2] = pp.z + 0.7f;
     }
@@ -1856,7 +1857,7 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     if (mode == 0 || mode == 0xFF) mode = 4;
     float aimZ = 0.0f;
     CPlayerPedData *pd = me->GetPlayerData();
-    if (pd && SampFin(pd->m_fLookPitch) && pd->m_fLookPitch > -10.0f && pd->m_fLookPitch < 10.0f) aimZ = pd->m_fLookPitch;
+    if (pd && __builtin_isfinite(pd->m_fLookPitch) && pd->m_fLookPitch > -10.0f && pd->m_fLookPitch < 10.0f) aimZ = pd->m_fLookPitch; // LS:43234
     unsigned ws = ((wt >= 22 && wt <= 38) || wt == 41 || wt == 42 || wt == 43) ? 2u : 0u;
     if (me->m_nCurrentWeapon >= 0 && me->m_nCurrentWeapon < 13)
     {
@@ -1868,7 +1869,7 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     }
     float z = (cam.FOV - 35.0f) / 35.0f;
     unsigned zb = 0u;
-    if (SampFin(z) && z > 0.0f) { if (z > 1.0f) z = 1.0f; zb = (unsigned)(z * 63.0f + 0.5f); }
+    if (__builtin_isfinite(z) && z > 0.0f) { if (z > 1.0f) z = 1.0f; zb = (unsigned)(z * 63.0f + 0.5f); } // LS:43332
     // SPEC_GATE_V1: libsamp runtime_bridge.c:46668-46675 = no aim/bullet sync while client_spectate_active
     if (!g_spec)
         samp_ios_send_aim(mode, front, pos, aimZ, (int)((zb & 0x3Fu) | ((ws & 3u) << 6)), wt, src);

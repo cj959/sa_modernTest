@@ -2754,6 +2754,7 @@ void SampNetTick()
         snprintf(mb, sizeof(mb), "pad control mask %x", mk);
         SampCrumb(mb);
     }
+    static double refAt = 0.0; // SETPOS_V2: shared with the streaming refresh below so setpos can reset it (libsamp 46636)
     float lp[4];
     if (samp_ios_local_set(lp))
     {
@@ -2774,6 +2775,8 @@ void SampNetTick()
         // scene prep is only 04E4(x,y): libsamp runtime_bridge.c:38952, engine handler script7.cpp:471
         CColStore::RequestCollision(CVector(holdPos.x, holdPos.y, 0.0f), CGame::currArea);
         me->Teleport(holdPos, false);
+        me->GetMatrix().GetTranslate() = holdPos; // SETPOS_V2: libsamp 39667-39669
+        me->m_vecMoveSpeed.x = 0.0f; me->m_vecMoveSpeed.y = 0.0f; me->m_vecMoveSpeed.z = 0.0f; // libsamp 39670-39672
         float hd = lp[3] * 0.0174533f;
         me->m_fCurrentHeading = hd;
         me->m_fDesiredHeading = hd;
@@ -2781,6 +2784,7 @@ void SampNetTick()
         TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
         samp_ios_target_reached();
         g_sampTeleHoldUntil = SampClock() + 1.5;
+        refAt = 0.0; // libsamp 46636
         g_sampN++;
         char hb[128];
         snprintf(hb, sizeof(hb), "setpos: teleport nohold %.1f %.1f %.1f area=%d", holdPos.x, holdPos.y, holdPos.z, (int)CGame::currArea);
@@ -2789,7 +2793,6 @@ void SampNetTick()
     // libsamp refresh_local_streaming_from_entity_compat: every 500 ms once moved 35 m
     if (samp_ios_spawned())
     {
-        static double refAt = 0.0;
         static CVector refPos;
         CVector p = me->m_nPedFlags.bInVehicle && me->m_pMyVehicle ? me->m_pMyVehicle->GetPosition() : me->GetPosition();
         float dx = p.x - refPos.x, dy = p.y - refPos.y, dz = p.z - refPos.z;

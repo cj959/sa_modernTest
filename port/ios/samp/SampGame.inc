@@ -34,6 +34,7 @@ extern "C" int samp_ios_cam_take();
 extern "C" int samp_ios_class_cam(float *pos, float *look);
 extern "C" int samp_ios_spawned(); extern "C" void samp_ios_ui_cmd(int c);
 extern "C" int samp_ios_interior(); // INTERIOR_V1
+extern "C" int samp_ios_interior_target(float *xy); // LS:45919
 extern "C" void IOSLoadingHide();
 
 struct SampTd
@@ -2678,6 +2679,13 @@ void SampNetTick()
                 }
             }
         }
+        float itx[2]; // LS:45920
+        if (in >= 0 && samp_ios_interior_target(itx)) // LS:45912,45919
+        { // LS:45919
+            CColStore::RequestCollision(CVector(itx[0], itx[1], 0.0f), CGame::currArea); // LS:45920
+            static int itLogged = -1; // LS:45920
+            if (itLogged != in) { itLogged = in; char tb[80]; snprintf(tb, sizeof(tb), "interior: refresh at %.1f %.1f area=%d", (double)itx[0], (double)itx[1], in); SampCrumb(tb); } // LS:45920
+        } // LS:45919
         if (in >= 0 && in != appliedInt)
         {
             appliedInt = in;

@@ -618,13 +618,14 @@ extern "C" int samp_ios_pickup(int id, int *model, int *type, float *pos)
 }
 extern "C" unsigned samp_ios_pickup_life(int id) { return (id >= 0 && id < 4096) ? g_pickLife[id] : 0u; }
 // libsamp gta_process_pickups_compat: type 14 reports through the "process" send, every other type through the ordinary one
-extern "C" void samp_ios_send_pickup(int id, int type)
+extern "C" int samp_ios_send_pickup(int id, int type) // LS:36954-36958
 {
-    if (!g_c || id < 0 || id >= 4096) return;
+    if (!g_c || id < 0 || id >= 4096) return -1; // LS:36919
     int rc = (type == 14) ? samp_raknet_client_send_pickup_process_notification(g_c, (int32_t)id) : samp_raknet_client_send_pickup_notification(g_c, (int32_t)id);
     char cb[80];
     snprintf(cb, sizeof(cb), "pickup collected id=%d type=%d rc=%d", id, type, rc);
     samp_ios_crumb(cb);
+    return rc; // LS:36959
 }
 extern "C" int samp_ios_label(int id, unsigned *color, float *pos, float *dist, int *los, int *pid, int *vid, char *text)
 {

@@ -2538,6 +2538,14 @@ void SampNetTick()
             SampCrumb(ib);
         }
     }
+    // STREAM_MEM_V1: libsamp runtime_bridge.c:35354-35355 streaming memory limit = 134217728
+    if (CStreaming::ms_memoryAvailable < 134217728u)
+    {
+        char mb[64];
+        snprintf(mb, sizeof(mb), "stream_mem: %u -> 134217728", (unsigned)CStreaming::ms_memoryAvailable);
+        CStreaming::ms_memoryAvailable = 134217728u;
+        SampCrumb(mb);
+    }
     SampCombat(me);
     CPad *cpad = CPad::GetPad(0); { static int pb[3]; int nb[3] = { cpad->NewState.LeftShoulder1 ? 1 : 0, cpad->NewState.RightShoulder1 ? 1 : 0, cpad->NewState.ButtonCross ? 1 : 0 }; for (int k = 0; k < 3; k++) { if (nb[k] && !pb[k] && !samp_ios_spawned()) samp_ios_ui_cmd(k + 1); pb[k] = nb[k]; } }
     // GTA's own CONVERSATION_NO: keyboard N (also a spawned N key) or D-pad left

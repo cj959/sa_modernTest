@@ -1495,7 +1495,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
                 SampCrumb(tb);
             }
         }
-        float qh = me->m_fCurrentHeading; // ONFOOT_QUAT_V1: libsamp runtime_bridge.c:40054
+        float qh = me->m_fDesiredHeading; // ONFOOT_QUAT_V1: libsamp runtime_bridge.c:40054; LS:45688-45689 angle_rad read from ped+1372 (Ped.h:356) ONFOOT_V1
         {
             const CVector &qr = me->GetMatrix().GetRight();
             float ql = qr.x * qr.x + qr.y * qr.y;

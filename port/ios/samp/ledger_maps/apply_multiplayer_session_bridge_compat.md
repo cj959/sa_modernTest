@@ -19,7 +19,7 @@ PORT-ONLY: ENEXSYNC_V1 interior apply (SampGame.inc:2796-2807), RequestCollision
 | 46637-46640 | MISSING: hold_after_teleport trace |
 | 46641-46644 | SETPOS_V3 crumb (seq only); :2825 logs position and area |
 | 46646 | NOT CHECKED: vehicle_compat_apply_pending_local_player_put |
-| 46648-46660 | DIFFERENT: no separate facing apply; player_facing_seq is not read by the port |
+| 46648-46660 | superseded by the Facing block below (FACING_V1) |
 
 ## Interior block (45912-45923), INTERIOR_V4, port head 584eeced9
 
@@ -51,3 +51,21 @@ PORT-ONLY: :2681-2688 one-time RequestCollision at the ped position on interior 
 | 45981-45982 | :2752-2754 |
 
 PORT-ONLY: :2736-2739 DisableControlsScript / DisablePlayerControls = 0; :2728-2735 forces cv = 1 at first spawn (not mapped to 46450 here).
+
+## Facing block (46648-46662), FACING_V1, port head 3584d9580 (pre-patch line numbers)
+
+Opcode 0173 = COMMAND_SET_CHAR_HEADING (commands.h index 0x173), handler script2.cpp:325-343. Offsets 1368/1372 (runtime_bridge.c:524-525) = Ped.h:355-356 m_fCurrentHeading/m_fDesiredHeading. SAMP_DEG_TO_RAD = runtime_bridge.c:614.
+
+| libsamp line | port / status |
+|---|---|
+| 46648-46650 | samp_net_ios.cpp (new, after the pos block): g_face_seq vs s->player_facing_seq, connected test as for pos. DIFFERENT: libsamp splits network_prepare 37937-37941 (also tests FLAG_PLAYER_FACING) from the bridge compare; port compares the snapshot seq directly. Gate 46610 (spawn_finalized) not mapped |
+| 46651 | g_face_ang copied at detection; applied via samp_ios_facing_take, SampGame.inc after the pos block |
+| 46652 | angle_rad with 0.01745329251994329577f |
+| 46654-46655 | me->m_fCurrentHeading, me->m_fDesiredHeading |
+| 46656-46658 | handler body script2.cpp:328-343 inline (wrap to 0..360, not in vehicle, SetHeading, UpdateRwMatrix). Failure record MISSING |
+| 46659 | g_face_seq set when queued, not after the apply: DIFFERENT |
+| 46660-46661 | crumb at detection, same text |
+| 46513-46516 | MISSING: facing seq marked consumed before finalize (and 47250, 47375 reset on reconnect) |
+
+PORT-ONLY: samp_net_ios.cpp:921 copies player_facing_angle into the pos target (g_lp[3]), applied at SampGame.inc:2826-2829 with 0.0174533f. Removal is its own patch.
+NOT CHECKED: class-select facing 46742-46753 (other block of the same function).

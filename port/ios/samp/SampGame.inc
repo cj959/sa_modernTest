@@ -2930,6 +2930,8 @@ void SampNetTick()
             if (g_sampPed[i])
             {
                 g_sampPed[i]->SetCharCreatedBy(MISSION_CHAR);
+                int ri = samp_ios_interior(); // LS:18017
+                if (ri > 0) g_sampPed[i]->SetAreaCode(ri); // LS:18017-18018 REMOTEINT_V1 (0860 = script11.cpp:976-979)
                 pedModel[i] = m;
                 pedWant[i] = (m != mWant && skOk[mWant] == 1) ? mWant : 0;
                 pedGen[i] = samp_ios_remote_gen(i);

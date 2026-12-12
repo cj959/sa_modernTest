@@ -2342,8 +2342,13 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
     static double last = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000 || seat < 1 || seat > 7) return;
     double t = Now();
-    if (t - last < 0.033) return;
+    // PASSENGER_V1: libsamp runtime_bridge.c:45055 send_passenger_sync_compat (interval = in-car send rate, else 250 ms)
+    double ms = 250.0;
+    if (g_snap) { int rr = g_snap->init_send_rates[2]; if (rr >= 10 && rr <= 1000) ms = (double)rr; }
+    if (last != 0 && (t - last) * 1000.0 < ms) return;
     last = t;
+    if (!__builtin_isfinite(pos[0]) || !__builtin_isfinite(pos[1]) || !__builtin_isfinite(pos[2]) || pos[0] <= -20000.0f ||
+        pos[0] >= 20000.0f || pos[1] <= -20000.0f || pos[1] >= 20000.0f || pos[2] <= -1000.0f || pos[2] >= 200000.0f) return;
     samp_raknet_passenger_sync o;
     memset(&o, 0, sizeof(o));
     o.vehicle_id = (uint16_t)vid;
@@ -2354,6 +2359,15 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
     memcpy(o.position, pos, 12);
     o.health = (uint8_t)g_lsHealth;
     o.armour = (uint8_t)g_lsArmour;
+    o.additional_key_weapon = (uint8_t)(g_lsWeapon & 0x3F); // local current weapon
+    { // libsamp: an unchanged payload is suppressed until more than 500 ms
+        static samp_raknet_passenger_sync prev;
+        static double prevAt = 0;
+        static int prevOk = 0;
+        if (prevOk && (t - prevAt) * 1000.0 <= 500.0 && memcmp(&o, &prev, sizeof(o)) == 0) return;
+        prev = o; prevAt = t; prevOk = 1;
+        static int once = 0; if (!once) { once = 1; samp_ios_crumb("passenger_sync: v1"); }
+    }
     { int r_ = samp_raknet_client_send_passenger_sync(g_c, &o); if (r_ == 0) g_outPass++; else SampOutFail("passenger", r_); }
 }
 

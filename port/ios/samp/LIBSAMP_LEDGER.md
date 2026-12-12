@@ -7,7 +7,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | line | function | status |
 |---|---|---|
 | 1464 | gta_stackneutral_call1_u32_compat | SKIPPED: x86 (__i386__) naked asm that calls a gta_sa.exe address (fn); only caller gta_font_call1_u32_compat 1586, whose SAMP_ADDR_FONT_* targets (23969-23985) are Windows addresses the port lacks |
-| 1482 | gta_stackneutral_call1_float_compat | TODO |
+| 1482 | gta_stackneutral_call1_float_compat | SKIPPED: x86 (__i386__) naked asm that calls a gta_sa.exe address (fn); only caller gta_font_call1_float_compat 1594, whose SAMP_ADDR_FONT_* targets (23978-23979) are Windows addresses the port lacks |
 | 1500 | gta_stackneutral_call1_ptr_compat | TODO |
 | 1518 | gta_stackneutral_call2_u32_compat | TODO |
 | 1538 | gta_stackneutral_call2_float_compat | TODO |
@@ -440,7 +440,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 17699 | remote_player_compat_destroy_gta_player | TODO |
 | 17778 | remote_player_compat_create_gta_player | TODO |
 | 17881 | remote_player_compat_destroy_slot | TODO |
-| 17953 | remote_player_compat_create_slot | COPIED (awaiting test), REMOTEINT_V1 interior link only (18017-18018); open: gates 17960-17989 NOT CHECKED, interior source/gate DIFFERENT, 0173 heading DIFFERENT, other creation paths NOT CHECKED; see ledger_maps |
+| 17953 | remote_player_compat_create_slot | TESTED, REMOTEINT_V1 interior link only (18017-18018); open: gates 17960-17989 NOT CHECKED, interior source/gate DIFFERENT, 0173 heading DIFFERENT, other creation paths NOT CHECKED; see ledger_maps |
 | 18073 | remote_player_compat_queue_add | TODO |
 | 18114 | remote_player_compat_apply_event | TODO |
 | 18128 | remote_player_compat_clamp_speed_component | TODO |
@@ -903,13 +903,13 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 36778 | gta_set_race_checkpoint_compat | TODO |
 | 36808 | gta_disable_race_checkpoint_compat | TODO |
 | 36817 | gta_apply_pickup_event_compat | COPIED(part): see pickups; pool-id validity NOT CHECKED |
-| 36852 | gta_destroy_all_pickups_compat | COPIED (awaiting test) via session reset; DIFFERENT: port mirror table g_pick cleared, GTA pickups removed next frame |
+| 36852 | gta_destroy_all_pickups_compat | TESTED via session reset; DIFFERENT: port mirror table g_pick cleared, GTA pickups removed next frame |
 | 36864 | gta_pickup_collected_callback_compat | TODO: type-14 / gate rows NOT CHECKED |
-| 36914 | gta_process_pickups_compat | COPIED (awaiting test), PICKUP_V1-V2; open: spawn gate, collect hook (fallback path used) DIFFERENT; see ledger_maps |
+| 36914 | gta_process_pickups_compat | TESTED, PICKUP_V1-V2; open: spawn gate, collect hook (fallback path used) DIFFERENT; see ledger_maps |
 | 36972 | gta_process_checkpoints_compat | TODO |
-| 36998 | game_session_reset_to_preconnect_compat | COPIED (awaiting test); open: 265 rows NOT CHECKED, jetpack DIFFERENT, interior snapshot DIFFERENT, gamemode_restart caller not mapped (see ledger_maps) |
+| 36998 | game_session_reset_to_preconnect_compat | TESTED; open: 265 rows NOT CHECKED, jetpack DIFFERENT, interior snapshot DIFFERENT, gamemode_restart caller not mapped (see ledger_maps) |
 | 37347 | game_mode_restart_compat_update_from_snapshot | TODO |
-| 37369 | client_control_compat_update_from_snapshot | COPIED (awaiting test), spectate part only |
+| 37369 | client_control_compat_update_from_snapshot | TESTED, spectate part only |
 | 37655 | camera_rpc_seq_after | TODO |
 | 37665 | camera_rpc_seq_next | TODO |
 | 37673 | camera_rpc_compat_queue_from_snapshot | TODO |
@@ -1050,14 +1050,14 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43292 | gta_camera_zoom_weapon_state_compat | TODO |
 | 43342 | gta_camera_read_aim_compat | TODO |
 | 43400 | local_sync_interval_ms_compat | TODO |
-| 43421 | send_aim_sync_compat | COPIED (awaiting test), AIM_V1; open: gates, weapon source (0470), aim_z first path, rotation fallback DIFFERENT/MISSING; see ledger_maps |
+| 43421 | send_aim_sync_compat | TESTED, AIM_V1; open: gates, weapon source (0470), aim_z first path, rotation fallback DIFFERENT/MISSING; see ledger_maps |
 | 43486 | send_bullet_sync_compat | SKIPPED: fallback poller, libsamp returns at 43514 when the impact hook is installed; port hooks CWeapon::DoBulletImpact; see ledger_maps |
 | 43637 | bullet_impact_read_weapon_compat | TODO |
 | 43651 | bullet_impact_find_actor_compat | TODO |
 | 43667 | bullet_impact_find_remote_player_compat | TODO |
 | 43685 | bullet_impact_find_object_compat | TODO |
 | 43701 | bullet_impact_world_to_entity_offset_compat | TODO |
-| 43747 | bullet_impact_hook_callback_compat | COPIED (awaiting test), BULLET_V1-V2; open: gates, remote-player test DIFFERENT; see ledger_maps |
+| 43747 | bullet_impact_hook_callback_compat | TESTED, BULLET_V1-V2; open: gates, remote-player test DIFFERENT; see ledger_maps |
 | 43873 | actor_damage_hook_callback_compat | TODO |
 | 43933 | gta_entry_hook_rel32_compat | TODO |
 | 43946 | gta_entry_hook_build_jump_compat | TODO |
@@ -1084,15 +1084,15 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 44880 | vehicle_compat_local_is_first_player_passenger | TODO |
 | 44912 | local_passenger_entry_compat | TODO |
 | 45009 | local_passenger_transition_compat | TODO |
-| 45055 | send_passenger_sync_compat | COPIED (awaiting test), last-payload order + seat bound only; open: gates, last_valid reset DIFFERENT, id lookup, keys/health/weapon sources; see ledger_maps |
-| 45167 | send_unoccupied_sync_compat | COPIED (awaiting test), UNOCC_V1-V4; open: gates, id lookup, driver field, network-player test, value sources DIFFERENT; see ledger_maps |
+| 45055 | send_passenger_sync_compat | TESTED, last-payload order + seat bound only; open: gates, last_valid reset DIFFERENT, id lookup, keys/health/weapon sources; see ledger_maps |
+| 45167 | send_unoccupied_sync_compat | TESTED, UNOCC_V1-V4; open: gates, id lookup, driver field, network-player test, value sources DIFFERENT; see ledger_maps |
 | 45287 | vehicle_compat_resolve_attached_trailer | TODO |
 | 45328 | send_trailer_sync_compat | TODO |
-| 45414 | send_incar_sync_compat | COPIED (awaiting test), trailer-arm order only; open: gates, driver check, id lookup, health/armour sources, quaternion, trailer resolve DIFFERENT; see ledger_maps |
-| 45549 | client_spectator_sync_compat | COPIED (awaiting test), SPECSYNC_V1-V2; open: input source, gates DIFFERENT; see ledger_maps |
+| 45414 | send_incar_sync_compat | TESTED, trailer-arm order only; open: gates, driver check, id lookup, health/armour sources, quaternion, trailer resolve DIFFERENT; see ledger_maps |
+| 45549 | client_spectator_sync_compat | TESTED, SPECSYNC_V1-V2; open: input source, gates DIFFERENT; see ledger_maps |
 | 45592 | local_vehicle_surfing_sync_compat | TODO |
 | 45647 | send_onfoot_sync_compat | TODO; gate MAP stored (ledger_maps/send_onfoot_sync_compat.md): spawn_finalized, ped, in-vehicle gates DIFFERENT; 86 rows NOT CHECKED; no code patch |
-| 45765 | apply_multiplayer_session_bridge_compat | IN PROGRESS: pos (SETPOS_V3, awaiting test), interior (INTERIOR_V4, awaiting test), controllable (CTLPOS_V2, awaiting test), facing (FACING_V1, awaiting test) parts COPIED; facing consume at 46513-46516 MISSING, pos-coupled facing PORT-ONLY; gates not mapped; see ledger_maps |
+| 45765 | apply_multiplayer_session_bridge_compat | IN PROGRESS: pos (SETPOS_V3, TESTED), interior (INTERIOR_V4, TESTED), controllable (CTLPOS_V2, TESTED), facing (FACING_V1, TESTED) parts COPIED; facing consume at 46513-46516 MISSING, pos-coupled facing PORT-ONLY; gates not mapped; see ledger_maps |
 | 46762 | phase_runtime_guard_attach | TODO |
 | 46791 | phase_install_exception_filter | TODO |
 | 46797 | phase_load_settings_and_paths | TODO |

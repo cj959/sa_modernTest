@@ -1085,7 +1085,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 44912 | local_passenger_entry_compat | TODO |
 | 45009 | local_passenger_transition_compat | TODO |
 | 45055 | send_passenger_sync_compat | COPIED (awaiting test), last-payload order + seat bound only; open: gates, last_valid reset DIFFERENT, id lookup, keys/health/weapon sources; see ledger_maps |
-| 45167 | send_unoccupied_sync_compat | EARLIER THREAD: not visible here, re-confirm |
+| 45167 | send_unoccupied_sync_compat | COPIED (awaiting test), UNOCC_V1-V4; open: gates, id lookup, driver field, network-player test, value sources DIFFERENT; see ledger_maps |
 | 45287 | vehicle_compat_resolve_attached_trailer | TODO |
 | 45328 | send_trailer_sync_compat | TODO |
 | 45414 | send_incar_sync_compat | COPIED (awaiting test), trailer-arm order only; open: gates, driver check, id lookup, health/armour sources, quaternion, trailer resolve DIFFERENT; see ledger_maps |

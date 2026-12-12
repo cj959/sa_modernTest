@@ -2253,6 +2253,42 @@ static void SampOutFail(const char *kind, int r)
         samp_ios_crumb(cb);
     }
 }
+// TRAILER_V1: libsamp runtime_bridge.c:45287 vehicle_compat_resolve_attached_trailer + :45328 send_trailer_sync_compat
+static int g_trailerId = 0, g_trailerDue = 0;
+extern "C" int samp_ios_trailer_of(int vid)
+{
+    if (vid < 0 || vid >= 2000) return 0;
+    int t = g_vs[vid].trailer; // server attach/detach RPC (libsamp :10713 / :10730)
+    return (t > 0 && t < 2000 && g_veh[t].active) ? t : 0;
+}
+extern "C" void samp_ios_set_trailer(int t) { g_trailerId = t; }
+extern "C" int samp_ios_trailer_due() { int t = g_trailerDue; g_trailerDue = 0; return t; }
+extern "C" void samp_ios_send_trailer(int vid, const float *pos, const float *q, const float *spd, const float *turn)
+{
+    static samp_raknet_trailer_sync last;
+    static double lastAt = 0;
+    static int lastValid = 0;
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid <= 0 || vid >= 2000) return;
+    for (int i = 0; i < 3; i++)
+        if (!__builtin_isfinite(pos[i]) || !__builtin_isfinite(spd[i]) || !__builtin_isfinite(turn[i])) return;
+    if (pos[0] <= -20000.0f || pos[0] >= 20000.0f || pos[1] <= -20000.0f || pos[1] >= 20000.0f || pos[2] <= -1000.0f || pos[2] >= 200000.0f) return;
+    samp_raknet_trailer_sync o;
+    memset(&o, 0, sizeof(o));
+    o.vehicle_id = (uint16_t)vid;
+    memcpy(o.position, pos, 12);
+    memcpy(o.quaternion, q, 16);
+    memcpy(o.move_speed, spd, 12);
+    memcpy(o.turn_speed, turn, 12);
+    float sq = o.move_speed[0] * o.move_speed[0] + o.move_speed[1] * o.move_speed[1] + o.move_speed[2] * o.move_speed[2];
+    if (!__builtin_isfinite(sq) || sq > 10000.0f) o.move_speed[0] = o.move_speed[1] = o.move_speed[2] = 0.0f;
+    double t = Now();
+    if (lastValid && (t - lastAt) * 1000.0 <= 500.0 && memcmp(&o, &last, sizeof(o)) == 0) return; // unchanged max 500 ms
+    if (samp_raknet_client_send_trailer_sync(g_c, &o) == 0)
+    {
+        last = o; lastAt = t; lastValid = 1;
+        static int once = 0; if (!once) { once = 1; samp_ios_crumb("trailer_sync: sending"); }
+    }
+}
 extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, const float *spd, float vhealth, int keys, int lr, int ud)
 {
     if (SampSyncBlocked()) return; // SEND_GATES_V1
@@ -2296,6 +2332,8 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
       if (k != last) { last = k; char fb[64]; snprintf(fb, sizeof(fb), "incar_fields: weapon=%d siren=%d", (int)o.additional_key_weapon, (int)o.siren); samp_ios_crumb(fb); } }
     o.player_health = (uint8_t)g_lsHealth;
     o.player_armour = (uint8_t)g_lsArmour;
+    o.trailer_id = (uint16_t)g_trailerId; // TRAILER_V1
+    g_trailerDue = g_trailerId;
     { int r_ = samp_raknet_client_send_incar_sync(g_c, &o); if (r_ == 0) g_outIncar++; else SampOutFail("incar", r_); }
 }
 extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud)

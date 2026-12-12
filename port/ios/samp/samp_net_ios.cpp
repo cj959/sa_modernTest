@@ -2377,10 +2377,12 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
         static double prevAt = 0;
         static int prevOk = 0;
         if (prevOk && (t - prevAt) * 1000.0 <= 500.0 && memcmp(&o, &prev, sizeof(o)) == 0) return;
-        prev = o; prevAt = t; prevOk = 1;
         static int once = 0; if (!once) { once = 1; samp_ios_crumb("passenger_sync: v1"); }
+        { int r_ = samp_raknet_client_send_passenger_sync(g_c, &o); // LS:45136
+          if (r_ == 0) { g_outPass++; prev = o; prevAt = t; prevOk = 1; // LS:45138-45142 PASS_UNCH_V1 (last payload/tick/valid only after a successful send)
+              static int once2 = 0; if (!once2) { once2 = 1; samp_ios_crumb("passenger_last: stored after send ok"); } } // crumb
+          else SampOutFail("passenger", r_); } // LS:45157
     }
-    { int r_ = samp_raknet_client_send_passenger_sync(g_c, &o); if (r_ == 0) g_outPass++; else SampOutFail("passenger", r_); }
 }
 
 // UNOCC_V1: libsamp runtime_bridge.c:45167 send_unoccupied_sync_compat

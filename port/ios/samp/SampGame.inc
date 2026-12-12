@@ -2538,12 +2538,12 @@ void SampNetTick()
             SampCrumb(ib);
         }
     }
-    // STREAM_MEM_V1: libsamp runtime_bridge.c:35354-35355 streaming memory limit = 134217728
-    if (CStreaming::ms_memoryAvailable < 134217728u)
+    // STREAM_MEM_1024: user request 1024 MB (libsamp runtime_bridge.c:35354 uses 128 MB)
+    if (CStreaming::ms_memoryAvailable < 1073741824u)
     {
         char mb[64];
-        snprintf(mb, sizeof(mb), "stream_mem: %u -> 134217728", (unsigned)CStreaming::ms_memoryAvailable);
-        CStreaming::ms_memoryAvailable = 134217728u;
+        snprintf(mb, sizeof(mb), "stream_mem: %u -> 1073741824", (unsigned)CStreaming::ms_memoryAvailable);
+        CStreaming::ms_memoryAvailable = 1073741824u;
         SampCrumb(mb);
     }
     SampCombat(me);

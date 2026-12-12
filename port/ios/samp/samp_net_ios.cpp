@@ -791,6 +791,11 @@ static void SampProcessRemote()
         {
             evApplied = attS = intS = rsS = spT = spP = spV = 0;
             g_camQn = g_camQh = 0;
+            for (int pi = 0; pi < 4096; pi++) g_pick[pi].active = 0; // LS:37097 SESSRESET_V1 (port mirror table g_pick, DIFFERENT)
+            g_pickSeq = 0; // LS:37162
+            g_ctl_seq = 0; // LS:37137,37195
+            g_cam_seq = 0; // LS:37139,37198
+            g_specLast = 0; // LS:37291
             SampCamPush(9, 0, 0, NULL, 0);
             samp_ios_crumb("camera: consumers_reset reason=session_reset");
         }

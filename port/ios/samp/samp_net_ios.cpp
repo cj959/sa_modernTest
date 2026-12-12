@@ -2847,6 +2847,15 @@ extern "C" int samp_ios_cam_take() { int v = g_cam_new; g_cam_new = 0; return v;
 extern "C" int samp_ios_tire_popping() { return g_snap ? (int)g_snap->init_tire_popping : 0; }
 extern "C" int samp_ios_spawned() { return g_step >= 3; } extern "C" void samp_ios_ui_cmd(int c) { g_ui_cmd = c; }
 
+extern "C" int samp_ios_interior_target(float *xy) // LS:45919
+{ // LS:45919
+    const samp_raknet_rpc_probe_snapshot *s = g_snap; // LS:45857
+    if (!s || (s->flags & SAMP_RAKNET_RPC_FLAG_PLAYER_POS) == 0u) return 0; // LS:45919
+    const bool ready = (s->flags & SAMP_RAKNET_RPC_FLAG_REQUEST_SPAWN_REPLY) != 0u && (s->request_spawn_outcome == 1 || s->request_spawn_outcome == 2); // LS:45858-45859
+    const float *p = (ready && (s->flags & SAMP_RAKNET_RPC_FLAG_SPAWN_INFO) != 0u) ? s->spawn_pos : s->player_pos; // LS:45885-45890
+    xy[0] = p[0]; xy[1] = p[1]; // LS:45920
+    return 1; // LS:45920
+} // LS:45919
 // INTERIOR_V1: libsamp snapshot->interior (RPC 156 ScrSetPlayerInterior); -1 = server never sent one
 extern "C" int samp_ios_interior()
 {

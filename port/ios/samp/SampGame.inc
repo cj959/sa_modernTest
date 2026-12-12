@@ -23,6 +23,7 @@ extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios
 #include "../Animation/AnimBlendAssociation.h" // ONFOOT_ANIM_V1
 #include "../Animation/RpAnimBlend.h" // ONFOOT_ANIM_V1
 extern "C" int samp_ios_local_set(float *out);
+extern "C" int samp_ios_facing_take(float *angle); // LS:46651 FACING_V1
 extern "C" void samp_ios_target_reached();
 extern "C" void samp_ios_set_world(int w);
 extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet);
@@ -2836,6 +2837,26 @@ void SampNetTick()
         snprintf(hb, sizeof(hb), "setpos: teleport nohold %.1f %.1f %.1f area=%d", holdPos.x, holdPos.y, holdPos.z, (int)CGame::currArea);
         SampCrumb(hb);
     }
+    { // LS:46650 FACING_V1
+        float fa; // LS:46651
+        if (samp_ios_facing_take(&fa)) // LS:46650
+        { // LS:46650
+            float angle_rad = fa * 0.01745329251994329577f; // LS:46652
+            me->m_fCurrentHeading = angle_rad; // LS:46654 (offset 1368 = Ped.h:355)
+            me->m_fDesiredHeading = angle_rad; // LS:46655 (offset 1372 = Ped.h:356)
+            float fh = fa; // LS:46656 (0173 = script2.cpp:325-343)
+            if (fh < 0.0f) fh += 360.0f; // LS:46656
+            if (fh > 360.0f) fh -= 360.0f; // LS:46656
+            CVehicle *fv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL; // LS:46656
+            if (!fv) // LS:46656
+            { // LS:46656
+                me->m_fCurrentHeading = DEGTORAD(fh); // LS:46656
+                me->m_fDesiredHeading = DEGTORAD(fh); // LS:46656
+                me->SetHeading(DEGTORAD(fh)); // LS:46656
+                me->UpdateRwMatrix(); // LS:46656
+            } // LS:46656
+        } // LS:46650
+    } // LS:46650
     // libsamp refresh_local_streaming_from_entity_compat: every 500 ms once moved 35 m
     if (samp_ios_spawned())
     {

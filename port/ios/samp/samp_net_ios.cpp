@@ -2186,6 +2186,10 @@ extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int u
     o.up_down_keys = (uint16_t)(int16_t)ud;
     o.keys = (uint16_t)(g_lsKeys & 4);
     o.position[0] = x; o.position[1] = y; o.position[2] = z;
+    // SPECSYNC_V1: libsamp 45577-45580 + 40213-40216
+    if (!(std::isfinite(x) && std::isfinite(y) && std::isfinite(z) && x > -20000.0f && x < 20000.0f && y > -20000.0f &&
+          y < 20000.0f && z > -1000.0f && z < 200000.0f))
+        return;
     if (samp_raknet_client_send_spectator_sync(g_c, &o) == 0)
     {
         last = t;

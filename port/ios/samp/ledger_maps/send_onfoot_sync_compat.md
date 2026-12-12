@@ -169,3 +169,21 @@ Helpers opened: gta_entity_read_position_compat 39862-39887, gta_entity_read_mov
 | 45681-45682 bounds x +-20000, y +-20000, z -1000 and 200000 with <= and >= | samp_net_ios.cpp:2549-2550 | same constants and operators by reading |
 | 39880, 39886 isfinite inside the read helper | samp_net_ios.cpp:2549 | port sends nothing when non-finite, as libsamp; counter MISSING as above |
 | 45687 move speed (40136-40150: ped+68, three floats, non-finite -> all zero, result ignored) | SampGame.inc:1484 m_vecMoveSpeed (Physical.h:82, 0x44 = 68) via samp_ios_set_onfoot_motion, copied into o.move_speed at samp_net_ios.cpp:2576 | offset same by reading; zeroing on non-finite was MISSING, COPIED (ONFOOT_V3, 40143-40147); readability and range tests 40137-40138 SKIPPED |
+
+## Rows 45711-45731, ONFOOT_V4, libsamp ba17472, port 326d285 (lines as of that head). No code change. Nothing here is SAME at function level.
+
+Constants: SAMP_SPECIAL_ACTION_NONE 0u (1127), SAMP_SPECIAL_ACTION_USEJETPACK 2u (1128). Field types: special_action uint8_t, surfing_vehicle_id uint16_t, current_animation_id int16_t, animation_flags int16_t (raknet_client_adapter.h:49-54). Marks: STATIC_037 (45712), ALT_02X_CODE + OPENMP_REF (45721), copied as is.
+
+| libsamp line | port line | status |
+|---|---|---|
+| 45711-45716, 45720-45725 comments | none | no code |
+| 45717 special_action = jetpack task helper | SampGame.inc:1484 GetTaskJetPack into g_ofJet | DIFFERENT: slot and vtable test (see Jetpack section) |
+| 45718-45719 USEJETPACK (2) else NONE (0) | samp_net_ios.cpp:2578 `g_ofJet ? 2 : 0` | same values by reading |
+| 45726 surfing_vehicle_id = 0xFFFFu | samp_net_ios.cpp:2564 `o.surfing_vehicle_id = 0xFFFFu` | same value and type by reading |
+| 45727 local_vehicle_surfing_sync_compat(ped, &sync) | SampGame.inc:1507 SampSurf, samp_net_ios.cpp:2565-2569 | DIFFERENT: plumbing through g_surfVid and g_surfOff; helper row 45592 TESTED |
+| 45728 anim helper call | SampGame.inc:1485 SampOnfootAnim | DIFFERENT: plumbing through g_ofAnimIdx and g_ofAnimFlags; helper row 42005 TESTED |
+| 45729 current_animation_id = samp_anim_index | samp_net_ios.cpp:2579 `(int16_t)g_ofAnimIdx` | same by reading |
+| 45730 animation_flags = flags | samp_net_ios.cpp:2580 `(int16_t)g_ofAnimFlags` | same by reading |
+| 45731 closing brace, not found leaves both at zero from the memset | samp_net_ios.cpp:2558 memset, SampGame.inc:1366 sets 0 and 0 when not found | same result by reading |
+
+PORT-ONLY (not removed): samp_net_ios.cpp:2582-2583 key N weapon bits; armour from g_lsArmour (2574).

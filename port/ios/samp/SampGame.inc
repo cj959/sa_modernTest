@@ -1951,6 +1951,16 @@ static void SampRemoteWeapon(int i, CPed *ped)
     t->SampSetTarget(target);
     t->ControlGun(ped, NULL, GCOMMAND_AIM);
 }
+// HEALTH_ROUND_V1: libsamp runtime_bridge.c:42876 byte_from_percent_float_compat
+static unsigned char SampPercentByte(float value, unsigned char fallback)
+{
+    { static int once = 0; if (!once) { once = 1; SampCrumb("health_round: on"); } }
+    if (!__builtin_isfinite(value)) return fallback;
+    if (value <= 0.0f) return 0u;
+    if (value >= 255.0f) return 255u;
+    return (unsigned char)(value + 0.5f);
+}
+
 static void SampCombat(CPed *me)
 {
     if (!samp_ios_spawned()) return;
@@ -1961,7 +1971,7 @@ static void SampCombat(CPed *me)
     static double lastShot = 0.0;
     CWeapon *w = me->GetWeapon();
     int wt = (int)w->m_eWeaponType;
-    samp_ios_set_local_state((int)me->m_nHealth, (int)me->m_nArmour, wt, w->m_eState == WEAPONSTATE_FIRING ? 4 : 0);
+    samp_ios_set_local_state((int)SampPercentByte(me->m_nHealth, 100), (int)SampPercentByte(me->m_nArmour, 0), wt, w->m_eState == WEAPONSTATE_FIRING ? 4 : 0);
     // death: RPC Death (reason, responsible player) once, RPC Spawn-after-respawn once health is back (libsamp local_death_reported / local_respawn_pending)
     int pedState = (int)me->GetPedState();
     static int lastHealth = -1000;

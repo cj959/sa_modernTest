@@ -1906,6 +1906,9 @@ extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, co
     float h[3] = { hv[0], hv[1], hv[2] };
     for (int i = 0; i < 3; i++)
         if (!__builtin_isfinite(o[i]) || !__builtin_isfinite(h[i])) return;
+    // BULLET_V1: libsamp 43775 + 43798 valid_world_position_compat (40213-40216)
+    if (!(o[0] > -20000.0f && o[0] < 20000.0f && o[1] > -20000.0f && o[1] < 20000.0f && o[2] > -1000.0f && o[2] < 200000.0f)) return;
+    if (!(h[0] > -20000.0f && h[0] < 20000.0f && h[1] > -20000.0f && h[1] < 20000.0f && h[2] > -1000.0f && h[2] < 200000.0f)) return;
     float off[3] = { 0.0f, 0.0f, 0.0f };
     int type = 0, id = 0xFFFF;
     if (victim)
@@ -1931,6 +1934,17 @@ extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, co
             off[0] = d.x * r.x + d.y * r.y + d.z * r.z;
             off[1] = d.x * f.x + d.y * f.y + d.z * f.z;
             off[2] = d.x * u.x + d.y * u.y + d.z * u.z;
+            {
+                const CVector &tl = m.GetTranslate();
+                float chk[15] = { r.x, r.y, r.z, f.x, f.y, f.z, u.x, u.y, u.z, tl.x, tl.y, tl.z, off[0], off[1], off[2] };
+                bool okf = true;
+                for (int i = 0; i < 15; i++) if (!__builtin_isfinite(chk[i])) okf = false;
+                if (!okf)
+                {
+                    type = 0; id = 0xFFFF; off[0] = h[0]; off[1] = h[1]; off[2] = h[2];
+                    SampCrumb("impact: offset not finite, sent as world hit");
+                }
+            }
         }
         else
         {

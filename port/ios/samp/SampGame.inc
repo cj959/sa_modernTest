@@ -2546,7 +2546,6 @@ void SampNetTick()
         CStreaming::ms_memoryAvailable = 1073741824u;
         SampCrumb(mb);
     }
-    SampCombat(me);
     CPad *cpad = CPad::GetPad(0); { static int pb[3]; int nb[3] = { cpad->NewState.LeftShoulder1 ? 1 : 0, cpad->NewState.RightShoulder1 ? 1 : 0, cpad->NewState.ButtonCross ? 1 : 0 }; for (int k = 0; k < 3; k++) { if (nb[k] && !pb[k] && !samp_ios_spawned()) samp_ios_ui_cmd(k + 1); pb[k] = nb[k]; } }
     // GTA's own CONVERSATION_NO: keyboard N (also a spawned N key) or D-pad left
     if (cpad->ConversationNoJustDown()) { samp_ios_ui_cmd(9); SampCrumb("key N requested"); }
@@ -2842,6 +2841,9 @@ void SampNetTick()
     CVector pp = me->GetPosition();
     snprintf(g_sampDbg, sizeof(g_sampDbg), "me %.0f %.0f %.0f  moved %d", pp.x, pp.y, pp.z, g_sampN);
     CPad *pad = CPad::GetPad(0);
+    // AIM_ORDER_V1: libsamp runtime_bridge.c:46663-46676 = apply state first, then damage, aim, bullet, onfoot
+    SampCombat(me);
+    { static int once; if (!once) { once = 1; SampCrumb("aim_order: after apply"); } }
     SampLocalSend(me, pad, pp);
     { // RENDERDIAG_V1: diagnostic only
         static int diagN = 0;

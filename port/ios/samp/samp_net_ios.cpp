@@ -913,12 +913,13 @@ static void SampProcessRemote()
             samp_ios_crumb(mb);
         }
     }
-    if (samp_raknet_client_is_connected(g_c) && s->player_pos_seq != g_pos_seq)
+    if (samp_raknet_client_is_connected(g_c) && s->player_pos_seq != 0u && s->player_pos_seq != g_pos_seq) // LS:46610
     {
         g_pos_seq = s->player_pos_seq;
         memcpy(g_lp, s->player_pos, 12);
         g_lp[3] = s->player_facing_angle;
         g_lp_dirty = 1;
+        { char pb[64]; snprintf(pb, sizeof(pb), "setpos: apply seq=%u", (unsigned)g_pos_seq); samp_ios_crumb(pb); } // LS:46641-46644
     }
     // IGNORED_LOG_V1: libsamp snapshot values the port does not read; logged so samp_crumb.log shows what the server sent and we dropped
     {

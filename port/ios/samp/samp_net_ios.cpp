@@ -2185,7 +2185,7 @@ extern "C" int samp_ios_camq_take(int *kind, int *a, int *b, float *f)
     return 1;
 }
 // libsamp client_spectator_sync_compat (45548-45590): every 200 ms, camera position plus the analog axes and the fire key only
-extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int ud)
+extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int ud, int fire) // LS:45582
 {
     static unsigned n = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
@@ -2193,9 +2193,9 @@ extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int u
     if (g_specLast != 0 && t - g_specLast < 0.2) return;
     samp_raknet_spectator_sync o;
     memset(&o, 0, sizeof(o));
-    o.left_right_keys = (uint16_t)(int16_t)lr;
-    o.up_down_keys = (uint16_t)(int16_t)ud;
-    o.keys = (uint16_t)(g_lsKeys & 4);
+    o.left_right_keys = (uint16_t)(int16_t)(lr < 0 ? -128 : (lr > 0 ? 128 : 0)); // LS:40380-40382
+    o.up_down_keys = (uint16_t)(int16_t)(ud < 0 ? -128 : (ud > 0 ? 128 : 0)); // LS:40383-40385
+    o.keys = (uint16_t)(fire ? 4u : 0u); // LS:40301-40303
     o.position[0] = x; o.position[1] = y; o.position[2] = z;
     // SPECSYNC_V1: libsamp 45577-45580 + 40213-40216
     if (!(std::isfinite(x) && std::isfinite(y) && std::isfinite(z) && x > -20000.0f && x < 20000.0f && y > -20000.0f &&

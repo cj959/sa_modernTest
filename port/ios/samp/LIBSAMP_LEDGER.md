@@ -1089,7 +1089,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 45287 | vehicle_compat_resolve_attached_trailer | TODO |
 | 45328 | send_trailer_sync_compat | TODO |
 | 45414 | send_incar_sync_compat | COPIED (awaiting test), trailer-arm order only; open: gates, driver check, id lookup, health/armour sources, quaternion, trailer resolve DIFFERENT; see ledger_maps |
-| 45549 | client_spectator_sync_compat | COPIED (awaiting test), analogs/keys NOT CHECKED |
+| 45549 | client_spectator_sync_compat | COPIED (awaiting test), SPECSYNC_V1-V2; open: input source, gates DIFFERENT; see ledger_maps |
 | 45592 | local_vehicle_surfing_sync_compat | TODO |
 | 45647 | send_onfoot_sync_compat | TODO; gate MAP stored (ledger_maps/send_onfoot_sync_compat.md): spawn_finalized, ped, in-vehicle gates DIFFERENT; 86 rows NOT CHECKED; no code patch |
 | 45765 | apply_multiplayer_session_bridge_compat | IN PROGRESS: pos (SETPOS_V3, awaiting test), interior (INTERIOR_V4, awaiting test), controllable parts COPIED; facing DIFFERENT; gates not mapped; see ledger_maps |

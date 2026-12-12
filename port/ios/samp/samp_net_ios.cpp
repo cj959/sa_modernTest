@@ -2258,8 +2258,19 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
     static double last = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return;
     double t = Now();
-    if (t - last < 0.033) return;
+    // INCAR_V1: libsamp runtime_bridge.c:45450 local_sync_interval_ms_compat(2, 250)
+    double ms = 250.0;
+    if (g_snap) { int rr = g_snap->init_send_rates[2]; if (rr >= 10 && rr <= 1000) ms = (double)rr; }
+    { static double lastMs = -1.0; if (ms != lastMs) { lastMs = ms; char ib[64]; snprintf(ib, sizeof(ib), "incar_interval: %.0f ms", ms); samp_ios_crumb(ib); } }
+    if (last != 0 && (t - last) * 1000.0 < ms) return;
     last = t;
+    // libsamp send_incar_sync_compat: valid_world_position_compat, not sent when invalid
+    if (!__builtin_isfinite(pos[0]) || !__builtin_isfinite(pos[1]) || !__builtin_isfinite(pos[2]) || pos[0] <= -20000.0f ||
+        pos[0] >= 20000.0f || pos[1] <= -20000.0f || pos[1] >= 20000.0f || pos[2] <= -1000.0f || pos[2] >= 200000.0f)
+    {
+        static int once = 0; if (!once) { once = 1; samp_ios_crumb("incar_pos: invalid, not sent"); }
+        return;
+    }
     samp_raknet_incar_sync o;
     memset(&o, 0, sizeof(o));
     o.vehicle_id = (uint16_t)vid;
@@ -2269,6 +2280,10 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
     memcpy(o.quaternion, q, 16);
     memcpy(o.position, pos, 12);
     memcpy(o.move_speed, spd, 12);
+    { // libsamp send_incar_sync_compat: zero the speed when not finite or speed_sq > 10000
+        float sq = o.move_speed[0] * o.move_speed[0] + o.move_speed[1] * o.move_speed[1] + o.move_speed[2] * o.move_speed[2];
+        if (!__builtin_isfinite(sq) || sq > 10000.0f) o.move_speed[0] = o.move_speed[1] = o.move_speed[2] = 0.0f;
+    }
     o.vehicle_health = vhealth;
     o.player_health = (uint8_t)g_lsHealth;
     o.player_armour = (uint8_t)g_lsArmour;

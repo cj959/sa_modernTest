@@ -2721,7 +2721,10 @@ void SampNetTick()
         if (cv == 1 && !(me->m_nPedFlags.bInVehicle && me->m_pMyVehicle))
         {
             CVector cp = me->GetPosition();
-            me->Teleport(cp, false);
+            // CTLPOS_V1: libsamp 45975-45978 + 40213-40216
+            if (__builtin_isfinite(cp.x) && __builtin_isfinite(cp.y) && __builtin_isfinite(cp.z) && cp.x > -20000.0f && cp.x < 20000.0f && cp.y > -20000.0f &&
+                cp.y < 20000.0f && cp.z > -1000.0f && cp.z < 200000.0f)
+                me->Teleport(cp, false);
         }
         char cb[48];
         snprintf(cb, sizeof(cb), "ctl: controllable=%d", cv);

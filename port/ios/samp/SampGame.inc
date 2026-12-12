@@ -1363,6 +1363,41 @@ static void SampOnfootAnim(CPed *me)
     samp_ios_set_onfoot_anim(found ? bestIdx : 0, found ? bestFlags : 0);
 }
 
+// SURF_V1: libsamp runtime_bridge.c:45592 local_vehicle_surfing_sync_compat
+extern "C" void samp_ios_set_surf(int vid, const float *off);
+static void SampSurf(CPed *me, const CVector &pp)
+{
+    static int last = -2;
+    float off[3] = { 0.0f, 0.0f, 0.0f };
+    int vid = -1;
+    CEntity *e = me->m_pEntityStandingOn;
+    int id = e ? SampVehIdOf((CVehicle *)e) : -1;
+    if (id > 0) // libsamp: vehicle id 0 is rejected
+    {
+        CVehicle *v = (CVehicle *)e;
+        bool occ = v->pDriver != NULL; // vehicle_compat_is_occupied: driver or one of 7 passengers
+        for (int i = 0; i < 7 && !occ; i++) occ = v->pPassengers[i] != NULL;
+        if (occ)
+        {
+            CVector vp = v->GetPosition();
+            float dx = pp.x - vp.x, dy = pp.y - vp.y, dz = pp.z - vp.z;
+            float d2 = dx * dx + dy * dy + dz * dz;
+            if (__builtin_isfinite(d2) && d2 < 5.0f * 5.0f) // SAMP_SURFING_VEHICLE_MAX_DISTANCE
+            {
+                off[0] = dx; off[1] = dy; off[2] = dz;
+                vid = id;
+            }
+        }
+    }
+    if (vid != last)
+    {
+        last = vid;
+        char b[48];
+        snprintf(b, sizeof(b), "surf: vehicle=%d", vid);
+        SampCrumb(b);
+    }
+    samp_ios_set_surf(vid, off);
+}
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -1429,6 +1464,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
             if (__builtin_isfinite(qr.x) && __builtin_isfinite(qr.y) && ql > 0.000001f) qh = atan2f(qr.y, qr.x);
             if (!__builtin_isfinite(qh)) qh = 0.0f;
         }
+        SampSurf(me, pp);
         samp_ios_send_onfoot(pp.x, pp.y, pp.z, qh, pad->NewState.LeftStickX, pad->NewState.LeftStickY);
         return;
     }

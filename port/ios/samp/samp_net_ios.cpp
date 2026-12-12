@@ -2352,7 +2352,7 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
 {
     if (SampSyncBlocked()) return; // SEND_GATES_V1
     static double last = 0;
-    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000 || seat < 1 || seat > 7) return;
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return; // LS:44835-44845 PASS_SEAT_V1 (PORT-ONLY seat bound removed; libsamp seat = i + 1 for i in 0..7)
     double t = Now();
     // PASSENGER_V1: libsamp runtime_bridge.c:45055 send_passenger_sync_compat (interval = in-car send rate, else 250 ms)
     double ms = 250.0;

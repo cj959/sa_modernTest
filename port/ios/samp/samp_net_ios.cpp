@@ -91,6 +91,7 @@ static samp_raknet_remote_aim_sync g_rpAim[1000];
 static unsigned char g_rpTag[1000];
 static uint32_t g_tagSeq = 0;
 static uint32_t g_ev_seq = 0, g_mv_seq = 0, g_pos_seq = 0;
+static uint32_t g_face_seq = 0; static float g_face_ang = 0.0f; static int g_face_dirty = 0; // LS:46648-46651 FACING_V1
 static int g_spawned = 0, g_lp_dirty = 0;
 static float g_lp[4];
 static float g_tgt[4];
@@ -922,6 +923,14 @@ static void SampProcessRemote()
         g_lp_dirty = 1;
         { char pb[64]; snprintf(pb, sizeof(pb), "setpos: apply seq=%u", (unsigned)g_pos_seq); samp_ios_crumb(pb); } // LS:46641-46644
     }
+    if (samp_raknet_client_is_connected(g_c) && s->player_facing_seq != 0u && s->player_facing_seq != g_face_seq) // LS:46648-46650
+    { // LS:46650
+        uint32_t fprev = g_face_seq; // LS:46649
+        g_face_ang = s->player_facing_angle; // LS:46651
+        g_face_seq = s->player_facing_seq; // LS:46659
+        g_face_dirty = 1; // LS:46654-46658
+        { char fb[96]; snprintf(fb, sizeof(fb), "mp_session_bridge: apply_player_facing seq=%ld previous=%ld angle=%.3f", (long)g_face_seq, (long)fprev, (double)g_face_ang); samp_ios_crumb(fb); } // LS:46660-46661
+    } // LS:46662
     // IGNORED_LOG_V1: libsamp snapshot values the port does not read; logged so samp_crumb.log shows what the server sent and we dropped
     {
         static uint32_t sWb, sVw, sGr, sTm, sCo, sSn, sSt, sWs, sWl, sSk, sDr;
@@ -2494,6 +2503,13 @@ extern "C" int samp_ios_local_set(float *out)
     return 1;
 }
 
+extern "C" int samp_ios_facing_take(float *angle) // LS:46651
+{ // LS:46651
+    if (!g_face_dirty) return 0; // LS:46650
+    *angle = g_face_ang; // LS:46651
+    g_face_dirty = 0; // LS:46659
+    return 1; // LS:46650
+} // LS:46651
 static volatile int g_keyN = 0;
 extern "C" void samp_ios_crumb(const char *);
 extern "C" void samp_ios_target_reached() { g_tgt_on = 0; }

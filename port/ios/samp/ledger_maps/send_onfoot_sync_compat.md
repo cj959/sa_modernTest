@@ -143,3 +143,14 @@ Opcode 0470 = index 0x470 = COMMAND_GET_CURRENT_CHAR_WEAPON (commands.h), handle
 | 40272-40276 | script_weapon <= 46 branch: value equals wt for 0..46. The "0 and slot nonzero" substitution cannot change anything because slot weapon == wt |
 | 40277-40283 | DIFFERENT: no cap at 46 and no server-armed fallback in the port. samp_ios_set_local_state clamps 0..255 only (samp_net_ios.cpp:1912). Not copied: raknet_player_armed_weapon (persistent g_runtime copy) vs the snapshot is NOT SHOWN equivalent; slot >= 13 guard has no port line |
 | 40285-40291 | MISSING: local_weapon trace on change |
+
+## Jetpack (45717-45719), JETPACK_V1, libsamp ba17472, port head ae5363e87 (pre-patch lines). Nothing here is SAME.
+
+libsamp gta_ped_jetpack_task_compat 18295-18358: ped range, flags (ped+1132) and intelligence (ped+1148) readable; return 0 when flags & 0x100 (SAMP_PED_STATE_IN_VEHICLE, 546); task = pointer at intelligence+0x10; return 1 only when the task's vtable == SAMP_GTA_VTBL_CTASK_SIMPLE_JETPACK. 45717-45719 then sends USEJETPACK (2) or NONE (0).
+
+| libsamp line | port / status |
+|---|---|
+| 18309-18315, 18330-18332 | no port line (range and readability tests) |
+| 18325-18327 | port SampGame.inc:1482 now tests `!me->m_nPedFlags.bInVehicle` (0x100 at ped+1132: m_nPedFlags is at 0x46c, Ped.h:317, bInVehicle is bit 8, Ped.h:152-160). JETPACK_V1 |
+| 18338-18348 | DIFFERENT, not copied: port CPedIntelligence::GetTaskJetPack (PedIntelligence.cpp:2989-2995) returns the task of GetSimplestActiveTask() when IsPlayer() and the type is TASK_SIMPLE_JETPACK; libsamp reads the task slot at intelligence+0x10 and compares the vtable. Slot and vtable equivalence NOT SHOWN |
+| 45717-45719 | port samp_net_ios.cpp:2577 `g_ofJet ? 2 : 0`; value 2 = SAMP_SPECIAL_ACTION_USEJETPACK, none = 0 |

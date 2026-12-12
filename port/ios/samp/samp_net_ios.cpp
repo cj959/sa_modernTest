@@ -2374,6 +2374,14 @@ extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet)
 {
     g_ofSpeed[0] = x; g_ofSpeed[1] = y; g_ofSpeed[2] = z; g_ofJet = jet;
 }
+// SURF_V1: libsamp runtime_bridge.c:45723-45727 INVALID unless a valid occupied vehicle is stood on
+static int g_surfVid = -1;
+static float g_surfOff[3];
+extern "C" void samp_ios_set_surf(int vid, const float *off)
+{
+    g_surfVid = vid;
+    memcpy(g_surfOff, off, sizeof(g_surfOff));
+}
 extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr, int ud)
 {
     if (SampSyncBlocked()) return; // SEND_GATES_V1
@@ -2404,6 +2412,11 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     o.position[1] = y;
     o.position[2] = z;
     o.surfing_vehicle_id = 0xFFFFu;  // libsamp: not surfing (0 = vehicle 0)
+    if (g_surfVid >= 0)
+    {
+        o.surfing_vehicle_id = (uint16_t)g_surfVid;
+        memcpy(o.surfing_offsets, g_surfOff, sizeof(g_surfOff));
+    }
     { static int once = 0; if (!once) { once = 1; samp_ios_crumb("onfoot_fix: surf=65535"); } }
     o.quaternion[0] = cosf(h * -0.5f);  // ONFOOT_QUAT_V1: libsamp runtime_bridge.c:40054
     o.quaternion[3] = sinf(h * -0.5f);

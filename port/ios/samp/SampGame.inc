@@ -1479,7 +1479,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     }
     if (vid < 0)
     {
-        samp_ios_set_onfoot_motion(me->m_vecMoveSpeed.x, me->m_vecMoveSpeed.y, me->m_vecMoveSpeed.z, me->GetPedIntelligence()->GetTaskJetPack() ? 1 : 0);
+        samp_ios_set_onfoot_motion(me->m_vecMoveSpeed.x, me->m_vecMoveSpeed.y, me->m_vecMoveSpeed.z, (!me->m_nPedFlags.bInVehicle && me->GetPedIntelligence()->GetTaskJetPack()) ? 1 : 0); // LS:18325 JETPACK_V1 (flag 0x100 at ped+1132 = bInVehicle, Ped.h:317,160)
         SampOnfootAnim(me); // ONFOOT_ANIM_V1
         { // SYNCTRACE_V1: what the server is sent for 3 s after a setpos (diagnostic only; no behaviour change)
             static double trAt = 0.0;

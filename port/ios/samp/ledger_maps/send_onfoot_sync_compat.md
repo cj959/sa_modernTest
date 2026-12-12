@@ -187,3 +187,16 @@ Constants: SAMP_SPECIAL_ACTION_NONE 0u (1127), SAMP_SPECIAL_ACTION_USEJETPACK 2u
 | 45731 closing brace, not found leaves both at zero from the memset | samp_net_ios.cpp:2558 memset, SampGame.inc:1366 sets 0 and 0 when not found | same result by reading |
 
 PORT-ONLY (not removed): samp_net_ios.cpp:2582-2583 key N weapon bits; armour from g_lsArmour (2574).
+
+## Rows 45732-45763, ONFOOT_V5, libsamp ba17472, port e9151dc (lines as of that head). No code change. Nothing here is SAME at function level.
+
+Opened: samp_raknet_client_send_onfoot_sync (net/raknet_client_adapter.cpp:8513-), libsamp counters at 3105-3107, readers 5654-5655, resets 37241-37243 and 47194-47196, port SampOutFail (samp_net_ios.cpp:2270-2279), ios-bundle.yml:159-200.
+
+| libsamp line | port line | status |
+|---|---|---|
+| 45733 send call with g_runtime.net_mgr.raknet_client | samp_net_ios.cpp:2584 samp_raknet_client_send_onfoot_sync(g_c, &o) | DIFFERENT: handle is g_c. Callee is libsamp's own adapter, built from the pinned ref ba17472 (ios-bundle.yml:159-173); build-time edits at 173-200 read, none inside the send function; edits at 293-342 NOT READ |
+| 45734 result == 0 | samp_net_ios.cpp:2584 `r_ == 0` | same by reading |
+| 45735 send_count = ++onfoot_sync_send_count | samp_net_ios.cpp:2584 `g_outOnfoot++` | DIFFERENT: plain unsigned, never reset (libsamp resets at 37241, 47194, other rows) |
+| 45736-45755 first-send and every-20th trace line | none | MISSING, not copied: needs interval_ms, actual_interval_ms, angle_rad and quaternion_from_matrix, none exist at the port's sender; asked |
+| 45757-45761 failure counter and trace (<= 3 or every 20) | SampOutFail 2270-2279 | DIFFERENT: g_outFail is shared by every sender, threshold 20 and every 100, and libsamp's counter is the same one as 45677 and 45683 (MISSING). Not touched: SampOutFail serves the other senders |
+| 45762-45763 closing braces | none | no code |

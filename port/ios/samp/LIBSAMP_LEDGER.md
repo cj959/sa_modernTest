@@ -6,7 +6,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 
 | line | function | status |
 |---|---|---|
-| 1464 | gta_stackneutral_call1_u32_compat | TODO |
+| 1464 | gta_stackneutral_call1_u32_compat | SKIPPED: x86 (__i386__) naked asm that calls a gta_sa.exe address (fn); only caller gta_font_call1_u32_compat 1586, whose SAMP_ADDR_FONT_* targets (23969-23985) are Windows addresses the port lacks |
 | 1482 | gta_stackneutral_call1_float_compat | TODO |
 | 1500 | gta_stackneutral_call1_ptr_compat | TODO |
 | 1518 | gta_stackneutral_call2_u32_compat | TODO |

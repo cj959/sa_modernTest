@@ -1373,13 +1373,13 @@ static void SampSurf(CPed *me, const CVector &pp)
     static int last = -2;
     float off[3] = { 0.0f, 0.0f, 0.0f };
     int vid = -1;
-    CEntity *e = me->m_pEntityStandingOn;
+    CEntity *e = me->m_pGroundPhysical; // LS:45604-45611 SURF_V3 ped+0x568 (526); Ped.h:364 names 0x568 m_pGroundPhysical, m_pEntityStandingOn is 0x584
     int id = e ? SampVehIdOf((CVehicle *)e) : -1;
     if (id > 0) // libsamp: vehicle id 0 is rejected
     {
         CVehicle *v = (CVehicle *)e;
-        bool occ = v->pDriver != NULL; // vehicle_compat_is_occupied: driver or one of 7 passengers
-        for (int i = 0; i < 7 && !occ; i++) occ = v->pPassengers[i] != NULL;
+        bool occ = v->pDriver != NULL; // LS:11079 SURF_V3 driver at +1120 (558)
+        for (int i = 0; i < 8 && !occ; i++) occ = v->pPassengers[i] != NULL; // LS:11090 SAMP_VEHICLE_PASSENGER_COUNT 8u (560)
         if (occ)
         {
             CVector vp = v->GetPosition();

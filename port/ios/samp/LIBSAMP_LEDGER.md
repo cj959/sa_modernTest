@@ -1050,7 +1050,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43292 | gta_camera_zoom_weapon_state_compat | TODO |
 | 43342 | gta_camera_read_aim_compat | TODO |
 | 43400 | local_sync_interval_ms_compat | TODO |
-| 43421 | send_aim_sync_compat | EARLIER THREAD: not visible here, re-confirm |
+| 43421 | send_aim_sync_compat | COPIED (awaiting test), AIM_V1; open: gates, weapon source (0470), aim_z first path, rotation fallback DIFFERENT/MISSING; see ledger_maps |
 | 43486 | send_bullet_sync_compat | EARLIER THREAD: not visible here, re-confirm |
 | 43637 | bullet_impact_read_weapon_compat | TODO |
 | 43651 | bullet_impact_find_actor_compat | TODO |

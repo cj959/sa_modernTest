@@ -120,3 +120,13 @@ Port repo head when written: f8f7d9c32a2ef2916890c3e47ac7906ae599b60a. Nothing h
 | 45717-45719 | port samp_net_ios.cpp:2577 g_ofJet ? 2 : 0 from GetTaskJetPack (SampGame.inc:1482); gta_ped_jetpack_task_compat NOT READ |
 | 45726-45727 | port SURF_V1 samp_net_ios.cpp:2563-2568; local_vehicle_surfing_sync_compat NOT READ |
 | 45728-45731 | port ONFOOT_ANIM_V1 samp_net_ios.cpp:2578-2579; gta_ped_read_sync_animation_compat NOT READ |
+
+## Keys and analogs (45708-45709), libsamp ba17472, port head e317c0f56. Nothing here is SAME.
+
+libsamp 40298-40305 `local_onfoot_keys_from_input_compat`: keys |= SAMP_KEY_FIRE (4u, 1123) when game_window_key_down_compat(VK_LBUTTON). 40365-40393 `local_onfoot_analogs_from_input_compat`: A/Left and D/Right give lr = -128 / +128 (1117-1118), W/Up and S/Down give ud = -128 / +128 (1119-1120), both or neither gives 0 (INFERRED, TODO_VERIFY marks). game_window_key_down_compat (4252-4270): window foreground and chat/dialog gates, then GetAsyncKeyState(virtual_key).
+
+| libsamp line | port / status |
+|---|---|
+| 45708 | SKIPPED: reads the Windows keyboard (GetAsyncKeyState via 4269) and has no iOS source. Port passes the touch pad stick values (SampGame.inc:1506, pad->NewState.LeftStickX/LeftStickY) into samp_ios_send_onfoot (samp_net_ios.cpp:2558-2559). PORT-ONLY until a libsamp source exists. Constants 128 and the sign convention: port conversion NOT CHECKED |
+| 45709 | SKIPPED, same reason (VK_LBUTTON). Constant SAMP_KEY_FIRE 4u matches the port literal 4 (SampGame.inc:2077, samp_net_ios.cpp:2575); port sets it from `w->m_eState == WEAPONSTATE_FIRING`, not from a button. PORT-ONLY source |
+| 40338-40340, 4252-4270 | helpers of the two functions above: SKIPPED with them (foreground and dialog gates are Windows window state) |

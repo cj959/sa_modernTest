@@ -2643,12 +2643,26 @@ void SampNetTick()
     {
         static int appliedInt = -1;
         int in = samp_ios_interior();
-        if (in >= 0 && in != appliedInt)
+        // INTERIOR_V3: libsamp 45912-45918 runs 04BB then 0860 on every bridge tick while the interior flag is set, not only on change.
+        // The 0860 engine handler (script11.cpp:976-989) also clears the entry/exit state when the area is the main map.
+        if (in >= 0)
         {
-            appliedInt = in;
             CGame::currArea = in;
             CStreaming::RemoveBuildingsNotInArea(in);
             me->SetAreaCode(in);
+            if (in == AREA_MAIN_MAP)
+            {
+                me->m_pLastEntryExit = NULL;
+                if (me->IsPlayer())
+                {
+                    CEntryExitManager::ClearEntryExitStack();
+                    CTimeCycle::StopExtraColour(false);
+                }
+            }
+        }
+        if (in >= 0 && in != appliedInt)
+        {
+            appliedInt = in;
             CColStore::RequestCollision(me->GetPosition(), in);
             char ib[64];
             snprintf(ib, sizeof(ib), "interior: applied %d", in);

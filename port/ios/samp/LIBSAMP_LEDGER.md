@@ -1084,7 +1084,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 44880 | vehicle_compat_local_is_first_player_passenger | TODO |
 | 44912 | local_passenger_entry_compat | TODO |
 | 45009 | local_passenger_transition_compat | TODO |
-| 45055 | send_passenger_sync_compat | EARLIER THREAD: not visible here, re-confirm |
+| 45055 | send_passenger_sync_compat | COPIED (awaiting test), last-payload order + seat bound only; open: gates, last_valid reset DIFFERENT, id lookup, keys/health/weapon sources; see ledger_maps |
 | 45167 | send_unoccupied_sync_compat | EARLIER THREAD: not visible here, re-confirm |
 | 45287 | vehicle_compat_resolve_attached_trailer | TODO |
 | 45328 | send_trailer_sync_compat | TODO |

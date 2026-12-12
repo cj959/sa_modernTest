@@ -2343,8 +2343,10 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
     o.player_health = (uint8_t)g_lsHealth;
     o.player_armour = (uint8_t)g_lsArmour;
     o.trailer_id = (uint16_t)g_trailerId; // TRAILER_V1
-    g_trailerDue = g_trailerId;
-    { int r_ = samp_raknet_client_send_incar_sync(g_c, &o); if (r_ == 0) g_outIncar++; else SampOutFail("incar", r_); }
+    { int r_ = samp_raknet_client_send_incar_sync(g_c, &o); // LS:45515
+      if (r_ == 0) { g_outIncar++; g_trailerDue = g_trailerId; // LS:45516-45526 INCAR_TRAILER_V1 (arm trailer sync only after a successful send)
+          if (g_trailerDue != 0) { static int once = 0; if (!once) { once = 1; samp_ios_crumb("incar_trailer: due armed after send ok"); } } } // crumb
+      else SampOutFail("incar", r_); } // LS:45540
 }
 extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud)
 {

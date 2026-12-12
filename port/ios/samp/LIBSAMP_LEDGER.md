@@ -903,11 +903,11 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 36778 | gta_set_race_checkpoint_compat | TODO |
 | 36808 | gta_disable_race_checkpoint_compat | TODO |
 | 36817 | gta_apply_pickup_event_compat | COPIED(part): see pickups; pool-id validity NOT CHECKED |
-| 36852 | gta_destroy_all_pickups_compat | TODO: MISSING in port (queued: session reset) |
+| 36852 | gta_destroy_all_pickups_compat | COPIED (awaiting test) via session reset; DIFFERENT: port mirror table g_pick cleared, GTA pickups removed next frame |
 | 36864 | gta_pickup_collected_callback_compat | TODO: type-14 / gate rows NOT CHECKED |
 | 36914 | gta_process_pickups_compat | COPIED (awaiting test), spawn-gate row DIFFERENT |
 | 36972 | gta_process_checkpoints_compat | TODO |
-| 36998 | game_session_reset_to_preconnect_compat | TODO: queued patch (interior, spectate id/mode, last tick, pickups, controllable) |
+| 36998 | game_session_reset_to_preconnect_compat | COPIED (awaiting test); open: 265 rows NOT CHECKED, jetpack DIFFERENT, interior snapshot DIFFERENT, gamemode_restart caller not mapped (see ledger_maps) |
 | 37347 | game_mode_restart_compat_update_from_snapshot | TODO |
 | 37369 | client_control_compat_update_from_snapshot | COPIED (awaiting test), spectate part only |
 | 37655 | camera_rpc_seq_after | TODO |

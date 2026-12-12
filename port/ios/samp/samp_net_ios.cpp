@@ -2417,8 +2417,10 @@ extern "C" void samp_ios_send_unoccupied(int vid, int seat, const float *roll, c
     memcpy(o.move_speed, spd, 12);
     memcpy(o.turn_speed, turn, 12);
     o.vehicle_health = vh;
-    if (samp_raknet_client_send_unoccupied_sync(g_c, &o) == 0)
+    int r_ = samp_raknet_client_send_unoccupied_sync(g_c, &o); // LS:45254 UNOCC_V4
+    if (r_ == 0) // LS:45256
     { static int once = 0; if (!once) { once = 1; samp_ios_crumb("unoccupied_sync: sending"); } }
+    else SampOutFail("unoccupied", r_); // LS:45274-45283
 }
 
 static unsigned g_outAim = 0;

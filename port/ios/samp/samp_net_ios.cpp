@@ -2778,7 +2778,8 @@ extern "C" void samp_ios_tick()
         SampLook();
         SampMoneyAmmo();
         SampAnim();
-        if (samp_raknet_client_is_connected(g_c) && g_snap->player_controllable_seq != g_ctl_seq)
+        if (samp_raknet_client_is_connected(g_c) && (g_snap->flags & SAMP_RAKNET_RPC_FLAG_PLAYER_CONTROLLABLE) != 0u &&
+            g_snap->player_controllable_seq != 0u && g_snap->player_controllable_seq != g_ctl_seq) // CTLSNAP_V1: libsamp 37957-37959
         {
             g_ctl_seq = g_snap->player_controllable_seq;
             g_ctl_new = g_snap->player_controllable ? 1 : 0;

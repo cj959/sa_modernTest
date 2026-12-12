@@ -1398,6 +1398,11 @@ static void SampSurf(CPed *me, const CVector &pp)
     }
     samp_ios_set_surf(vid, off);
 }
+// TRAILER_V1: libsamp runtime_bridge.c:45328 send_trailer_sync_compat, after the towing car's packet
+extern "C" int samp_ios_trailer_of(int vid);
+extern "C" void samp_ios_set_trailer(int t);
+extern "C" int samp_ios_trailer_due();
+extern "C" void samp_ios_send_trailer(int vid, const float *pos, const float *q, const float *spd, const float *turn);
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -1481,7 +1486,20 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         CVector vp = cv->GetPosition();
         float vpos[3] = { vp.x, vp.y, vp.z };
         float vspd[3] = { cv->m_vecMoveSpeed.x, cv->m_vecMoveSpeed.y, cv->m_vecMoveSpeed.z };
+        { int tt = samp_ios_trailer_of(vid); samp_ios_set_trailer((tt > 0 && g_sampVeh[tt]) ? tt : 0); }
         samp_ios_send_incar(vid, q, vpos, vspd, cv->m_nHealth, keys, pad->NewState.LeftStickX, 0);
+        int td = samp_ios_trailer_due();
+        if (td > 0 && td < 2000 && g_sampVeh[td])
+        {
+            CVehicle *tr = g_sampVeh[td];
+            float tq[4];
+            SampVehGetQuat(tr, tq);
+            CVector a = tr->GetPosition();
+            float tp[3] = { a.x, a.y, a.z };
+            float ts[3] = { tr->m_vecMoveSpeed.x, tr->m_vecMoveSpeed.y, tr->m_vecMoveSpeed.z };
+            float tu[3] = { tr->m_vecTurnSpeed.x, tr->m_vecTurnSpeed.y, tr->m_vecTurnSpeed.z };
+            samp_ios_send_trailer(td, tp, tq, ts, tu);
+        }
     }
     else
     {

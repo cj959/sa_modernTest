@@ -105,3 +105,18 @@ Port repo head when written: f8f7d9c32a2ef2916890c3e47ac7906ae599b60a. Nothing h
 | 45761 | `}` | NOT CHECKED |
 | 45762 | `}` | NOT CHECKED |
 | 45763 | `}` | NOT CHECKED |
+
+## Field block (45688-45731), worked in the ONFOOT_V1 session, libsamp ba17472, port head c2df3f472 (pre-patch lines). Nothing here is SAME.
+
+| libsamp line | port / status |
+|---|---|
+| 45688-45689 | angle_rad = float at ped+SAMP_PED_OFFSET_ROTATION2 (1372 = Ped.h:356 m_fDesiredHeading). SampGame.inc:1498 read m_fCurrentHeading (1368); ONFOOT_V1 changes it to m_fDesiredHeading. Readable test has no port line |
+| 45691-45693 | DIFFERENT: libsamp falls back to raknet_spawn_rotation * SAMP_DEG_TO_RAD; port SampGame.inc:1503 uses 0.0f. Source equivalence (persistent g_runtime copy vs snapshot) NOT SHOWN, left uncopied |
+| 45701 (40054-40095) | SampGame.inc:1500-1503 matrix right-vector atan2 with the 0.000001f test; samp_net_ios.cpp:2570-2571 cos/sin(h * -0.5f) into q[0], q[3]; q[1], q[2] stay 0 by memset. Matrix pointer/readable tests have no port line. Return value (quaternion_from_matrix) has no port use (45749 trace) |
+| 45703-45706 | health: SampPercentByte (SampGame.inc:2058-2065) has the same clamp/round logic as byte_from_percent_float_compat (42876-42885). Source offset (SAMP_PED_OFFSET_HEALTH vs me->m_nHealth) NOT CHECKED. Value reaches the send via g_lsHealth (samp_net_ios.cpp:1910, 2572) |
+| 45707 | sync.armour = 0u: DIFFERENT, port sends real armour (g_lsArmour :2573); comment at :2548 says kept at user request. PORT-ONLY until the user says otherwise |
+| 45708-45709 | DIFFERENT: port keys = g_lsKeys, set from `w->m_eState == WEAPONSTATE_FIRING ? 4 : 0` (SampGame.inc:2077); libsamp local_onfoot_keys_from_input_compat (40298) and local_onfoot_analogs_from_input_compat (40365) NOT READ yet |
+| 45710 | DIFFERENT: libsamp local_current_weapon_compat (40254, opcode 0470 first, slot fallback, server-armed fallback); port wt = w->m_eWeaponType (SampGame.inc:2076). Equivalence NOT SHOWN |
+| 45717-45719 | port samp_net_ios.cpp:2577 g_ofJet ? 2 : 0 from GetTaskJetPack (SampGame.inc:1482); gta_ped_jetpack_task_compat NOT READ |
+| 45726-45727 | port SURF_V1 samp_net_ios.cpp:2563-2568; local_vehicle_surfing_sync_compat NOT READ |
+| 45728-45731 | port ONFOOT_ANIM_V1 samp_net_ios.cpp:2578-2579; gta_ped_read_sync_animation_compat NOT READ |

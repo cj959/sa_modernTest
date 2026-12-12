@@ -2371,6 +2371,40 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
     { int r_ = samp_raknet_client_send_passenger_sync(g_c, &o); if (r_ == 0) g_outPass++; else SampOutFail("passenger", r_); }
 }
 
+// UNOCC_V1: libsamp runtime_bridge.c:45167 send_unoccupied_sync_compat
+extern "C" void samp_ios_send_unoccupied(int vid, int seat, const float *roll, const float *rot, const float *pos, const float *spd, const float *turn, float health)
+{
+    static double last = 0;
+    if (SampSyncBlocked()) return;
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000 || seat < 1 || seat > 7) return;
+    for (int i = 0; i < 3; i++)
+        if (!__builtin_isfinite(roll[i]) || !__builtin_isfinite(rot[i]) || !__builtin_isfinite(pos[i]) || !__builtin_isfinite(spd[i]) || !__builtin_isfinite(turn[i])) return;
+    if (pos[0] <= -20000.0f || pos[0] >= 20000.0f || pos[1] <= -20000.0f || pos[1] >= 20000.0f || pos[2] <= -1000.0f || pos[2] >= 200000.0f) return;
+    float mv = spd[0] * spd[0] + spd[1] * spd[1] + spd[2] * spd[2];
+    float tn = turn[0] * turn[0] + turn[1] * turn[1] + turn[2] * turn[2];
+    if (!__builtin_isfinite(mv) || !__builtin_isfinite(tn) || (mv <= 0.000001f && tn <= 0.000001f)) return;
+    float vh = health;
+    if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = g_veh[vid].health;
+    if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = 1000.0f;
+    double t = Now();
+    double ms = 250.0;
+    if (g_snap) { int rr = g_snap->init_send_rates[2]; if (rr >= 10 && rr <= 1000) ms = (double)rr; }
+    if (last != 0 && (t - last) * 1000.0 < ms) return;
+    last = t;
+    samp_raknet_unoccupied_sync o;
+    memset(&o, 0, sizeof(o));
+    o.vehicle_id = (uint16_t)vid;
+    o.seat_id = (uint8_t)seat;
+    memcpy(o.roll, roll, 12);
+    memcpy(o.rotation, rot, 12);
+    memcpy(o.position, pos, 12);
+    memcpy(o.move_speed, spd, 12);
+    memcpy(o.turn_speed, turn, 12);
+    o.vehicle_health = vh;
+    if (samp_raknet_client_send_unoccupied_sync(g_c, &o) == 0)
+    { static int once = 0; if (!once) { once = 1; samp_ios_crumb("unoccupied_sync: sending"); } }
+}
+
 static unsigned g_outAim = 0;
 // libsamp send_aim_sync_compat: skipped while a respawn is pending; interval = server send rate index 4 (10..1000 ms), else 100 ms
 extern "C" int samp_ios_aim_due()

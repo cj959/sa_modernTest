@@ -2387,6 +2387,15 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     if (last != 0 && (t - last) * 1000.0 < ms) return;
     if (g_respPend != 0) return;  // libsamp: no sync while respawn pending
     last = t;
+    // ONFOOT_POSARM_V1: libsamp runtime_bridge.c send_onfoot_sync_compat position bounds (not sent when invalid)
+    // SKIPPED: sync.armour = 0u - real armour kept at user request
+    if (!__builtin_isfinite(x) || !__builtin_isfinite(y) || !__builtin_isfinite(z) || x <= -20000.0f || x >= 20000.0f ||
+        y <= -20000.0f || y >= 20000.0f || z <= -1000.0f || z >= 200000.0f)
+    {
+        static int once = 0; if (!once) { once = 1; samp_ios_crumb("onfoot_pos: invalid, not sent"); }
+        return;
+    }
+    { static int once = 0; if (!once) { once = 1; samp_ios_crumb("onfoot_pos: gate on"); } }
     samp_raknet_onfoot_sync o;
     memset(&o, 0, sizeof(o));
     o.left_right_keys = (uint16_t)(int16_t)lr;

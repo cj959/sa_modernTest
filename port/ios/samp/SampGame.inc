@@ -1782,7 +1782,11 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     float z = (cam.FOV - 35.0f) / 35.0f;
     unsigned zb = 0u;
     if (SampFin(z) && z > 0.0f) { if (z > 1.0f) z = 1.0f; zb = (unsigned)(z * 63.0f + 0.5f); }
-    samp_ios_send_aim(mode, front, pos, aimZ, (int)((zb & 0x3Fu) | ((ws & 3u) << 6)), wt, src);
+    // SPEC_GATE_V1: libsamp runtime_bridge.c:46668-46675 = no aim/bullet sync while client_spectate_active
+    if (!g_spec)
+        samp_ios_send_aim(mode, front, pos, aimZ, (int)((zb & 0x3Fu) | ((ws & 3u) << 6)), wt, src);
+    else
+    { static int once = 0; if (!once) { once = 1; SampCrumb("spec_gate: aim blocked"); } }
 }
 // libsamp process_local_damage_compat, melee branch: fire held, on foot, non-firearm weapon, nearest remote player within 2.25 m
 // (z tolerance 2.0, forward dot min 0.10), 550 ms cooldown that is set on every attempt that found a target
@@ -1848,7 +1852,11 @@ extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, co
             off[0] = h[0]; off[1] = h[1]; off[2] = h[2];
         }
     }
-    samp_ios_send_impact(weapon, type, id, o, h, off);
+    // SPEC_GATE_V1: libsamp runtime_bridge.c:46668-46675 = no aim/bullet sync while client_spectate_active
+    if (!g_spec)
+        samp_ios_send_impact(weapon, type, id, o, h, off);
+    else
+    { static int once = 0; if (!once) { once = 1; SampCrumb("spec_gate: impact blocked"); } }
 }
 // true: the hit was on a remote player, GTA's local damage is skipped
 extern "C" bool SampDamageResponseHook(const void *damager, float damage, int bodypart, int weapon, void *victim)

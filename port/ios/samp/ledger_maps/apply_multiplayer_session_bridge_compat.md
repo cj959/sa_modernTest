@@ -20,3 +20,17 @@ PORT-ONLY: ENEXSYNC_V1 interior apply (SampGame.inc:2796-2807), RequestCollision
 | 46641-46644 | SETPOS_V3 crumb (seq only); :2825 logs position and area |
 | 46646 | NOT CHECKED: vehicle_compat_apply_pending_local_player_put |
 | 46648-46660 | DIFFERENT: no separate facing apply; player_facing_seq is not read by the port |
+
+## Interior block (45912-45923), INTERIOR_V4, port head 584eeced9
+
+| libsamp line | port / status |
+|---|---|
+| 45912 | SampGame.inc:2663-2666 samp_ios_interior() >= 0 |
+| 45913 | :2668-2669 (04BB, script7.cpp:233-237) |
+| 45914, 45917, 45921 | MISSING: script failure records (engine calls return nothing) |
+| 45916 | :2670-2679 (0860, script11.cpp:976-989); ped tested by :2653 |
+| 45919 | samp_ios_interior_target: PLAYER_POS flag |
+| 45920 | RequestCollision at target (04E4, script7.cpp:471-475) |
+| 45857-45859, 45885-45893 | target choice. DIFFERENT: read from the snapshot; libsamp's local clears of spawn flags/outcome (24676-24679, 37215-37218) are not shown equivalent |
+
+PORT-ONLY: :2681-2688 one-time RequestCollision at the ped position on interior change.

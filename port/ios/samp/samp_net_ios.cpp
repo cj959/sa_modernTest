@@ -2522,6 +2522,7 @@ extern "C" void samp_ios_set_onfoot_anim(int idx, int flags) { g_ofAnimIdx = idx
 extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet)
 {
     g_ofSpeed[0] = x; g_ofSpeed[1] = y; g_ofSpeed[2] = z; g_ofJet = jet;
+    if (!__builtin_isfinite(g_ofSpeed[0]) || !__builtin_isfinite(g_ofSpeed[1]) || !__builtin_isfinite(g_ofSpeed[2])) { g_ofSpeed[0] = 0.0f; g_ofSpeed[1] = 0.0f; g_ofSpeed[2] = 0.0f; } // LS:40143-40147 ONFOOT_V3
 }
 // SURF_V1: libsamp runtime_bridge.c:45723-45727 INVALID unless a valid occupied vehicle is stood on
 static int g_surfVid = -1;

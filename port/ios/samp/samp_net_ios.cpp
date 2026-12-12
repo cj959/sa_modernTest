@@ -106,7 +106,7 @@ extern "C" void samp_ios_crumb(const char *);
 static unsigned g_rpGen[1000]; static const char *g_rpWhy[1000]; static int g_rpMiss;
 
 // STEP4 vehicle pool (libsamp vehicle_events ring, remote driver and passenger syncs)
-struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; };
+struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; };
 static SampVeh g_veh[2000];
 // STEP_VEH_STATE: server vehicle state; SampGame.inc applies it. -1 = the server has not set it.
 struct SampVehState
@@ -181,6 +181,7 @@ static void SampProcessVehicles()
             memcpy(v.pos, e.pos, sizeof(v.pos));
             v.rot = e.rotation;
             v.health = e.health;
+            v.siren = e.siren; // libsamp runtime_bridge.c:9591
             v.c1 = e.color1;
             v.c2 = e.color2;
             {
@@ -2284,7 +2285,15 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
         float sq = o.move_speed[0] * o.move_speed[0] + o.move_speed[1] * o.move_speed[1] + o.move_speed[2] * o.move_speed[2];
         if (!__builtin_isfinite(sq) || sq > 10000.0f) o.move_speed[0] = o.move_speed[1] = o.move_speed[2] = 0.0f;
     }
-    o.vehicle_health = vhealth;
+    // INCAR_FIELDS_V1: libsamp send_incar_sync_compat health fallback (live, slot, 1000), weapon byte and siren
+    float vh = vhealth;
+    if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = g_veh[vid].health;
+    if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = 1000.0f;
+    o.vehicle_health = vh;
+    o.additional_key_weapon = (uint8_t)((g_snap ? g_snap->player_armed_weapon : 0u) & 0x3Fu);
+    o.siren = g_veh[vid].siren != 0 ? 1u : 0u;
+    { static int last = -1; int k = (int)o.additional_key_weapon | ((int)o.siren << 8);
+      if (k != last) { last = k; char fb[64]; snprintf(fb, sizeof(fb), "incar_fields: weapon=%d siren=%d", (int)o.additional_key_weapon, (int)o.siren); samp_ios_crumb(fb); } }
     o.player_health = (uint8_t)g_lsHealth;
     o.player_armour = (uint8_t)g_lsArmour;
     { int r_ = samp_raknet_client_send_incar_sync(g_c, &o); if (r_ == 0) g_outIncar++; else SampOutFail("incar", r_); }

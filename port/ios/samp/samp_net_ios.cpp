@@ -2382,6 +2382,10 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     o.special_action = g_ofJet ? 2 : 0;  // libsamp SAMP_SPECIAL_ACTION_USEJETPACK
     o.current_animation_id = (int16_t)g_ofAnimIdx;  // ONFOOT_ANIM_V1 libsamp runtime_bridge.c:45728
     o.animation_flags = (int16_t)g_ofAnimFlags;
+    // TEST_ANIM_V1: experiment only, NOT libsamp. Fixed idle value seen in resa_debug.log (0x80E804A5). Revert after the test.
+    o.current_animation_id = (int16_t)0x04A5;
+    o.animation_flags = (int16_t)0x80E8;
+    { static int once = 0; if (!once) { once = 1; samp_ios_crumb("test_anim: fixed 0x80E804A5"); } }
     { static int lastA = -1; if (g_ofAnimIdx != lastA) { lastA = g_ofAnimIdx; char ab[64]; snprintf(ab, sizeof(ab), "onfoot_anim: idx=%d flags=0x%x", g_ofAnimIdx, (unsigned)(uint16_t)g_ofAnimFlags); samp_ios_crumb(ab); } }
     if (g_ui_cmd == 9) { g_ui_cmd = 0; g_keyN = 6; samp_ios_crumb("key N sending"); }
     if (g_keyN > 0) { o.current_weapon = (uint8_t)((o.current_weapon & 0x3F) | (2 << 6)); g_keyN--; }

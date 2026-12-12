@@ -1931,6 +1931,7 @@ static int SampSyncBlocked()
     }
     return b;
 }
+static void SampOutFail(const char *kind, int r); // LS:43857
 extern "C" void samp_ios_send_impact(int weapon, int hitType, int hitId, const float *origin, const float *hit, const float *offset)
 {
     if (SampSyncBlocked()) return; // SEND_GATES_V1
@@ -1946,7 +1947,9 @@ extern "C" void samp_ios_send_impact(int weapon, int hitType, int hitId, const f
     int r = samp_raknet_client_send_bullet_sync(g_c, &b);
     char cb[96];
     snprintf(cb, sizeof(cb), "bullet impact w=%d type=%d id=%d r=%d", weapon, hitType, hitId, r);
-    samp_ios_crumb(cb);
+    static unsigned n = 0; // LS:43844
+    if (r != 0) SampOutFail("bullet", r); // LS:43857-43862
+    else if (++n <= 3 || (n % 20) == 0) samp_ios_crumb(cb); // LS:43843-43847
 }
 extern "C" void samp_ios_send_damage(int target, float damage, int weapon, int bodypart)
 {

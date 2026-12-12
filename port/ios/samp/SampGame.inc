@@ -2579,7 +2579,22 @@ static void SampCameraCtl(CPed *me)
             g_specType = kind == 6 ? 1 : 2;
         }
         else if (kind == 8) { g_camAttachOn = 0; g_camInterpOn = 0; }
-        else if (kind == 9) { g_camAttachOn = 0; g_camInterpOn = 0; g_spec = 0; g_specType = 0; }
+        else if (kind == 9)
+        {
+            TheCamera.InitialiseScriptableComponents(); // LS:37116 SESSRESET_V1 (0925, script12.cpp:1404-1405)
+            TheCamera.RestoreWithJumpCut(); // LS:37117 (02EB)
+            TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString(); // LS:37118 (0373)
+            CWorld::Players[CWorld::PlayerInFocus].MakePlayerSafe(false, 10.0f); // LS:37119 (01B4)
+            me->m_nPhysicalFlags.bCoorsFrozenByScript = false; // LS:37120 (04D7)
+            CGame::currArea = 0; // LS:37122 (04BB)
+            CStreaming::RemoveBuildingsNotInArea(0); // LS:37122
+            me->SetAreaCode(0); // LS:37124 (0860, script11.cpp:976-979)
+            me->m_pLastEntryExit = NULL; // LS:37124 (script11.cpp:981-983)
+            if (me->IsPlayer()) { CEntryExitManager::ClearEntryExitStack(); CTimeCycle::StopExtraColour(false); } // LS:37124 (script11.cpp:984-988)
+            g_camAttachOn = 0; g_camInterpOn = 0; // LS:37184-37187
+            g_spec = 0; g_specType = 0; // LS:37228-37229
+            g_specId = 0; g_specMode = 0; // LS:37230-37231
+        }
     }
     if (g_camAttachOn && g_camAttachObj >= 0 && g_camAttachObj < 2000 && g_sampObj[g_camAttachObj])
     {

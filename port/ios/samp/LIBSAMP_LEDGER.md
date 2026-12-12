@@ -1051,13 +1051,13 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43342 | gta_camera_read_aim_compat | TODO |
 | 43400 | local_sync_interval_ms_compat | TODO |
 | 43421 | send_aim_sync_compat | COPIED (awaiting test), AIM_V1; open: gates, weapon source (0470), aim_z first path, rotation fallback DIFFERENT/MISSING; see ledger_maps |
-| 43486 | send_bullet_sync_compat | EARLIER THREAD: not visible here, re-confirm |
+| 43486 | send_bullet_sync_compat | SKIPPED: fallback poller, libsamp returns at 43514 when the impact hook is installed; port hooks CWeapon::DoBulletImpact; see ledger_maps |
 | 43637 | bullet_impact_read_weapon_compat | TODO |
 | 43651 | bullet_impact_find_actor_compat | TODO |
 | 43667 | bullet_impact_find_remote_player_compat | TODO |
 | 43685 | bullet_impact_find_object_compat | TODO |
 | 43701 | bullet_impact_world_to_entity_offset_compat | TODO |
-| 43747 | bullet_impact_hook_callback_compat | TODO |
+| 43747 | bullet_impact_hook_callback_compat | COPIED (awaiting test), BULLET_V1-V2; open: gates, remote-player test DIFFERENT; see ledger_maps |
 | 43873 | actor_damage_hook_callback_compat | TODO |
 | 43933 | gta_entry_hook_rel32_compat | TODO |
 | 43946 | gta_entry_hook_build_jump_compat | TODO |

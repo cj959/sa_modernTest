@@ -154,3 +154,18 @@ libsamp gta_ped_jetpack_task_compat 18295-18358: ped range, flags (ped+1132) and
 | 18325-18327 | port SampGame.inc:1482 now tests `!me->m_nPedFlags.bInVehicle` (0x100 at ped+1132: m_nPedFlags is at 0x46c, Ped.h:317, bInVehicle is bit 8, Ped.h:152-160). JETPACK_V1 |
 | 18338-18348 | DIFFERENT, not copied: port CPedIntelligence::GetTaskJetPack (PedIntelligence.cpp:2989-2995) returns the task of GetSimplestActiveTask() when IsPlayer() and the type is TASK_SIMPLE_JETPACK; libsamp reads the task slot at intelligence+0x10 and compares the vtable. Slot and vtable equivalence NOT SHOWN |
 | 45717-45719 | port samp_net_ios.cpp:2577 `g_ofJet ? 2 : 0`; value 2 = SAMP_SPECIAL_ACTION_USEJETPACK, none = 0 |
+
+## Rows 45675-45687, ONFOOT_V3, libsamp ba17472, port 5e68a1e (pre-patch lines). Nothing here is SAME at function level.
+
+Helpers opened: gta_entity_read_position_compat 39862-39887, gta_entity_read_move_speed_compat 40136-40150. Consumers of onfoot_sync_failures: 5655 (debug message), 45758 (trace), resets 37242 and 47195.
+
+| libsamp line | port line | status |
+|---|---|---|
+| 45675 memset(&sync, 0, sizeof(sync)) | samp_net_ios.cpp:2557 memset(&o, 0, sizeof(o)) | same statement; port runs it after the range test, nothing is read in between |
+| 45676 position read (matrix at ped+20, pos at matrix+48, else ped+4, 39869-39886) | SampGame.inc:3032 `me->GetPosition()` (Placeable.h:171-175) | DIFFERENT: offsets agree by header arithmetic (Placeable.h:59-60 m_transform 0x04, m_pMat 0x14; matrix.h:13-16 tx at 48) with no assert; Windows pointer range test 39873 SKIPPED |
+| 45677, 45683 InterlockedIncrement(onfoot_sync_failures) | none | MISSING: counter has no port reader (readers 5655, 45758 are logs); asked, not copied |
+| 45678, 45684 return | samp_net_ios.cpp:2553 return | same effect |
+| 45680 isfinite x3 | samp_net_ios.cpp:2549 | same by reading |
+| 45681-45682 bounds x +-20000, y +-20000, z -1000 and 200000 with <= and >= | samp_net_ios.cpp:2549-2550 | same constants and operators by reading |
+| 39880, 39886 isfinite inside the read helper | samp_net_ios.cpp:2549 | port sends nothing when non-finite, as libsamp; counter MISSING as above |
+| 45687 move speed (40136-40150: ped+68, three floats, non-finite -> all zero, result ignored) | SampGame.inc:1484 m_vecMoveSpeed (Physical.h:82, 0x44 = 68) via samp_ios_set_onfoot_motion, copied into o.move_speed at samp_net_ios.cpp:2576 | offset same by reading; zeroing on non-finite was MISSING, COPIED (ONFOOT_V3, 40143-40147); readability and range tests 40137-40138 SKIPPED |

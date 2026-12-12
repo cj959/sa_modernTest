@@ -2747,7 +2747,11 @@ void SampNetTick()
             // CTLPOS_V1: libsamp 45975-45978 + 40213-40216
             if (__builtin_isfinite(cp.x) && __builtin_isfinite(cp.y) && __builtin_isfinite(cp.z) && cp.x > -20000.0f && cp.x < 20000.0f && cp.y > -20000.0f &&
                 cp.y < 20000.0f && cp.z > -1000.0f && cp.z < 200000.0f)
+            { // LS:45977 CTLPOS_V2
                 me->Teleport(cp, false);
+                me->GetMatrix().GetTranslate() = cp; // LS:39667-39669
+                me->m_vecMoveSpeed.x = 0.0f; me->m_vecMoveSpeed.y = 0.0f; me->m_vecMoveSpeed.z = 0.0f; // LS:39670-39672
+            } // LS:45977
         }
         char cb[48];
         snprintf(cb, sizeof(cb), "ctl: controllable=%d", cv);

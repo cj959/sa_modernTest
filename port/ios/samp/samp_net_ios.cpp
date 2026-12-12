@@ -1907,8 +1907,25 @@ static float SampWeaponDamage(int w)
     default: return 5.0f;
     }
 }
+// SEND_GATES_V1: libsamp runtime_bridge.c:46670-46671 = no syncs while local_death_reported or local_respawn_pending
+static int g_deathReported = 0;
+static int g_respPend = 0;
+static int SampSyncBlocked()
+{
+    static int last = -1;
+    int b = (g_deathReported != 0 || g_respPend != 0) ? 1 : 0;
+    if (b != last)
+    {
+        last = b;
+        char cb[64];
+        snprintf(cb, sizeof(cb), "send_gate: blocked=%d dead=%d resp=%d", b, g_deathReported, g_respPend);
+        samp_ios_crumb(cb);
+    }
+    return b;
+}
 extern "C" void samp_ios_send_impact(int weapon, int hitType, int hitId, const float *origin, const float *hit, const float *offset)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
     samp_raknet_bullet_sync b;
     memset(&b, 0, sizeof(b));
@@ -1934,6 +1951,7 @@ extern "C" void samp_ios_send_damage(int target, float damage, int weapon, int b
 extern "C" void samp_ios_send_death(int reason, int killer)
 {
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
+    g_deathReported = 1; // libsamp runtime_bridge.c:24607 latch before the Death RPC
     int r = samp_raknet_client_send_death_notification(g_c, (uint8_t)reason, (uint16_t)killer);
     char cb[80];
     snprintf(cb, sizeof(cb), "death sent reason=%d killer=%d r=%d", reason, killer, r);
@@ -1941,7 +1959,6 @@ extern "C" void samp_ios_send_death(int reason, int killer)
 }
 // 0 = idle, 1 = spawn position queued, 2 = position handed to the engine, RPC due
 // (libsamp: local_respawn_pending APPLY -> RPC, runtime_bridge.c)
-static int g_respPend = 0;
 static void SampSendRespawnNow()
 {
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
@@ -1960,6 +1977,7 @@ extern "C" int samp_ios_spawn_point(float *out)
 extern "C" void samp_ios_send_respawn()
 {
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
+    g_deathReported = 0; // libsamp runtime_bridge.c:46546; g_respPend (APPLY/RPC) takes over
     if (g_snap && g_snap->spawn_info_seq != 0)
     {
         // libsamp reuses the stored SpawnInfo on respawn; the RPC follows once it is applied
@@ -2211,12 +2229,14 @@ extern "C" int samp_ios_put_peek(int *vid, int *seat)
 extern "C" void samp_ios_put_done() { g_putVeh = -1; }
 extern "C" void samp_ios_send_enter(int vid, int passenger)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return;
     int rc = samp_raknet_client_send_enter_vehicle(g_c, (uint16_t)vid, (uint8_t)passenger);
     char cb[64]; snprintf(cb, sizeof(cb), "send enter v=%d pass=%d rc=%d", vid, passenger, rc); samp_ios_crumb(cb);
 }
 extern "C" void samp_ios_send_exit(int vid)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return;
     int rc = samp_raknet_client_send_exit_vehicle(g_c, (uint16_t)vid);
     char cb[64]; snprintf(cb, sizeof(cb), "send exit v=%d rc=%d", vid, rc); samp_ios_crumb(cb);
@@ -2234,6 +2254,7 @@ static void SampOutFail(const char *kind, int r)
 }
 extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, const float *spd, float vhealth, int keys, int lr, int ud)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     static double last = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return;
     double t = Now();
@@ -2255,6 +2276,7 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
 }
 extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     static double last = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000 || seat < 1 || seat > 7) return;
     double t = Now();
@@ -2288,6 +2310,7 @@ extern "C" int samp_ios_aim_due()
 }
 extern "C" void samp_ios_send_aim(int mode, const float *front, const float *pos, float aimZ, int zws, int weapon, int src)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
     samp_raknet_aim_sync o;
     memset(&o, 0, sizeof(o));
@@ -2353,6 +2376,7 @@ extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet)
 }
 extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr, int ud)
 {
+    if (SampSyncBlocked()) return; // SEND_GATES_V1
     static double last = 0;
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;
     double t = Now();

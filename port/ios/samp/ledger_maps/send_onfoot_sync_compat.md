@@ -1,0 +1,107 @@
+# MAP: send_onfoot_sync_compat (libsamp runtime_bridge.c:45647-45764, ba17472211ee60b211d5b564f8150a0e80367177)
+
+Port repo head when written: f8f7d9c32a2ef2916890c3e47ac7906ae599b60a. Nothing here is SAME. Only the gate and interval rows (45647, 45660-45663, 45668-45670, 45673) were worked this session; every other row is NOT CHECKED.
+
+## Dispatcher gate (libsamp 46665-46684, apply_multiplayer_session_bridge_compat), the caller of send_onfoot_sync_compat
+| libsamp line | statement | port / status |
+|---|---|---|
+| 46665 | `if (ped != 0u && spawn_ready && InterlockedCompareExchange(&mp_session_spawn_finalized,0,0) != 0)` | DIFFERENT: spawn_ready (45858) and spawn_finalized have no proven port predicate. Port sends are not behind them |
+| 46669 | `if (client_spectate_active != 0) client_spectator_sync_compat(); else if (...)` | EXISTS, port g_spec (SampGame.inc:99, written :2566/:2595) NOT CHECKED against 37228 writers |
+| 46671-46672 | `local_death_reported == 0 && local_respawn_pending == 0` | DIFFERENT: port SampSyncBlocked (samp_net_ios.cpp:1921) = g_deathReported||g_respPend. g_deathReported writers :1962,:1988; g_respPend writers :1996,:2468,:2482 etc. Writers not mapped to libsamp (local_death_reported 24607/46546; local_respawn_pending APPLY/RPC states) |
+| 46673-46680 | call order: passenger_entry, passenger_transition, aim, bullet, onfoot, incar, passenger, unoccupied | DIFFERENT: port sends are driven from SampGame.inc per-frame code (onfoot :1505, incar :1522, passenger :1545, unoccupied :1436, aim :1874); order and the two passenger_* calls not mapped |
+
+## send_onfoot_sync_compat
+| libsamp line | statement | port / status |
+|---|---|---|
+| 45647 | `static void send_onfoot_sync_compat(uintptr_t ped) {` | DIFFERENT: port samp_ios_send_onfoot(x,y,z,h,lr,ud) samp_net_ios.cpp:2507 takes values read by the caller (SampGame.inc:1505); libsamp reads them inside the function. Signature not copied |
+| 45648 | `samp_raknet_onfoot_sync sync;` | NOT CHECKED |
+| 45649 | `DWORD now = 0u;` | NOT CHECKED |
+| 45650 | `DWORD last = 0u;` | NOT CHECKED |
+| 45651 | `DWORD interval_ms = 0u;` | NOT CHECKED |
+| 45652 | `DWORD actual_interval_ms = 0u;` | NOT CHECKED |
+| 45653 | `float angle_rad = 0.0f;` | NOT CHECKED |
+| 45654 | `float health = 100.0f;` | NOT CHECKED |
+| 45655 | `int result = 0;` | NOT CHECKED |
+| 45656 | `LONG send_count = 0;` | NOT CHECKED |
+| 45657 | `samp_local_anim_assoc_compat local_anim;` | NOT CHECKED |
+| 45658 | `int quaternion_from_matrix = 0;` | NOT CHECKED |
+| 45660 | `if (ped == 0u \|\| g_runtime.net_mgr.raknet_client == NULL \|\|` | gates 1/4+2/4 `ped == 0u || raknet_client == NULL`. Term `ped == 0u`: DIFFERENT. Port has no ped test in samp_ios_send_onfoot; caller is SampGame.inc:1505; whether it guarantees a valid ped is NOT CHECKED. Left uncopied. Term `raknet_client == NULL`: DIFFERENT. Port samp_net_ios.cpp:2511 `!g_c`. Both are a null client pointer, but port also adds `g_step < 3` and `!samp_raknet_client_is_connected(g_c)` (PORT-ONLY terms, not in libsamp's gate) |
+| 45661 | `InterlockedCompareExchange(&g_runtime.mp_session_spawn_finalized, 0, 0) == 0 \|\|` | gate 3/4 `mp_session_spawn_finalized == 0`: DIFFERENT, NOT COPIED. Closest port term is `g_step < 3` (samp_net_ios.cpp:2511). g_step is written at :2759 (=1) and :2767 (=3, set when request_spawn_outcome is 1 or 2) and never reset; libsamp writers: 24680 (0), 37173 (0), 38515 (0, new spawn_info_seq), 46356 (1, inside apply_multiplayer_session_bridge_compat spawn block), 47295 (0). Reset writers 24680/37173/38515/47295 have no port counterpart. Equivalence NOT SHOWN. g_spawned (samp_net_ios.cpp:94, written :941) is also never reset and is not read by any send path |
+| 45662 | `gta_ped_is_in_vehicle_compat(ped)) {` | gate 4/4 `gta_ped_is_in_vehicle_compat(ped)` (39619-39629: ped range check, readable check, `state_flags & 0x100` at ped+1132): DIFFERENT. Port gates on `vid < 0` at SampGame.inc:1479 (caller), not on the ped state flag. Equivalence NOT SHOWN: left uncopied |
+| 45663 | `return;` | `return;` on gate: port `return` at samp_net_ios.cpp:2509/2511 for its own gates |
+| 45664 | `}` | NOT CHECKED |
+| 45666 | `now = GetTickCount();` | NOT CHECKED |
+| 45667 | `last = g_runtime.onfoot_sync_last_tick;` | NOT CHECKED |
+| 45668 | `interval_ms = local_sync_interval_ms_compat(SAMP_SYNC_RATE_ONFOOT_INDEX, SAMP_ONFOOT_SYNC_...` | `interval_ms = local_sync_interval_ms_compat(0, 250)` (43400-43417: index bound, rate in 10..1000 else fallback 250, else rate): port samp_net_ios.cpp:2514-2515 `ms=250.0; rr=init_send_rates[0]; if (rr>=10&&rr<=1000)`. Same constants 10/1000/250. DIFFERENT types: double ms vs DWORD; array-bound test of libsamp 43403 has no port line. Not SAME |
+| 45669 | `if (last != 0u && (DWORD)(now - last) < interval_ms) {` | `if (last != 0u && (DWORD)(now - last) < interval_ms) return;`: port :2517 `if (last != 0 && (t-last)*1000.0 < ms) return;`. DIFFERENT: double seconds from Now() vs DWORD GetTickCount wrap arithmetic. Not shown equivalent |
+| 45670 | `return;` | NOT CHECKED |
+| 45671 | `}` | NOT CHECKED |
+| 45672 | `actual_interval_ms = last != 0u ? (DWORD)(now - last) : 0u;` | NOT CHECKED |
+| 45673 | `g_runtime.onfoot_sync_last_tick = now;` | `g_runtime.onfoot_sync_last_tick = now;`: port :2519 `last = t;` (function-static double, not a runtime field). DIFFERENT; also port inserts `g_respPend != 0` return at :2518 BEFORE this line (PORT-ONLY, duplicates the caller gate 46672) |
+| 45675 | `memset(&sync, 0, sizeof(sync));` | NOT CHECKED |
+| 45676 | `if (!gta_entity_read_position_compat(ped, &sync.position[0], &sync.position[1], &sync.posi...` | NOT CHECKED |
+| 45677 | `InterlockedIncrement(&g_runtime.onfoot_sync_failures);` | NOT CHECKED |
+| 45678 | `return;` | NOT CHECKED |
+| 45679 | `}` | NOT CHECKED |
+| 45680 | `if (!isfinite(sync.position[0]) \|\| !isfinite(sync.position[1]) \|\| !isfinite(sync.posit...` | NOT CHECKED |
+| 45681 | `sync.position[0] <= -20000.0f \|\| sync.position[0] >= 20000.0f \|\| sync.position[1] <= -...` | NOT CHECKED |
+| 45682 | `sync.position[1] >= 20000.0f \|\| sync.position[2] <= -1000.0f \|\| sync.position[2] >= 20...` | NOT CHECKED |
+| 45683 | `InterlockedIncrement(&g_runtime.onfoot_sync_failures);` | NOT CHECKED |
+| 45684 | `return;` | NOT CHECKED |
+| 45685 | `}` | NOT CHECKED |
+| 45687 | `(void)gta_entity_read_move_speed_compat(ped, sync.move_speed);` | NOT CHECKED |
+| 45688 | `if (memory_is_readable_compat((const void *)(ped + SAMP_PED_OFFSET_ROTATION2), sizeof(angl...` | NOT CHECKED |
+| 45689 | `memcpy(&angle_rad, (const void *)(ped + SAMP_PED_OFFSET_ROTATION2), sizeof(angle_rad));` | NOT CHECKED |
+| 45690 | `}` | NOT CHECKED |
+| 45691 | `if (!isfinite(angle_rad)) {` | NOT CHECKED |
+| 45692 | `angle_rad = g_runtime.raknet_spawn_rotation * SAMP_DEG_TO_RAD;` | NOT CHECKED |
+| 45693 | `}` | NOT CHECKED |
+| 45701 | `quaternion_from_matrix = gta_entity_read_yaw_quaternion_compat(ped, sync.quaternion, angle...` | NOT CHECKED |
+| 45703 | `if (memory_is_readable_compat((const void *)(ped + SAMP_PED_OFFSET_HEALTH), sizeof(health)...` | NOT CHECKED |
+| 45704 | `memcpy(&health, (const void *)(ped + SAMP_PED_OFFSET_HEALTH), sizeof(health));` | NOT CHECKED |
+| 45705 | `}` | NOT CHECKED |
+| 45706 | `sync.health = byte_from_percent_float_compat(health, 100u);` | NOT CHECKED |
+| 45707 | `sync.armour = 0u;` | NOT CHECKED |
+| 45708 | `local_onfoot_analogs_from_input_compat(&sync.left_right_keys, &sync.up_down_keys);` | NOT CHECKED |
+| 45709 | `sync.keys = local_onfoot_keys_from_input_compat();` | NOT CHECKED |
+| 45710 | `sync.current_weapon = local_current_weapon_compat(ped);` | NOT CHECKED |
+| 45717 | `sync.special_action = gta_ped_jetpack_task_compat(ped, NULL, NULL)` | NOT CHECKED |
+| 45718 | `? SAMP_SPECIAL_ACTION_USEJETPACK` | NOT CHECKED |
+| 45719 | `: SAMP_SPECIAL_ACTION_NONE;` | NOT CHECKED |
+| 45726 | `sync.surfing_vehicle_id = 0xFFFFu;` | NOT CHECKED |
+| 45727 | `(void)local_vehicle_surfing_sync_compat(ped, &sync);` | NOT CHECKED |
+| 45728 | `if (gta_ped_read_sync_animation_compat(ped, &local_anim)) {` | NOT CHECKED |
+| 45729 | `sync.current_animation_id = local_anim.samp_anim_index;` | NOT CHECKED |
+| 45730 | `sync.animation_flags = local_anim.flags;` | NOT CHECKED |
+| 45731 | `}` | NOT CHECKED |
+| 45733 | `result = samp_raknet_client_send_onfoot_sync(g_runtime.net_mgr.raknet_client, &sync);` | NOT CHECKED |
+| 45734 | `if (result == 0) {` | NOT CHECKED |
+| 45735 | `send_count = InterlockedIncrement(&g_runtime.onfoot_sync_send_count);` | NOT CHECKED |
+| 45736 | `if (InterlockedCompareExchange(&g_runtime.onfoot_sync_logged, 1, 0) == 0 \|\| (send_count ...` | NOT CHECKED |
+| 45737 | `runtime_tracef("onfoot_sync: send #%ld interval_ms=%lu actual_interval_ms=%lu pos=(%.3f,%....` | NOT CHECKED |
+| 45738 | `"speed=(%.3f,%.3f,%.3f) health=%u "` | NOT CHECKED |
+| 45739 | `"keys=0x%04x lr=0x%04x ud=0x%04x weapon=%u yaw=%.3f q=(%.5f,%.5f,%.5f,%.5f) "` | NOT CHECKED |
+| 45740 | `"q_matrix=%d surf=%u surf_offset=(%.3f,%.3f,%.3f) "` | NOT CHECKED |
+| 45741 | `"anim=%d anim_flags=0x%04x",` | NOT CHECKED |
+| 45742 | `(long)send_count, (unsigned long)interval_ms, (unsigned long)actual_interval_ms,` | NOT CHECKED |
+| 45743 | `(double)sync.position[0],` | NOT CHECKED |
+| 45744 | `(double)sync.position[1], (double)sync.position[2], (double)sync.move_speed[0],` | NOT CHECKED |
+| 45745 | `(double)sync.move_speed[1], (double)sync.move_speed[2], (unsigned)sync.health,` | NOT CHECKED |
+| 45746 | `(unsigned)sync.keys, (unsigned)sync.left_right_keys, (unsigned)sync.up_down_keys,` | NOT CHECKED |
+| 45747 | `(unsigned)sync.current_weapon, (double)(angle_rad / SAMP_DEG_TO_RAD),` | NOT CHECKED |
+| 45748 | `(double)sync.quaternion[0], (double)sync.quaternion[1],` | NOT CHECKED |
+| 45749 | `(double)sync.quaternion[2], (double)sync.quaternion[3], quaternion_from_matrix,` | NOT CHECKED |
+| 45750 | `(unsigned)sync.surfing_vehicle_id,` | NOT CHECKED |
+| 45751 | `(double)sync.surfing_offsets[0],` | NOT CHECKED |
+| 45752 | `(double)sync.surfing_offsets[1],` | NOT CHECKED |
+| 45753 | `(double)sync.surfing_offsets[2],` | NOT CHECKED |
+| 45754 | `(int)sync.current_animation_id,` | NOT CHECKED |
+| 45755 | `(unsigned)((uint16_t)sync.animation_flags));` | NOT CHECKED |
+| 45756 | `}` | NOT CHECKED |
+| 45757 | `} else {` | NOT CHECKED |
+| 45758 | `LONG failures = InterlockedIncrement(&g_runtime.onfoot_sync_failures);` | NOT CHECKED |
+| 45759 | `if (failures <= 3 \|\| (failures % 20) == 0) {` | NOT CHECKED |
+| 45760 | `runtime_tracef("onfoot_sync: send failed result=%d failures=%ld", result, (long)failures);` | NOT CHECKED |
+| 45761 | `}` | NOT CHECKED |
+| 45762 | `}` | NOT CHECKED |
+| 45763 | `}` | NOT CHECKED |

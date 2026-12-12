@@ -130,3 +130,16 @@ libsamp 40298-40305 `local_onfoot_keys_from_input_compat`: keys |= SAMP_KEY_FIRE
 | 45708 | SKIPPED: reads the Windows keyboard (GetAsyncKeyState via 4269) and has no iOS source. Port passes the touch pad stick values (SampGame.inc:1506, pad->NewState.LeftStickX/LeftStickY) into samp_ios_send_onfoot (samp_net_ios.cpp:2558-2559). PORT-ONLY until a libsamp source exists. Constants 128 and the sign convention: port conversion NOT CHECKED |
 | 45709 | SKIPPED, same reason (VK_LBUTTON). Constant SAMP_KEY_FIRE 4u matches the port literal 4 (SampGame.inc:2077, samp_net_ios.cpp:2575); port sets it from `w->m_eState == WEAPONSTATE_FIRING`, not from a button. PORT-ONLY source |
 | 40338-40340, 4252-4270 | helpers of the two functions above: SKIPPED with them (foreground and dialog gates are Windows window state) |
+
+## Weapon (45710), libsamp ba17472, port head e317c0f56. Nothing here is SAME.
+
+libsamp local_current_weapon_compat 40254-40296: script_weapon from opcode 0470; slot read from ped+1816 (SAMP_PED_OFFSET_CURRENT_WEAPON_SLOT, 530) via gta_ped_current_weapon_slot_compat 40218-40252 (slot < 13, type <= 46). Order: script_ok && script_weapon <= 46 (SAMP_REMOTE_PLAYER_MAX_WEAPON, 1098) -> script_weapon (if 0 and slot weapon != 0 -> slot weapon); else slot_ok -> slot weapon; else raknet_player_armed_weapon if <= 46; else 0.
+
+Opcode 0470 = index 0x470 = COMMAND_GET_CURRENT_CHAR_WEAPON (commands.h), handler script6.cpp:824-829: pPed->GetWeapon()->m_eWeaponType. Offset 1816 = 0x718 = m_nCurrentWeapon (Ped.h:373); GetWeapon() = &m_WeaponSlots[m_nCurrentWeapon] (Ped.h:474).
+
+| libsamp line | port / status |
+|---|---|
+| 40270-40271 (0470, slot read) | port wt = (int)w->m_eWeaponType with w = me->GetWeapon() (SampGame.inc:2075-2076): the same expression as the handler and the same slot, so script_weapon and slot_weapon both equal wt. Shown by reading both |
+| 40272-40276 | script_weapon <= 46 branch: value equals wt for 0..46. The "0 and slot nonzero" substitution cannot change anything because slot weapon == wt |
+| 40277-40283 | DIFFERENT: no cap at 46 and no server-armed fallback in the port. samp_ios_set_local_state clamps 0..255 only (samp_net_ios.cpp:1912). Not copied: raknet_player_armed_weapon (persistent g_runtime copy) vs the snapshot is NOT SHOWN equivalent; slot >= 13 guard has no port line |
+| 40285-40291 | MISSING: local_weapon trace on change |

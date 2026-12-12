@@ -1069,7 +1069,9 @@ static void SampWorldPickups()
                 continue;
             }
             if (r == 2) continue;
-            int h = CPickups::GenerateNewOne(CVector(pos[0], pos[1], pos[2]), (UInt32)model, (UInt8)type, 0, 0, false, NULL);
+            float pz = pos[2]; // PICKUP_V1: libsamp 36842 opcode 0213, engine handler script3.cpp:205-206
+            if (pz <= SCRIPT_FIND_GROUND_Z) pz = CWorld::FindGroundZForCoord(pos[0], pos[1]) + 0.5f;
+            int h = CPickups::GenerateNewOne(CVector(pos[0], pos[1], pz), (UInt32)model, (UInt8)type, 0, 0, false, NULL);
             if (h == -1)
             {
                 g_sampPickNext[i] = now + 1.0;
@@ -1096,12 +1098,12 @@ static void SampWorldPickups()
                 shopTouch = fabsf(dz) < 2.0f && dx * dx + dy * dy < 1.8f;
             }
         }
-        if (shopTouch && now >= g_sampPickNext[i])
+        if (samp_ios_spawned() && shopTouch && now >= g_sampPickNext[i]) // PICKUP_V1: libsamp 36919-36923
         {
             samp_ios_send_pickup(i, type);
             g_sampPickNext[i] = now + 1.5;
         }
-        else if (type != PICKUP_IN_SHOP && now >= g_sampPickNext[i] && CPickups::IsPickUpPickedUp(g_sampPickH[i]))
+        else if (samp_ios_spawned() && type != PICKUP_IN_SHOP && now >= g_sampPickNext[i] && CPickups::IsPickUpPickedUp(g_sampPickH[i]))
         {
             samp_ios_send_pickup(i, type);
             g_sampPickNext[i] = now + 0.25;

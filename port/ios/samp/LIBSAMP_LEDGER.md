@@ -1091,7 +1091,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 45414 | send_incar_sync_compat | EARLIER THREAD: not visible here, re-confirm |
 | 45549 | client_spectator_sync_compat | COPIED (awaiting test), analogs/keys NOT CHECKED |
 | 45592 | local_vehicle_surfing_sync_compat | TODO |
-| 45647 | send_onfoot_sync_compat | EARLIER THREAD: not visible here, re-confirm |
+| 45647 | send_onfoot_sync_compat | TODO; gate MAP stored (ledger_maps/send_onfoot_sync_compat.md): spawn_finalized, ped, in-vehicle gates DIFFERENT; 86 rows NOT CHECKED; no code patch |
 | 45765 | apply_multiplayer_session_bridge_compat | IN PROGRESS: pos, interior, controllable parts COPIED; facing DIFFERENT; gates not mapped |
 | 46762 | phase_runtime_guard_attach | TODO |
 | 46791 | phase_install_exception_filter | TODO |

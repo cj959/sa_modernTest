@@ -1361,7 +1361,9 @@ static void SampOnfootAnim(CPed *me)
                 if (!found || score > bestScore) { bestIdx = idx; bestFlags = (int)(short)fl; bestScore = score; found = 1; }
             }
         }
-        a = RpAnimBlendGetNextAssociation(a);
+        CAnimBlendAssociation *nx = RpAnimBlendGetNextAssociation(a); // LS:42059 ANIM_V3 next link
+        if (nx == a) break; // LS:42060-42061 next_link == link (assoc = link - 4, so same test)
+        a = nx; // LS:42063
     }
     samp_ios_set_onfoot_anim(found ? bestIdx : 0, found ? bestFlags : 0);
 }

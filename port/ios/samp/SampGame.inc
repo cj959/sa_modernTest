@@ -1408,15 +1408,15 @@ extern "C" void samp_ios_send_unoccupied(int vid, int seat, const float *roll, c
 static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
 {
     if (vid < 0 || v->pDriver != NULL) return;
-    int m = v->m_nModelIndex;
-    if (m == 537 || m == 538 || m == 569 || m == 570 || m == 449) return; // vehicle_compat_is_train_model
+    // UNOCC_V2: train check is in samp_ios_send_unoccupied (libsamp 45196 reads slot->model)
     int seat = 0;
-    for (int i = 0; i < 7; i++)
+    for (int i = 0; i < 8; i++)
     {
         CPed *o = v->pPassengers[i];
         if (!o) continue;
         bool net = o == me; // ped_is_network_player_compat: local or remote player ped
         for (int k = 0; k < 1000 && !net; k++) net = g_sampPed[k] == o;
+        if (!net) net = o->m_nPedType == 0; // libsamp 44877
         if (!net) continue;
         if (o == me) seat = i + 1;
         break;

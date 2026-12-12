@@ -99,7 +99,7 @@ extern "C" int samp_ios_forced_take(int kind, float *out);
 // STEP_CAM_V1
 static int g_spec = 0; // libsamp client_spectate_active
 extern "C" int samp_ios_camq_take(int *kind, int *a, int *b, float *f);
-extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int ud);
+extern "C" void samp_ios_send_spectator(float x, float y, float z, int lr, int ud, int fire); // LS:45582
 static int g_sampN = 0;
 static char g_sampDbg[200] = "";
 static char g_sampReq[400];
@@ -1442,7 +1442,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     {
         // libsamp: while spectating, client_spectator_sync_compat is sent instead of the on-foot, vehicle, aim and bullet syncs
         CVector sc = TheCamera.GetPosition();
-        samp_ios_send_spectator(sc.x, sc.y, sc.z, pad->NewState.LeftStickX, pad->NewState.LeftStickY);
+        samp_ios_send_spectator(sc.x, sc.y, sc.z, pad->NewState.LeftStickX, pad->NewState.LeftStickY, pad->GetWeapon((CPlayerPed *)me) > 0 ? 1 : 0); // LS:40301-40303
         return;
     }
     CVehicle *cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;

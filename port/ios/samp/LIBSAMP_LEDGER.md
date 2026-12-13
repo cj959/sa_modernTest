@@ -1084,7 +1084,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 44880 | vehicle_compat_local_is_first_player_passenger | TODO |
 | 44912 | local_passenger_entry_compat | TODO |
 | 45009 | local_passenger_transition_compat | TODO |
-| 45055 | send_passenger_sync_compat | TESTED, last-payload order + seat bound only; open: gates, last_valid reset DIFFERENT, id lookup, keys/health/weapon sources; see ledger_maps |
+| 45055 | send_passenger_sync_compat | TESTED, last-payload order + seat bound only; all 95 map rows classified (MAP at 415c81b), none SAME; open: gates DIFFERENT (spawn_finalized, ped-in-vehicle, passenger seat scan 44823-44849 vs caller loop), last_valid reset 45072 DIFFERENT not copied, id lookup (SampVehIdOf vs slot scan), position source (me->GetPosition vs 39862), keys/lr SKIPPED Windows keyboard, health/armour source DIFFERENT (rounding same by reading), weapon source (local_current_weapon_compat paths MISSING); same by reading: 45083, 45114-45115, 45118, 45131; see ledger_maps |
 | 45167 | send_unoccupied_sync_compat | TESTED, UNOCC_V1-V4; open: gates, id lookup, driver field, network-player test, value sources DIFFERENT; see ledger_maps |
 | 45287 | vehicle_compat_resolve_attached_trailer | TODO |
 | 45328 | send_trailer_sync_compat | TODO |

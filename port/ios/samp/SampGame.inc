@@ -3587,6 +3587,26 @@ static void SampTdPrep(const char *in, char *out, int cap)
     out[n] = 0;
 }
 
+// PORT-ONLY CHATKEY_V1: chat lines get the same '~k~~NAME~' key names as textdraws; every other character (underscores too) is kept
+static void SampChatKeys(const char *in, char *out, int cap)
+{
+    int n = 0;
+    while (*in && n < cap - 1)
+    {
+        const char *end = strncmp(in, "~k~~", 4) == 0 ? strchr(in + 4, '~') : NULL;
+        if (end && end - (in + 4) < 48)
+        {
+            char name[48];
+            snprintf(name, sizeof(name), "%.*s", (int)(end - (in + 4)), in + 4);
+            for (const char *kn = SampKeyName(name); *kn && n < cap - 1; kn++) out[n++] = *kn;
+            in = end + 1;
+            continue;
+        }
+        out[n++] = *in++;
+    }
+    out[n] = 0;
+}
+
 // STEP6 textdraw font 4 (sprite), hud library only. libsamp runtime_bridge.c textdraw_sprite_split_name_compat,
 // textdraw_sprite_resolve_txd_compat (library hud: CTxdStore::FindTxdSlot, no file), textdraw_sprite_prepare_compat and
 // textdraw_sprite_draw_native_compat (CRect from x, y, line width and height at 640x448, colour = letter colour).
@@ -4433,7 +4453,8 @@ static void SampDrawChatAndDeaths()
     {
         unsigned rgb = 0xECECECu;
         const char *line = samp_ios_chat_get(i, &rgb);
-        SampSegments(x, y + (10 - count + i) * lh, line, rgb);
+        char keyed[256]; SampChatKeys(line, keyed, (int)sizeof(keyed)); // PORT-ONLY CHATKEY_V1
+        SampSegments(x, y + (10 - count + i) * lh, keyed, rgb);
     }
     if (typing) SampOutlined(x, inputY, shown, (int)strlen(shown), 0xFFFFFFu);
     CSprite2d::RenderVertexBuffer();

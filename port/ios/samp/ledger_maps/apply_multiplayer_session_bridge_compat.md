@@ -1,7 +1,7 @@
 # MAP: apply_multiplayer_session_bridge_compat, player-pos block only (libsamp 46608-46660, ba17472)
 
 Partial: the rest of the function (45765 on) is not mapped here. Port head when written: 6039af24f (pre-patch line numbers). Nothing here is SAME.
-PORT-ONLY: ENEXSYNC_V1 interior apply (SampGame.inc:2796-2807), RequestCollision uses CGame::currArea after it. Gate 46610 runs under spawn_finalized in libsamp; the port tests only connected.
+ARRIVE_V1: PORT-ONLY ENEXSYNC_V1 removed. Gate 46610 runs under spawn_finalized in libsamp; the port tests only connected.
 
 | libsamp line | port / status |
 |---|---|
@@ -9,14 +9,14 @@ PORT-ONLY: ENEXSYNC_V1 interior apply (SampGame.inc:2796-2807), RequestCollision
 | 46610 | :916; SETPOS_V3 adds != 0 |
 | 46611-46614 | :919 g_lp. DIFFERENT: also copies player_facing_angle (:920, PORT-ONLY here) |
 | 46615-46620 | SampGame.inc:2811 (04E4 = script7.cpp:471-476); skin -1 so no model request (38918-38948) |
-| 46621 | :2812-2814 Teleport + matrix + zero speed (39667-39672). DIFFERENT: 40667-40676 mismatch trace MISSING; applied on the next game tick through samp_ios_local_set, shared with spawn/respawn |
+| 46621 | Teleport + matrix + zero speed (39667-39672), mismatch trace (40667-40676) present; return value kept in teleported (ARRIVE_V1). DIFFERENT: applied on the next game tick through samp_ios_local_set, shared with spawn/respawn |
 | 46622-46624 | :2819 (0373 = script4.cpp:960-962); failure record has no port line |
 | 46625 | :918, set when queued, not after the apply: DIFFERENT |
 | 46626 | :2823 g_sampN++ (equivalence NOT CHECKED) |
-| 46627-46634 | :2821 hold 1.5 s (1500u), used at :839. DIFFERENT: unconditional (no teleported test) |
+| 46627-46634 | ARRIVE_V1: hold 1.5 s inside if (teleported) |
 | 46635 | MISSING: vehicle_create_last_tick = 0 |
 | 46636 | :2822 refAt = 0 |
-| 46637-46640 | MISSING: hold_after_teleport trace |
+| 46637-46640 | ARRIVE_V1: hold_after_teleport crumb |
 | 46641-46644 | SETPOS_V3 crumb (seq only); :2825 logs position and area |
 | 46646 | NOT CHECKED: vehicle_compat_apply_pending_local_player_put |
 | 46648-46660 | superseded by the Facing block below (FACING_V1) |
@@ -33,7 +33,7 @@ PORT-ONLY: ENEXSYNC_V1 interior apply (SampGame.inc:2796-2807), RequestCollision
 | 45920 | RequestCollision at target (04E4, script7.cpp:471-475) |
 | 45857-45859, 45885-45893 | target choice. DIFFERENT: read from the snapshot; libsamp's local clears of spawn flags/outcome (24676-24679, 37215-37218) are not shown equivalent |
 
-PORT-ONLY: :2681-2688 one-time RequestCollision at the ped position on interior change.
+ARRIVE_V1: PORT-ONLY one-time RequestCollision at the ped position removed (crumb kept).
 
 ## Controllable block (45960-45983), CTLPOS_V2, port head 79e284e65 (pre-patch line numbers)
 

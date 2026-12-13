@@ -14,6 +14,7 @@ Patch: NONE.
 - 0x05CA / 0x01B9 would need a script-command mechanism the port does not have (rule 10, a new mechanism).
 EXISTS, NO HIGHER VERSION: send of enter-vehicle RPC (samp_net_ios.cpp:2259) with passenger flag 1; the trigger is the game's own enter task, not libsamp's key edge.
 PORT-ONLY: SampGame.inc:1469-1476 trigger by the game's own enter task and the `enterVid` once-per-vehicle latch (:1474, :1476); SEND_GATES_V1 (samp_net_ios.cpp:2257); `g_step < 3` and `vid >= 2000` tests (:2258) (libsamp bounds nearest_vehicle_id at 44971).
+PASSENGER_V2 (approved A): the PORT-ONLY enter-task trigger and the enterVid latch described above are REMOVED; libsamp sends RPC 26 only at 44991; libsamp 46672 -> `SampLocalPassengerEntry(me); // LS:46672`. The enterVid declarator is left unused.
 INFERRED / TODO_VERIFY marks in range: STATIC_037 (comments 44933-44938, 44986-44990, trace string 45003-45004). Code is not copied.
 
 | libsamp line | statement | port / status |

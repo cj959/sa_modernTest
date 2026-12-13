@@ -1913,6 +1913,29 @@ static void SampWeaponCycle(CPed *me, int dir)
 static bool SampFin(float f) { return f == f && f > -3.0e38f && f < 3.0e38f; }
 // libsamp send_aim_sync_compat + gta_camera_read_aim_compat + gta_camera_zoom_weapon_state_compat.
 // libsamp's x86 addresses are CCamera::Cams[0] fields (0xB6F1A8 Mode, 0xB6F250 FOV, 0xB6F32C Front then Source; checked against Camera.h offsets)
+static int gta_ped_read_aim_z_compat(CPed *ped, float *out_aim_z) { // LS:43209
+    CPlayerPedData *player_info = NULL; // LS:43210 ADAPT:Ped.h:320
+    float aim_z = 0.0f; // LS:43211
+
+    if (out_aim_z == NULL || ped == NULL) { // LS:43213
+        return 0; // LS:43214
+    } // LS:43215
+
+    aim_z = ped->m_ik.SampTorsoPitch(); // LS:43223 ADAPT:Ped.h:337 PedIK.h:47
+    if (__builtin_isfinite(aim_z) && aim_z > -10.0f && aim_z < 10.0f) { // LS:43224
+        *out_aim_z = aim_z; // LS:43225
+        return 1; // LS:43226
+    } // LS:43227
+    player_info = ped->GetPlayerData(); // LS:43230 ADAPT:Ped.h:320
+    if (player_info != NULL) { // LS:43231
+        aim_z = player_info->m_fLookPitch; // LS:43233 ADAPT:player.h:63
+        if (__builtin_isfinite(aim_z) && aim_z > -10.0f && aim_z < 10.0f) { // LS:43234
+            *out_aim_z = aim_z; // LS:43235
+            return 1; // LS:43236
+        } // LS:43237
+    } // LS:43238
+    return 0; // LS:43240
+} // LS:43241
 static void SampSendAim(CPed *me, CWeapon *w, int wt)
 {
     if (!samp_ios_aim_due()) return;
@@ -1935,8 +1958,9 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     int mode = (int)((unsigned)cam.Mode & 0xFFu);
     if (mode == 0 || mode == 0xFF) mode = 4;
     float aimZ = 0.0f;
-    CPlayerPedData *pd = me->GetPlayerData();
-    if (pd && __builtin_isfinite(pd->m_fLookPitch) && pd->m_fLookPitch > -10.0f && pd->m_fLookPitch < 10.0f) aimZ = pd->m_fLookPitch; // LS:43234
+    if (!gta_ped_read_aim_z_compat(me, &aimZ)) { // LS:43394
+        aimZ = 0.0f; // LS:43395
+    } // LS:43396
     unsigned ws = ((wt >= 22 && wt <= 38) || wt == 41 || wt == 42 || wt == 43) ? 2u : 0u;
     if (me->m_nCurrentWeapon >= 0 && me->m_nCurrentWeapon < 13)
     {

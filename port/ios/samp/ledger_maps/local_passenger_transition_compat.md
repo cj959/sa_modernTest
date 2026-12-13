@@ -55,6 +55,7 @@ INFERRED / TODO_VERIFY in libsamp: 36704, 45040, 45048.
 | 44825 | `uint32_t occupant32 = 0u;` | - | SKIPPED: 32-bit read buffer not needed |
 | 44826 | `uint32_t i = 0u;` | SampGame.inc:2537 | same by reading |
 | 44828 | `if (seat_id != NULL) {` | SampGame.inc:2538 | same by reading |
+| 44829 | `*seat_id = 0u;` | SampGame.inc:2539 | same by reading |
 | 44830 | `}` | SampGame.inc:2540 | same by reading |
 | 44831 | `if (vehicle < 0x10000u \|\| ped < 0x10000u \|\|` | SampGame.inc:2541 | DIFFERENT (ADAPTED): A3 NULL tests replace range tests |
 | 44832 | `vehicle_compat_is_local_driver(vehicle, ped)) {` | SampGame.inc:2542 | DIFFERENT (ADAPTED): engine pointers |
@@ -68,6 +69,7 @@ INFERRED / TODO_VERIFY in libsamp: 36704, 45040, 45048.
 | 44840 | `}` | - | SKIPPED: see 44836 |
 | 44841 | `if ((uintptr_t)occupant32 == ped) {` | SampGame.inc:2546 | DIFFERENT (ADAPTED): A3 pPassengers[i]; stride NOT CHECKED |
 | 44842 | `if (seat_id != NULL) {` | SampGame.inc:2547 | same by reading |
+| 44843 | `*seat_id = (uint8_t)(i + 1u);` | SampGame.inc:2548 | same by reading |
 | 44844 | `}` | SampGame.inc:2549 | same by reading |
 | 44845 | `return 1;` | SampGame.inc:2550 | same by reading |
 | 44846 | `}` | SampGame.inc:2551 | same by reading |

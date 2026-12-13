@@ -902,7 +902,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 36771 | gta_disable_checkpoint_marker_compat | TODO |
 | 36778 | gta_set_race_checkpoint_compat | TODO |
 | 36808 | gta_disable_race_checkpoint_compat | TODO |
-| 36817 | gta_apply_pickup_event_compat | COPIED(part): see pickups; pool-id validity NOT CHECKED |
+| 36817 | gta_apply_pickup_event_compat | COPIED (awaiting test): PICKUPEV_V1 notify guard cleared on a new event (36827); pool-id bound same by reading; open: model load (0247/038B) DIFFERENT, event applied on the game tick through g_pick DIFFERENT; see ledger_maps |
 | 36852 | gta_destroy_all_pickups_compat | TESTED via session reset; DIFFERENT: port mirror table g_pick cleared, GTA pickups removed next frame |
 | 36864 | gta_pickup_collected_callback_compat | COPIED (awaiting test): PICKUPCB_V1 guard set only when send returns 0 (36901-36903), in the PICKSHOP touch stand-in; SKIPPED: x86 collect hook and pool-address math (gta_sa.exe+0x579C6); netgame_state gate DIFFERENT; see ledger_maps |
 | 36914 | gta_process_pickups_compat | TESTED, PICKUP_V1-V2; open: spawn gate, collect hook (fallback path used) DIFFERENT; see ledger_maps |

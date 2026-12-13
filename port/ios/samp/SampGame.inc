@@ -1059,6 +1059,7 @@ static void SampWorldPickups()
         {
             CPickups::RemovePickUp(g_sampPickH[i]);
             g_sampPickOn[i] = false;
+            g_sampPickNext[i] = 0.0; // LS:36827
         }
         if (!on) continue;
         if (!g_sampPickOn[i])

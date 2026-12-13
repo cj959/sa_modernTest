@@ -18,6 +18,11 @@ _ta = "void SetBurstLength(int16 nBurstLength) { m_nBurstLength = nBurstLength; 
 assert _ts.count(_ta) == 1, "aim target anchor missing"
 open(_tp, "w").write(_ts.replace(_ta, _ta + chr(10) + "    void SampSetTarget(const CVector &v) { m_vecCoords = v; }"))
 print("aim target setter added")
+_ga = "void SetFromScriptCommand(const bool b) { m_bFromScriptCommand = b; }"  # PORT-ONLY DRIVEBY_V2
+_ts = open(_tp).read()  # PORT-ONLY DRIVEBY_V2
+assert _ts.count(_ga) == 1, "driveby target anchor missing"  # PORT-ONLY DRIVEBY_V2
+open(_tp, "w").write(_ts.replace(_ga, _ga + chr(10) + "    void SampSetTarget(const CVector &v) { m_vecCoords = v; } // PORT-ONLY DRIVEBY_V2"))  # PORT-ONLY DRIVEBY_V2
+print("driveby target setter added")  # PORT-ONLY DRIVEBY_V2
 p = "src/Game/Core/Main.cpp"
 t = open(p).read()
 a = "    CGame::Process();\n"

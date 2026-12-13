@@ -904,7 +904,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 36808 | gta_disable_race_checkpoint_compat | TODO |
 | 36817 | gta_apply_pickup_event_compat | COPIED(part): see pickups; pool-id validity NOT CHECKED |
 | 36852 | gta_destroy_all_pickups_compat | TESTED via session reset; DIFFERENT: port mirror table g_pick cleared, GTA pickups removed next frame |
-| 36864 | gta_pickup_collected_callback_compat | TODO: type-14 / gate rows NOT CHECKED |
+| 36864 | gta_pickup_collected_callback_compat | COPIED (awaiting test): PICKUPCB_V1 guard set only when send returns 0 (36901-36903), in the PICKSHOP touch stand-in; SKIPPED: x86 collect hook and pool-address math (gta_sa.exe+0x579C6); netgame_state gate DIFFERENT; see ledger_maps |
 | 36914 | gta_process_pickups_compat | TESTED, PICKUP_V1-V2; open: spawn gate, collect hook (fallback path used) DIFFERENT; see ledger_maps |
 | 36972 | gta_process_checkpoints_compat | TODO |
 | 36998 | game_session_reset_to_preconnect_compat | TESTED; open: 265 rows NOT CHECKED, jetpack DIFFERENT, interior snapshot DIFFERENT, gamemode_restart caller not mapped (see ledger_maps) |

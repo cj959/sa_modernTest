@@ -1103,8 +1103,7 @@ static void SampWorldPickups()
         }
         if (samp_ios_spawned() && shopTouch && now >= g_sampPickNext[i]) // PICKUP_V1: libsamp 36919-36923
         {
-            samp_ios_send_pickup(i, type);
-            g_sampPickNext[i] = now + 1.5;
+            if (samp_ios_send_pickup(i, type) == 0) g_sampPickNext[i] = now + 1.5; // LS:36901-36903
         }
         else if (samp_ios_spawned() && type != PICKUP_IN_SHOP && now >= g_sampPickNext[i] && CPickups::IsPickUpPickedUp(g_sampPickH[i]))
         {

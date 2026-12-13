@@ -200,3 +200,21 @@ Opened: samp_raknet_client_send_onfoot_sync (net/raknet_client_adapter.cpp:8513-
 | 45736-45755 first-send and every-20th trace line | none | MISSING, not copied: needs interval_ms, actual_interval_ms, angle_rad and quaternion_from_matrix, none exist at the port's sender; asked |
 | 45757-45761 failure counter and trace (<= 3 or every 20) | SampOutFail 2270-2279 | DIFFERENT: g_outFail is shared by every sender, threshold 20 and every 100, and libsamp's counter is the same one as 45677 and 45683 (MISSING). Not touched: SampOutFail serves the other senders |
 | 45762-45763 closing braces | none | no code |
+
+## Diagnostics copy, ONFOOT_DIAG_V1, libsamp ba17472, port 38a1835 (pre-patch). Replaces the MISSING rows of ONFOOT_V3 and ONFOOT_V5. Nothing here is SAME.
+
+Files: samp_net_ios.cpp (counters, increments, send handling, trace) and SampGame.inc (quaternion_from_matrix flag). Every added line ends in // LS:<line>.
+
+| libsamp line | port | status |
+|---|---|---|
+| 614 SAMP_DEG_TO_RAD | samp_net_ios.cpp define | COPIED |
+| 3105-3107 counters | static long g_onfootSyncSendCount, g_onfootSyncFailures, g_onfootSyncLogged | COPIED; InterlockedIncrement becomes __atomic_add_fetch, InterlockedCompareExchange becomes __sync_val_compare_and_swap (forced by the platform) |
+| 45658, 45701 quaternion_from_matrix | SampGame.inc `qm`, set to 1 in the matrix branch (40072-40074), passed by samp_ios_set_onfoot_qmatrix | COPIED; flag taken from the port's own quaternion branch, whose helper row 40054 stays DIFFERENT |
+| 45672 actual_interval_ms | samp_net_ios.cpp before `last = t` | COPIED |
+| 45677, 45683 failure increment | samp_net_ios.cpp position-check block | COPIED once for the merged check (port has one combined isfinite and bounds test), DIFFERENT |
+| 45733-45734 send and `result == 0` | samp_net_ios.cpp `result` | COPIED; port-only g_outOnfoot and SampOutFail kept on the same line |
+| 45735-45736 send_count, logged | samp_net_ios.cpp | COPIED |
+| 45737-45755 trace | samp_net_ios.cpp snprintf and samp_ios_crumb | COPIED; interval_ms is the port's `ms`; yaw is `h / SAMP_DEG_TO_RAD` (port heading, libsamp angle_rad from ped+1372), DIFFERENT; output goes to samp_crumb.log through samp_ios_crumb instead of runtime_tracef |
+| 45756-45762 braces, failure branch | samp_net_ios.cpp | COPIED |
+
+NOTED, NOT TOUCHED: counter resets 37241-37243 and 47194-47196 (session reset rows) and the debug reader 5654-5655.

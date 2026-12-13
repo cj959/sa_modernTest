@@ -72,7 +72,7 @@ extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat);
 extern "C" int samp_ios_tire_popping();
 extern "C" int samp_ios_put_peek(int *vid, int *seat);
 extern "C" void samp_ios_put_done();
-extern "C" void samp_ios_send_enter(int vid, int passenger);
+extern "C" int samp_ios_send_enter(int vid, int passenger); // LS:44991 returns send_result (libsamp 44991), -1 when nothing was sent (LS:44922)
 extern "C" void samp_ios_send_exit(int vid);
 extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, const float *spd, float vhealth, int keys, int lr, int ud);
 extern "C" void samp_ios_set_incar_right(float x, float y); // LS:40070-40071 INCAR_QUAT_V1
@@ -1440,6 +1440,7 @@ static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
     float turn[3] = { v->m_vecTurnSpeed.x, v->m_vecTurnSpeed.y, v->m_vecTurnSpeed.z };
     samp_ios_send_unoccupied(vid, seat, roll, rot, pos, spd, turn, v->m_nHealth);
 }
+static int SampLocalPassengerEntry(CPed *me); // LS:3442
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -1463,6 +1464,8 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         }
     }
     cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;
+    int pe = SampLocalPassengerEntry(me); // LS:46672
+    if (pe >= 0) enterVid = pe; // PORT-ADAPT (approved in chat): the old task trigger below (:1467-1476) must not send RPC 26 a second time for the same vehicle
     int vid = cv ? SampVehIdOf(cv) : -1;
     if (!cv)
     {
@@ -2360,6 +2363,98 @@ static void SampGiveTask(CPed *p, CTask *task)
     CEventScriptCommand ev(TASK_PRIORITY_PRIMARY, task, false);
     p->GetPedIntelligence()->AddEvent(ev, false);
 }
+
+// LS:44912-45007 local_passenger_entry_compat, adapted to the native 1.00 engine. Differences from libsamp, all listed in ledger_maps/local_passenger_entry_compat.md:
+// the control set at 0xB73458 is CPad::GetPad(0) (keys1 = NewState at +0x00, keys2 = OldState at +0x30, index 8 = DPadUp: Pad.h:131, 209-210; GROUP_CONTROL_FWD sets DPadUp, ControllerConfig.cpp:1074-1085),
+// opcodes 0x01B9 and 0x05CA (commands.h index 441 and 1482) are run through their engine handler bodies (script2.cpp:609-618, script8.cpp:900-923) with SampGiveTask, not a script VM.
+#define SAMP_PASSENGER_ENTRY_MAX_DISTANCE 4.0f // LS:485
+static unsigned int g_sampPassEntryTick = 0u; // LS:2809 passenger_entry_tick
+static unsigned char g_sampPassEntryPending = 0u; // LS:2821 passenger_entry_pending
+static unsigned char g_sampPassEntrySeenSeated = 0u; // LS:2822 passenger_entry_seen_seated
+static unsigned short g_sampPassEntryVehicleId = 0u; // LS:2823 passenger_entry_vehicle_id
+static long g_sampPassEntrySendCount = 0; // LS:3120 passenger_entry_send_count
+static int SampLocalPassengerEntry(CPed *me) { // LS:44912
+    CPad *controls = CPad::GetPad(0); // LS:44913-44914
+    CVehicle *nearest_vehicle = NULL; // LS:44915
+    unsigned short nearest_vehicle_id = 0xFFFFu; // LS:44916
+    float ped_pos[3] = { 0.0f, 0.0f, 0.0f }; // LS:44917
+    float nearest_distance_sq = SAMP_PASSENGER_ENTRY_MAX_DISTANCE * SAMP_PASSENGER_ENTRY_MAX_DISTANCE; // LS:44918-44919
+    unsigned int i = 0u; // LS:44920
+    int script_ok = 0; // LS:44921
+    int send_result = -1; // LS:44922
+
+    if (me->m_nPedFlags.bInVehicle || // LS:44925
+        controls->NewState.DPadUp == 0 || controls->OldState.DPadUp != 0) { // LS:44927
+        return -1; // LS:44930
+    } // LS:44931
+    { // LS:44928
+        CVector ped_at = me->GetPosition(); // LS:44928-44929
+        ped_pos[0] = ped_at.x; ped_pos[1] = ped_at.y; ped_pos[2] = ped_at.z; // LS:44928-44929
+    } // LS:44930
+
+    for (i = 0u; i < 2000u; ++i) { // LS:44939 SAMP_RAKNET_MAX_VEHICLES
+        CVehicle *vehicle = g_sampVeh[i]; // LS:44952 (slot->active, gta_id and pool get_at 44948-44952 are DIFFERENT, see MAP)
+        float vehicle_pos[3] = { 0.0f, 0.0f, 0.0f }; // LS:44942
+        float dx = 0.0f; // LS:44943
+        float dy = 0.0f; // LS:44944
+        float dz = 0.0f; // LS:44945
+        float distance_sq = 0.0f; // LS:44946
+
+        if (vehicle == NULL) { // LS:44953
+            continue; // LS:44956
+        } // LS:44957
+        { // LS:44954
+            CVector vehicle_at = vehicle->GetPosition(); // LS:44954-44955
+            vehicle_pos[0] = vehicle_at.x; vehicle_pos[1] = vehicle_at.y; vehicle_pos[2] = vehicle_at.z; // LS:44954-44955
+        } // LS:44957
+        dx = ped_pos[0] - vehicle_pos[0]; // LS:44958
+        dy = ped_pos[1] - vehicle_pos[1]; // LS:44959
+        dz = ped_pos[2] - vehicle_pos[2]; // LS:44960
+        distance_sq = dx * dx + dy * dy + dz * dz; // LS:44961
+        if (!__builtin_isfinite(distance_sq) || distance_sq >= nearest_distance_sq) { // LS:44962
+            continue; // LS:44963
+        } // LS:44964
+        nearest_distance_sq = distance_sq; // LS:44965
+        nearest_vehicle = vehicle; // LS:44966
+        nearest_vehicle_id = (unsigned short)i; // LS:44967
+    } // LS:44968
+
+    if (nearest_vehicle == NULL || // LS:44970
+        nearest_vehicle_id >= 2000u) { // LS:44971
+        SampCrumb("passenger_entry: key_edge=1 result=no_vehicle radius=4.0"); // crumb log
+        return -1; // LS:44975
+    } // LS:44976
+
+    if (me->GetWeapon()->m_eWeaponType == 46) { // LS:44978 (local_current_weapon_compat 40271, opcode 0470 body script6.cpp:824-829; slot and server fallback 40276-40286 not copied)
+        if (me->IsPlayer()) me->GetPlayerData()->m_nChosenWeapon = WEAPONSLOT_TYPE_UNARMED; // LS:44979-44980 opcode 01B9, value 0 (script2.cpp:612-615)
+        else me->SetCurrentWeapon(WEAPONSLOT_TYPE_UNARMED); // LS:44979-44980 (script2.cpp:616-617)
+    } // LS:44981
+    { // LS:44982
+        CVehicle *pVehicle = nearest_vehicle; // LS:44984 (script8.cpp:908 pool lookup, same vehicle)
+        int iTargetDoor = 0; // LS:44984 seat -1 (script8.cpp:910-912, door not computed)
+        CTask *pTask = new CTaskComplexEnterCarAsPassengerTimed(pVehicle, iTargetDoor, 3000, true); // LS:44983-44984 time 3000 (script8.cpp:920)
+        ((CTaskComplexEnterCarAsPassengerTimed *)pTask)->SetMoveState(CPedIntelligence::ms_iDesiredMoveState); // LS:44982 (script8.cpp:921)
+        CPedIntelligence::ms_iDesiredMoveState = PEDMOVE_RUN; // LS:44982 (script8.cpp:922)
+        SampGiveTask(me, pTask); // LS:44982 (script8.cpp:923, GivePedScriptedTask branch for a ped not in a group)
+        script_ok = 1; // LS:44982 result of gta_script_command_compat
+    } // LS:44984
+    if (script_ok) { // LS:44985
+        send_result = samp_ios_send_enter((int)nearest_vehicle_id, 1); // LS:44991-44992
+        g_sampPassEntryVehicleId = nearest_vehicle_id; // LS:44993
+        g_sampPassEntryTick = (unsigned int)(SampMono() * 1000.0); // LS:44994 (GetTickCount is DIFFERENT, ms of SampMono)
+        g_sampPassEntryPending = 1u; // LS:44995
+        g_sampPassEntrySeenSeated = 0u; // LS:44996
+        if (send_result == 0) { // LS:44997
+            g_sampPassEntrySendCount++; // LS:44998
+        } // LS:44999
+    } // LS:45000
+    { // crumb log
+        char cb[128]; // crumb log
+        snprintf(cb, sizeof(cb), "passenger_entry: key_edge=1 vehicle=%u distance=%.3f opcode=05CA script_ok=%d rpc26=%d", (unsigned)nearest_vehicle_id, (double)sqrtf(nearest_distance_sq), script_ok, send_result); // crumb log (libsamp 45001-45006)
+        SampCrumb(cb); // crumb log
+    } // crumb log
+    return script_ok ? (int)nearest_vehicle_id : -1; // LS:45000 (void in libsamp, port returns the vehicle id sent or -1)
+} // LS:45007
 static void SampApplyAnim(CPed *me)
 {
     int kind, who, fl, tms;

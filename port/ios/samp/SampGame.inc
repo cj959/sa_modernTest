@@ -1939,6 +1939,45 @@ static int gta_ped_read_aim_z_compat(CPed *ped, float *out_aim_z) { // LS:43209
 static int gta_weapon_uses_clip_state_compat(unsigned char weapon) { // LS:43288
     return (weapon >= 22u && weapon <= 38u) || weapon == 41u || weapon == 42u || weapon == 43u; // LS:43289
 } // LS:43290
+static unsigned char gta_camera_zoom_weapon_state_compat(CPed *ped, unsigned char weapon) { // LS:43292
+    float zoom = 0.0f; // LS:43293
+    unsigned int zoom_byte = 0u; // LS:43294
+    unsigned int weapon_state = gta_weapon_uses_clip_state_compat(weapon) ? 2u : 0u; // LS:43295
+    unsigned char slot = 0u; // LS:43296
+
+    if (ped != NULL) { // LS:43302 ADAPT:Ped.h:373
+        slot = (unsigned char)ped->m_nCurrentWeapon; // LS:43304 ADAPT:Ped.h:373
+        if (slot < 13u) { // LS:43305
+            CWeapon *slot_addr = &ped->m_WeaponSlots[slot]; // LS:43306 ADAPT:Ped.h:369
+            unsigned int slot_weapon = 0u; // LS:43307
+            unsigned int slot_state = 0u; // LS:43308
+            unsigned int ammo_in_clip = 0u; // LS:43309
+            slot_weapon = (unsigned int)slot_addr->m_eWeaponType; // LS:43311 ADAPT:Weapon.h:70
+            slot_state = (unsigned int)slot_addr->m_eState; // LS:43312 ADAPT:Weapon.h:71
+            ammo_in_clip = (unsigned int)slot_addr->m_nAmmoInClip; // LS:43313 ADAPT:Weapon.h:72
+            if (slot_weapon == (unsigned int)weapon || weapon == 0u) { // LS:43315
+                if (slot_state == 2u) { // LS:43316
+                    weapon_state = 3u; // LS:43317
+                } else if (ammo_in_clip > 1u && ammo_in_clip < 1000000u) { // LS:43318
+                    weapon_state = 2u; // LS:43319
+                } else if (ammo_in_clip == 1u) { // LS:43320
+                    weapon_state = 1u; // LS:43321
+                } else { // LS:43322
+                    weapon_state = 0u; // LS:43323
+                } // LS:43324
+            } // LS:43325
+        } // LS:43327
+    } // LS:43328
+    zoom = TheCamera.Cams[0].FOV; // LS:43330 ADAPT:Camera.h:640,260
+    zoom = (zoom - 35.0f) / 35.0f; // LS:43331
+    if (__builtin_isfinite(zoom) && zoom > 0.0f) { // LS:43332
+        if (zoom > 1.0f) { // LS:43333
+            zoom = 1.0f; // LS:43334
+        } // LS:43335
+        zoom_byte = (unsigned int)(zoom * 63.0f + 0.5f); // LS:43336
+    } // LS:43337
+    return (unsigned char)((zoom_byte & 0x3Fu) | ((weapon_state & 0x03u) << 6)); // LS:43339
+} // LS:43340
 static void SampSendAim(CPed *me, CWeapon *w, int wt)
 {
     if (!samp_ios_aim_due()) return;
@@ -1964,21 +2003,10 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     if (!gta_ped_read_aim_z_compat(me, &aimZ)) { // LS:43394
         aimZ = 0.0f; // LS:43395
     } // LS:43396
-    unsigned ws = gta_weapon_uses_clip_state_compat((unsigned char)wt) ? 2u : 0u; // LS:43295
-    if (me->m_nCurrentWeapon >= 0 && me->m_nCurrentWeapon < 13)
-    {
-        unsigned clip = (unsigned)w->m_nAmmoInClip;
-        if (w->m_eState == WEAPONSTATE_RELOADING) ws = 3u;
-        else if (clip > 1u && clip < 1000000u) ws = 2u;
-        else if (clip == 1u) ws = 1u;
-        else ws = 0u;
-    }
-    float z = (cam.FOV - 35.0f) / 35.0f;
-    unsigned zb = 0u;
-    if (__builtin_isfinite(z) && z > 0.0f) { if (z > 1.0f) z = 1.0f; zb = (unsigned)(z * 63.0f + 0.5f); } // LS:43332
+    unsigned char zoom_weapon_state = gta_camera_zoom_weapon_state_compat(me, (unsigned char)wt); // LS:43460
     // SPEC_GATE_V1: libsamp runtime_bridge.c:46668-46675 = no aim/bullet sync while client_spectate_active
     if (!g_spec)
-        samp_ios_send_aim(mode, front, pos, aimZ, (int)((zb & 0x3Fu) | ((ws & 3u) << 6)), wt, src);
+        samp_ios_send_aim(mode, front, pos, aimZ, (int)zoom_weapon_state, wt, src); // LS:43460
     else
     { static int once = 0; if (!once) { once = 1; SampCrumb("spec_gate: aim blocked"); } }
 }

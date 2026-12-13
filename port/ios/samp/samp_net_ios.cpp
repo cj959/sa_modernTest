@@ -2519,6 +2519,10 @@ static float g_ofSpeed[3];
 static int g_ofJet = 0;
 static int g_ofAnimIdx = 0, g_ofAnimFlags = 0; // ONFOOT_ANIM_V1
 extern "C" void samp_ios_set_onfoot_anim(int idx, int flags) { g_ofAnimIdx = idx; g_ofAnimFlags = flags; }
+#define SAMP_DEG_TO_RAD 0.01745329251994329577f // LS:614 ONFOOT_DIAG_V1
+static long g_onfootSyncFailures = 0, g_onfootSyncSendCount = 0, g_onfootSyncLogged = 0; // LS:3105-3107 onfoot_sync_send_count, onfoot_sync_failures, onfoot_sync_logged
+static int g_ofQuatMatrix = 0; // LS:45658 quaternion_from_matrix
+extern "C" void samp_ios_set_onfoot_qmatrix(int v) { g_ofQuatMatrix = v; } // LS:45701 quaternion_from_matrix = gta_entity_read_yaw_quaternion_compat(...)
 extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet)
 {
     g_ofSpeed[0] = x; g_ofSpeed[1] = y; g_ofSpeed[2] = z; g_ofJet = jet;
@@ -2544,6 +2548,7 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     { static double lastMs = -1.0; if (ms != lastMs) { lastMs = ms; char ib[64]; snprintf(ib, sizeof(ib), "onfoot_interval: %.0f ms", ms); samp_ios_crumb(ib); } }
     if (last != 0 && (t - last) * 1000.0 < ms) return;
     if (g_respPend != 0) return;  // libsamp: no sync while respawn pending
+    unsigned long actual_interval_ms = last != 0 ? (unsigned long)((t - last) * 1000.0) : 0ul; // LS:45672
     last = t;
     // ONFOOT_POSARM_V1: libsamp runtime_bridge.c send_onfoot_sync_compat position bounds (not sent when invalid)
     // SKIPPED: sync.armour = 0u - real armour kept at user request
@@ -2551,6 +2556,7 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
         y <= -20000.0f || y >= 20000.0f || z <= -1000.0f || z >= 200000.0f)
     {
         static int once = 0; if (!once) { once = 1; samp_ios_crumb("onfoot_pos: invalid, not sent"); }
+        __atomic_add_fetch(&g_onfootSyncFailures, 1, __ATOMIC_SEQ_CST); // LS:45677,45683 InterlockedIncrement(&g_runtime.onfoot_sync_failures)
         return;
     }
     { static int once = 0; if (!once) { once = 1; samp_ios_crumb("onfoot_pos: gate on"); } }
@@ -2581,7 +2587,38 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     { static int lastA = -1; if (g_ofAnimIdx != lastA) { lastA = g_ofAnimIdx; char ab[64]; snprintf(ab, sizeof(ab), "onfoot_anim: idx=%d flags=0x%x", g_ofAnimIdx, (unsigned)(uint16_t)g_ofAnimFlags); samp_ios_crumb(ab); } }
     if (g_ui_cmd == 9) { g_ui_cmd = 0; g_keyN = 6; samp_ios_crumb("key N sending"); }
     if (g_keyN > 0) { o.current_weapon = (uint8_t)((o.current_weapon & 0x3F) | (2 << 6)); g_keyN--; }
-    { int r_ = samp_raknet_client_send_onfoot_sync(g_c, &o); if (r_ == 0) g_outOnfoot++; else SampOutFail("onfoot", r_); }
+    int result = samp_raknet_client_send_onfoot_sync(g_c, &o); if (result == 0) g_outOnfoot++; else SampOutFail("onfoot", result); // LS:45733 (g_outOnfoot and SampOutFail are PORT-ONLY accounting, kept)
+    if (result == 0) { // LS:45734
+        long send_count = __atomic_add_fetch(&g_onfootSyncSendCount, 1, __ATOMIC_SEQ_CST); // LS:45735
+        if (__sync_val_compare_and_swap(&g_onfootSyncLogged, 0, 1) == 0 || (send_count % 20) == 0) { // LS:45736
+            char tb[512]; // LS:45737
+            snprintf(tb, sizeof(tb), "onfoot_sync: send #%ld interval_ms=%lu actual_interval_ms=%lu pos=(%.3f,%.3f,%.3f) " // LS:45737
+                     "speed=(%.3f,%.3f,%.3f) health=%u " // LS:45738
+                     "keys=0x%04x lr=0x%04x ud=0x%04x weapon=%u yaw=%.3f q=(%.5f,%.5f,%.5f,%.5f) " // LS:45739
+                     "q_matrix=%d surf=%u surf_offset=(%.3f,%.3f,%.3f) " // LS:45740
+                     "anim=%d anim_flags=0x%04x", // LS:45741
+                     (long)send_count, (unsigned long)ms, actual_interval_ms, // LS:45742
+                     (double)o.position[0], // LS:45743
+                     (double)o.position[1], (double)o.position[2], (double)o.move_speed[0], // LS:45744
+                     (double)o.move_speed[1], (double)o.move_speed[2], (unsigned)o.health, // LS:45745
+                     (unsigned)o.keys, (unsigned)o.left_right_keys, (unsigned)o.up_down_keys, // LS:45746
+                     (unsigned)o.current_weapon, (double)(h / SAMP_DEG_TO_RAD), // LS:45747
+                     (double)o.quaternion[0], (double)o.quaternion[1], // LS:45748
+                     (double)o.quaternion[2], (double)o.quaternion[3], g_ofQuatMatrix, // LS:45749
+                     (unsigned)o.surfing_vehicle_id, // LS:45750
+                     (double)o.surfing_offsets[0], // LS:45751
+                     (double)o.surfing_offsets[1], // LS:45752
+                     (double)o.surfing_offsets[2], // LS:45753
+                     (int)o.current_animation_id, // LS:45754
+                     (unsigned)((uint16_t)o.animation_flags)); // LS:45755
+            samp_ios_crumb(tb); // LS:45737 runtime_tracef
+        } // LS:45756
+    } else { // LS:45757
+        long failures = __atomic_add_fetch(&g_onfootSyncFailures, 1, __ATOMIC_SEQ_CST); // LS:45758
+        if (failures <= 3 || (failures % 20) == 0) { // LS:45759
+            char fb[96]; snprintf(fb, sizeof(fb), "onfoot_sync: send failed result=%d failures=%ld", result, (long)failures); samp_ios_crumb(fb); // LS:45760 runtime_tracef
+        } // LS:45761
+    } // LS:45762
 }
 
 // STEP3UI chat + killfeed

@@ -1936,6 +1936,9 @@ static int gta_ped_read_aim_z_compat(CPed *ped, float *out_aim_z) { // LS:43209
     } // LS:43238
     return 0; // LS:43240
 } // LS:43241
+static int gta_weapon_uses_clip_state_compat(unsigned char weapon) { // LS:43288
+    return (weapon >= 22u && weapon <= 38u) || weapon == 41u || weapon == 42u || weapon == 43u; // LS:43289
+} // LS:43290
 static void SampSendAim(CPed *me, CWeapon *w, int wt)
 {
     if (!samp_ios_aim_due()) return;
@@ -1961,7 +1964,7 @@ static void SampSendAim(CPed *me, CWeapon *w, int wt)
     if (!gta_ped_read_aim_z_compat(me, &aimZ)) { // LS:43394
         aimZ = 0.0f; // LS:43395
     } // LS:43396
-    unsigned ws = ((wt >= 22 && wt <= 38) || wt == 41 || wt == 42 || wt == 43) ? 2u : 0u;
+    unsigned ws = gta_weapon_uses_clip_state_compat((unsigned char)wt) ? 2u : 0u; // LS:43295
     if (me->m_nCurrentWeapon >= 0 && me->m_nCurrentWeapon < 13)
     {
         unsigned clip = (unsigned)w->m_nAmmoInClip;

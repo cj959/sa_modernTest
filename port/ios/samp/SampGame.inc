@@ -1626,7 +1626,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
             CTask *dbCur = me->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRIVEBY_V1 ENGINE:script10.cpp:896
             bool dbOn = dbCur && dbCur->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY; // PORT-ONLY DRIVEBY_V1 ENGINE:script10.cpp:897
             if (pad->GroupControlBackJustDown()) { // PORT-ONLY DRIVEBY_V1 H toggle (user approved)
-                if (dbOn) dbCur->MakeAbortable(me, ABORT_PRIORITY_URGENT, NULL); // PORT-ONLY DRIVEBY_V1 off path (user approved) ENGINE:TaskAttack.cpp:5715
+                if (dbOn) dbCur->MakeAbortable(me, CTask::ABORT_PRIORITY_URGENT, NULL); // PORT-ONLY DRIVEBY_V1 off path (user approved) ENGINE:TaskAttack.cpp:5715
                 else if (me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG].m_eWeaponType != WEAPONTYPE_UNARMED && // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3196
                     me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG].m_nAmmoTotal > 0 && cv->CanPedLeanOut(me)) { // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3197 (coop camera test 3198 replaced by H)
                     bool bRhsSeat = true; // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3200

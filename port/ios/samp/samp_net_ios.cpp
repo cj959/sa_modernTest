@@ -2286,6 +2286,8 @@ extern "C" int samp_ios_trailer_of(int vid)
     return (t > 0 && t < 2000 && g_veh[t].active) ? t : 0;
 }
 extern "C" void samp_ios_set_trailer(int t) { g_trailerId = t; }
+static float g_incRight[2] = { 0.0f, 0.0f }; // LS:40056-40057 INCAR_QUAT_V1 right_x, right_y = 0.0f
+extern "C" void samp_ios_set_incar_right(float x, float y) { g_incRight[0] = x; g_incRight[1] = y; } // LS:40070-40071 values read by the caller (DIFFERENT)
 extern "C" int samp_ios_trailer_due() { int t = g_trailerDue; g_trailerDue = 0; return t; }
 extern "C" void samp_ios_send_trailer(int vid, const float *pos, const float *q, const float *spd, const float *turn)
 {
@@ -2338,7 +2340,19 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
     o.left_right_keys = (uint16_t)(int16_t)lr;
     o.up_down_keys = (uint16_t)(int16_t)ud;
     o.keys = (uint16_t)keys;
-    memcpy(o.quaternion, q, 16);
+    { float right_x = g_incRight[0]; float right_y = g_incRight[1]; // LS:40056-40057 INCAR_QUAT_V1 values from caller
+      float angle_rad = g_veh[vid].rot * 0.01745329251994329577f; // LS:45461,40058 fallback angle (source g_veh[vid].rot, DIFFERENT)
+      if (__builtin_isfinite(right_x) && __builtin_isfinite(right_y) && (right_x * right_x + right_y * right_y) > 0.000001f) { // LS:40072
+        angle_rad = atan2f(right_y, right_x); // LS:40073
+      } // LS:40075
+      if (!__builtin_isfinite(angle_rad)) { // LS:40079
+        angle_rad = 0.0f; // LS:40080
+      } // LS:40081
+      o.quaternion[0] = cosf(angle_rad * -0.5f); // LS:40087
+      o.quaternion[1] = 0.0f; // LS:40088
+      o.quaternion[2] = 0.0f; // LS:40089
+      o.quaternion[3] = sinf(angle_rad * -0.5f); // LS:40090
+    } // LS:40091-40092 end of quaternion block
     memcpy(o.position, pos, 12);
     memcpy(o.move_speed, spd, 12);
     { // libsamp send_incar_sync_compat: zero the speed when not finite or speed_sq > 10000

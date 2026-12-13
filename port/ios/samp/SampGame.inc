@@ -944,7 +944,7 @@ static void SampVehicles(CPed *me)
             SampLogVehPool("created", i, model);
             continue;
         }
-        if (on && v && v != me->m_pMyVehicle)
+        if (on && v && v->pDriver != me) // PORT-ONLY PASSENGER_V3
         {
             if (samp_ios_veh_dirty(i))
             {

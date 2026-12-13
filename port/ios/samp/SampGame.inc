@@ -455,6 +455,73 @@ static void SampVehGetQuat(CVehicle *v, float q[4])
     if (w < 0.0f) { w = -w; x = -x; y = -y; z = -z; }
     q[0] = w; q[1] = x; q[2] = y; q[3] = z;
 }
+static inline int samp_gta_quaternion_normalize_wxyz( // LS:gta_quaternion_compat.h:8 TRAILERQUAT_V1
+    const float input[4], float output[4]) { // LS:gta_quaternion_compat.h:9
+  float length_sq = 0.0f; // LS:gta_quaternion_compat.h:10
+  float inverse_length = 0.0f; // LS:gta_quaternion_compat.h:11
+  unsigned int i = 0u; // LS:gta_quaternion_compat.h:12
+  if (input == NULL || output == NULL) { // LS:gta_quaternion_compat.h:14
+    return 0; // LS:gta_quaternion_compat.h:15
+  } // LS:gta_quaternion_compat.h:16
+  for (i = 0u; i < 4u; ++i) { // LS:gta_quaternion_compat.h:17
+    if (!__builtin_isfinite(input[i])) { // LS:gta_quaternion_compat.h:18 (isfinite spelled as the port does, SampGame.inc:1392)
+      return 0; // LS:gta_quaternion_compat.h:19
+    } // LS:gta_quaternion_compat.h:20
+    length_sq += input[i] * input[i]; // LS:gta_quaternion_compat.h:21
+  } // LS:gta_quaternion_compat.h:22
+  if (!__builtin_isfinite(length_sq) || length_sq <= 0.000001f) { // LS:gta_quaternion_compat.h:23
+    return 0; // LS:gta_quaternion_compat.h:24
+  } // LS:gta_quaternion_compat.h:25
+  inverse_length = 1.0f / sqrtf(length_sq); // LS:gta_quaternion_compat.h:26
+  for (i = 0u; i < 4u; ++i) { // LS:gta_quaternion_compat.h:27
+    output[i] = input[i] * inverse_length; // LS:gta_quaternion_compat.h:28
+  } // LS:gta_quaternion_compat.h:29
+  return 1; // LS:gta_quaternion_compat.h:30
+} // LS:gta_quaternion_compat.h:31
+static inline int samp_gta_matrix_quaternion_xyzw_to_wire_wxyz( // LS:gta_quaternion_compat.h:41
+    const float gta_xyzw[4], float wire_wxyz[4]) { // LS:gta_quaternion_compat.h:42
+  float converted[4]; // LS:gta_quaternion_compat.h:43
+  if (gta_xyzw == NULL || wire_wxyz == NULL) { // LS:gta_quaternion_compat.h:45
+    return 0; // LS:gta_quaternion_compat.h:46
+  } // LS:gta_quaternion_compat.h:47
+  converted[0] = gta_xyzw[3]; // LS:gta_quaternion_compat.h:48
+  converted[1] = -gta_xyzw[0]; // LS:gta_quaternion_compat.h:49
+  converted[2] = -gta_xyzw[1]; // LS:gta_quaternion_compat.h:50
+  converted[3] = -gta_xyzw[2]; // LS:gta_quaternion_compat.h:51
+  if (!samp_gta_quaternion_normalize_wxyz(converted, wire_wxyz)) { // LS:gta_quaternion_compat.h:52
+    return 0; // LS:gta_quaternion_compat.h:53
+  } // LS:gta_quaternion_compat.h:54
+  if (wire_wxyz[0] < 0.0f) { // LS:gta_quaternion_compat.h:55
+    wire_wxyz[0] = -wire_wxyz[0]; // LS:gta_quaternion_compat.h:56
+    wire_wxyz[1] = -wire_wxyz[1]; // LS:gta_quaternion_compat.h:57
+    wire_wxyz[2] = -wire_wxyz[2]; // LS:gta_quaternion_compat.h:58
+    wire_wxyz[3] = -wire_wxyz[3]; // LS:gta_quaternion_compat.h:59
+  } // LS:gta_quaternion_compat.h:60
+  return 1; // LS:gta_quaternion_compat.h:61
+} // LS:gta_quaternion_compat.h:62
+static int gta_entity_read_full_quaternion_compat(CVehicle *entity, float quaternion[4]) { // LS:40094 ADAPT:entity is CVehicle * (uintptr_t 40094); fallback_angle_rad 40096 dropped, slot->rotation 45347 MISSING
+  uintptr_t matrix = 0u; // LS:40100
+  float gta_quaternion[4] = {0.0f, 0.0f, 0.0f, 1.0f}; // LS:40101
+  if (quaternion == NULL) { // LS:40103
+    return 0; // LS:40104
+  } // LS:40105
+  if (entity != NULL) { // LS:40106 ADAPT:Placeable.h:60 null test replaces range 0x10000u-0x80000000u (40106) and readability (40107-40108), SKIPPED Windows
+    matrix = (uintptr_t)entity->m_pMat; // LS:40109 ADAPT:Placeable.h:60 m_pMat at 0x14 = SAMP_PED_OFFSET_MATRIX 499 (memcpy 40109-40110)
+  } // LS:40111
+  if (matrix != 0u) { // LS:40112 ADAPT:Placeable.h:60 null test replaces range (40112), readability 40113 and code pointer 40114, SKIPPED Windows
+    CQuaternion engine_quaternion; // LS:40124 ADAPT:Quaternion.h:15-19 object replaces set_from_matrix 40097-40099 (x,y,z,w members)
+    engine_quaternion.Set(*(const RwMatrix *)matrix); // LS:40124 ADAPT:Quaternion.cpp:93-136 CQuaternion::Set(const RwMatrix &), CMatrix layout Matrix.cpp:506-509
+    gta_quaternion[0] = engine_quaternion.x; // LS:40124 ADAPT:Quaternion.h:16 (libsamp comment 40119: stores x,y,z,w)
+    gta_quaternion[1] = engine_quaternion.y; // LS:40124 ADAPT:Quaternion.h:17
+    gta_quaternion[2] = engine_quaternion.z; // LS:40124 ADAPT:Quaternion.h:18
+    gta_quaternion[3] = engine_quaternion.w; // LS:40124 ADAPT:Quaternion.h:19
+    if (samp_gta_matrix_quaternion_xyzw_to_wire_wxyz( // LS:40125
+            gta_quaternion, quaternion)) { // LS:40126
+      return 1; // LS:40127
+    } // LS:40128
+  } // LS:40129
+  return 0; // LS:40133 (yaw fallback 40131-40132 MISSING, uncopied as approved)
+} // LS:40134
 static void SampPedDetach(CPed *&ped)
 {
     CVehicle *v = ped->m_pMyVehicle;
@@ -1535,8 +1602,8 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         if (td > 0 && td < 2000 && g_sampVeh[td])
         {
             CVehicle *tr = g_sampVeh[td];
-            float tq[4];
-            SampVehGetQuat(tr, tq);
+            float tq[4] = {0.0f, 0.0f, 0.0f, 0.0f}; // LS:45345 memset(&sync, 0, sizeof(sync)) zeroes sync.quaternion before the read
+            gta_entity_read_full_quaternion_compat(tr, tq); // LS:45360 ADAPT:Quaternion.cpp:93-136 (result full_quaternion feeds only the 45401 log, MISSING; 45347 fallback_angle_rad MISSING)
             CVector a = tr->GetPosition();
             float tp[3] = { a.x, a.y, a.z };
             float ts[3] = { tr->m_vecMoveSpeed.x, tr->m_vecMoveSpeed.y, tr->m_vecMoveSpeed.z };

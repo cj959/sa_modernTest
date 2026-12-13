@@ -919,6 +919,18 @@ void CControllerConfigManager::AffectControllerStateOn_ButtonDown_Driving(RwInt3
         ControllerToUpdate.DPadUp = PAD_BUTTON_DOWN;
     if (GetControllerKeyAssociatedWithAction(VEHICLE_RADIO_STATION_DOWN, ControllerType) == ButtonPress)
         ControllerToUpdate.DPadDown = PAD_BUTTON_DOWN;
+    if (GetControllerKeyAssociatedWithAction(GROUP_CONTROL_BWD, ControllerType) == ButtonPress) // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1086
+    { // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1087
+        if (ControllerToUpdate.DPadUp) // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1088
+        { // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1089
+            ControllerToUpdate.DPadDown = 0; // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1090
+            ControllerToUpdate.DPadUp = 0; // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1091
+        } // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1092
+        else // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1093
+        { // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1094
+            ControllerToUpdate.DPadDown = PAD_BUTTON_DOWN; // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1095
+        } // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1096
+    } // PORT-ONLY DRIVEBY_V1 H in vehicles (user approved option B) ENGINE:ControllerConfig.cpp:1097
     if (GetControllerKeyAssociatedWithAction(VEHICLE_RADIO_TRACK_SKIP, ControllerType) == ButtonPress)
         ControllerToUpdate.m_bRadioTrackSkip = PAD_BUTTON_DOWN;
     if (GetControllerKeyAssociatedWithAction(TOGGLE_SUBMISSIONS, ControllerType) == ButtonPress)

@@ -894,7 +894,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 36602 | gta_apply_widescreen_compat | TODO |
 | 36611 | gta_apply_legacy_drunk_handling_compat | TODO |
 | 36623 | gta_apply_player_fighting_style_compat | TODO |
-| 36647 | gta_apply_player_pos_find_z_compat | TODO |
+| 36647 | gta_apply_player_pos_find_z_compat | COPIED (awaiting test): FINDZ_V1 teleport goes through gta_entity_teleport_compat (36663); inline in SampForcedMove, no standalone function; script failure arm unreachable in port; PORT-ONLY RequestCollision before teleport; see ledger_maps |
 | 36666 | gta_apply_player_velocity_compat | TODO |
 | 36676 | gta_remove_local_player_from_vehicle_compat | TODO |
 | 36718 | gta_clear_player_animations_compat | TODO |

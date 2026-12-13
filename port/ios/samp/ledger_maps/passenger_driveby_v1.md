@@ -31,3 +31,18 @@ Approved by the user: H toggles drive-by on and off; coop camera gate replaced b
 - bit 6 may stay set for one send after MakeAbortable (task leaves GetTaskPrimary next frame)
 - H still also sends key H via samp_ios_ui_cmd(10) (HYKEY_V1, unchanged)
 - remote drive-by display NOT FOUND (libsamp sets 0, 19479)
+
+## Test 1 (samp_crumb.log, 726 lines, 14-29 s): H did nothing
+- passenger sync started at 20607 ms, window at 25057 ms shows passenger=10: the passenger block ran.
+- no "key H requested" (SampGame.inc:3149) and no "key H sending" (samp_net_ios.cpp:2610) line in the whole log. "pad control mask 0" from 10310 ms, so DisablePlayerControls was not the cause.
+
+## Cause found by reading (option B, user approved): H is not mapped while seated
+- TaskCarAccessories.cpp:1589 (CTaskSimpleCarSetPedInAsPassenger::ProcessPed) and :1679 (AsDriver) both SetPedState(PED_DRIVING).
+- ControllerConfig.cpp AffectControllerStateOn_ButtonDown (~817-828): PED_DRIVING -> PlayerDriving -> ..._Driving (843-1012) instead of ..._FirstAndThirdPersonOnly (1013-1150).
+- GROUP_CONTROL_BWD appears at ControllerConfig.cpp:1086 only (inside FirstAndThirdPersonOnly), 0 matches in 843-1012.
+- Patch: copy of ControllerConfig.cpp:1086-1097 into the Driving function after the VEHICLE_RADIO_STATION_DOWN lines (920-921). 12 added lines, all tagged PORT-ONLY DRIVEBY_V1.
+
+## NOT CHECKED (option B)
+- DPadDown in a vehicle is also the radio's previous-station input (ControllerConfig.cpp:920-921 sets DPadDown; Pad.cpp:1078 LastStationJustUp uses DPadDownJustUp at :1083): expect H to also change the radio station for driver and passenger.
+- H in a vehicle now also fires "key H requested" (SampGame.inc:3149); g_keyH is only read by the on-foot send (samp_net_ios.cpp:2611), so no new packet.
+- all earlier NOT CHECKED items (SMG ammo, camera, weapon retention, ProcessPed, server receipt, adapter packing).

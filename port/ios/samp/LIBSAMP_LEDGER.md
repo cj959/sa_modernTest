@@ -1080,7 +1080,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 44757 | uninstall_menu_gxt_hook_compat | TODO |
 | 44791 | uninstall_pickup_collect_hook_compat | TODO |
 | 44823 | vehicle_compat_local_passenger_seat | TODO (MAP stored, no code change, all rows classified, none SAME); open: no standalone function, inline SampGame.inc:1546-1549 DIFFERENT; pointer range test 44831 MISSING; driver test 44832-44833 DIFFERENT (offset 1120 = pDriver 0x460 same by reading, read-failure arm no port line); readability 44836-44839 SKIPPED; slot stride 44837 NOT CHECKED (4 bytes vs port pointer size); loop bound 8 and compare 44841 same by reading; see ledger_maps |
-| 44851 | ped_is_network_player_compat | TODO |
+| 44851 | ped_is_network_player_compat | TODO (MAP stored, no code change, all rows classified, none SAME); open: no standalone function, inline SampGame.inc:1424-1427 DIFFERENT; range test 44856 MISSING (port null test PORT-ONLY); slot gates active/spawned 44865-44866 and ped resolve 44867 DIFFERENT (g_sampPed writers 2934, 2942, 2952, 2990, 3013 listed, equivalence NOT SHOWN, left uncopied); readability 44871 SKIPPED; ped type offset 1432 = m_nPedType 0x598 and bound 1000 same by reading; see ledger_maps |
 | 44880 | vehicle_compat_local_is_first_player_passenger | TODO |
 | 44912 | local_passenger_entry_compat | TODO |
 | 45009 | local_passenger_transition_compat | TODO |

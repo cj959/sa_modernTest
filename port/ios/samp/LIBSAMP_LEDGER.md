@@ -929,7 +929,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 38873 | gta_streaming_request_model_compat | TODO |
 | 38892 | gta_streaming_request_resource_compat | TODO |
 | 38909 | gta_streaming_load_all_requested_compat | TODO |
-| 38917 | gta_prepare_scene_at_compat | TODO |
+| 38917 | gta_prepare_scene_at_compat | TODO: mapped, no code change; 38952 04E4 at SampGame.inc:2830; skin and LoadAll arms (38918-38948) MISSING, unreachable (all callers pass -1); traces MISSING; preconnect caller NOT FOUND; see ledger_maps |
 | 38962 | mp_bridge_record_script_failure | TODO |
 | 38970 | gta_refresh_streaming_at_compat | TODO |
 | 38982 | gta_restart_if_wasted_at_compat | TODO |

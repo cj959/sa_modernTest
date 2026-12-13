@@ -477,7 +477,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 19340 | remote_vehicle_entity_is_added_compat | TODO |
 | 19357 | remote_vehicle_position_snap_z_compat | TODO |
 | 19370 | remote_vehicle_apply_position_r5_compat | TODO |
-| 19429 | remote_player_compat_apply_vehicle_sync | TODO |
+| 19429 | remote_player_compat_apply_vehicle_sync | TODO (PASSENGER_V3 approved, one condition only: port skipped the local player's vehicle even as passenger, libsamp has no such check; now skips only when local is driver, PORT-ONLY; rest of function not mapped; in-game NOT CHECKED; see ledger_maps) |
 | 19711 | remote_edge_speed_plausible_compat | TODO |
 | 19725 | remote_player_compat_trace_passenger_apply | TODO |
 | 19749 | remote_player_compat_trace_passenger_lifecycle_state | TODO |

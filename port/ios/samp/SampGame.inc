@@ -2638,6 +2638,42 @@ static void SampCameraCtl(CPed *me)
         if (sv) TheCamera.TakeControl(sv, mode, 2, 1);
     }
 }
+static int gta_entity_teleport_compat(CPed *entity, float x, float y, float z) // LS:40633
+{ // LS:40633
+    int method_called = 0; // LS:40634
+    int direct_ok = 0; // LS:40635
+    float actual_x = 0.0f; // LS:40636
+    float actual_y = 0.0f; // LS:40637
+    float actual_z = 0.0f; // LS:40638
+    uint16_t model_index = 0; // LS:40642
+    model_index = (uint16_t)entity->GetModelIndex(); // LS:40648
+    if (model_index != 449u && model_index != 537u && model_index != 538u) // LS:40650
+    { // LS:40650
+        entity->Teleport(CVector(x, y, z), false); // LS:40655
+        method_called = 1; // LS:40656
+    } // LS:40658
+    entity->GetMatrix().GetTranslate() = CVector(x, y, z); // LS:39667-39669
+    entity->m_vecMoveSpeed.x = 0.0f; entity->m_vecMoveSpeed.y = 0.0f; entity->m_vecMoveSpeed.z = 0.0f; // LS:39670-39672
+    direct_ok = 1; // LS:40666
+    CVector actual = entity->GetPosition(); // LS:40667
+    actual_x = actual.x; actual_y = actual.y; actual_z = actual.z; // LS:39883-39885
+    if (__builtin_isfinite(actual_x) && __builtin_isfinite(actual_y) && __builtin_isfinite(actual_z)) // LS:39886
+    { // LS:40667
+        float dx = actual_x - x < 0.0f ? -(actual_x - x) : actual_x - x; // LS:40668
+        float dy = actual_y - y < 0.0f ? -(actual_y - y) : actual_y - y; // LS:40669
+        float dz = actual_z - z < 0.0f ? -(actual_z - z) : actual_z - z; // LS:40670
+        if (dx > 1.0f || dy > 1.0f || dz > 1.0f) // LS:40671
+        { // LS:40671
+            char mb[384]; // LS:40672
+            snprintf(mb, sizeof(mb), "mp_session_bridge: teleport matrix mismatch method=%d direct=%d target=(%.3f,%.3f,%.3f) " // LS:40672
+                     "actual=(%.3f,%.3f,%.3f) delta=(%.3f,%.3f,%.3f)", // LS:40673
+                     method_called, direct_ok, (double)x, (double)y, (double)z, (double)actual_x, // LS:40674
+                     (double)actual_y, (double)actual_z, (double)dx, (double)dy, (double)dz); // LS:40675
+            SampCrumb(mb); // LS:40672
+        } // LS:40676
+    } // LS:40677
+    return (method_called || direct_ok) ? 1 : 0; // LS:40678
+} // LS:40679
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -2756,9 +2792,7 @@ void SampNetTick()
             if (__builtin_isfinite(cp.x) && __builtin_isfinite(cp.y) && __builtin_isfinite(cp.z) && cp.x > -20000.0f && cp.x < 20000.0f && cp.y > -20000.0f &&
                 cp.y < 20000.0f && cp.z > -1000.0f && cp.z < 200000.0f)
             { // LS:45977 CTLPOS_V2
-                me->Teleport(cp, false);
-                me->GetMatrix().GetTranslate() = cp; // LS:39667-39669
-                me->m_vecMoveSpeed.x = 0.0f; me->m_vecMoveSpeed.y = 0.0f; me->m_vecMoveSpeed.z = 0.0f; // LS:39670-39672
+                (void)gta_entity_teleport_compat(me, cp.x, cp.y, cp.z); // LS:45977
             } // LS:45977
         }
         char cb[48];
@@ -2828,9 +2862,7 @@ void SampNetTick()
         // SETPOS_NOHOLD_V1: libsamp runtime_bridge.c:46620-46622 = scene prep, teleport, 0373. No freeze/hold.
         // scene prep is only 04E4(x,y): libsamp runtime_bridge.c:38952, engine handler script7.cpp:471
         CColStore::RequestCollision(CVector(holdPos.x, holdPos.y, 0.0f), CGame::currArea);
-        me->Teleport(holdPos, false);
-        me->GetMatrix().GetTranslate() = holdPos; // SETPOS_V2: libsamp 39667-39669
-        me->m_vecMoveSpeed.x = 0.0f; me->m_vecMoveSpeed.y = 0.0f; me->m_vecMoveSpeed.z = 0.0f; // libsamp 39670-39672
+        gta_entity_teleport_compat(me, holdPos.x, holdPos.y, holdPos.z); // LS:46621
         float hd = lp[3] * 0.0174533f;
         me->m_fCurrentHeading = hd;
         me->m_fDesiredHeading = hd;

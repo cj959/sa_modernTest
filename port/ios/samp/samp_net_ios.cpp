@@ -2260,12 +2260,13 @@ extern "C" int samp_ios_send_enter(int vid, int passenger) // LS:44991 returns t
     char cb[64]; snprintf(cb, sizeof(cb), "send enter v=%d pass=%d rc=%d", vid, passenger, rc); samp_ios_crumb(cb);
     return rc; // LS:44991
 }
-extern "C" void samp_ios_send_exit(int vid)
+extern "C" int samp_ios_send_exit(int vid) // LS:45032
 {
-    if (SampSyncBlocked()) return; // SEND_GATES_V1
-    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return;
+    if (SampSyncBlocked()) return -1; // LS:45032 SEND_GATES_V1 gate kept, -1 = not sent
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return -1; // LS:45032
     int rc = samp_raknet_client_send_exit_vehicle(g_c, (uint16_t)vid);
     char cb[64]; snprintf(cb, sizeof(cb), "send exit v=%d rc=%d", vid, rc); samp_ios_crumb(cb);
+    return rc; // LS:45032
 }
 static unsigned g_outOnfoot = 0, g_outIncar = 0, g_outPass = 0, g_outFail = 0;
 static void SampOutFail(const char *kind, int r)

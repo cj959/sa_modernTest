@@ -565,7 +565,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 23811 | textdraw_compat_mta_dx_enabled | TODO |
 | 23830 | textdraw_compat_model_proxy_enabled | TODO |
 | 23847 | textdraw_compat_gta_font_style | TODO |
-| 23860 | textdraw_compat_prepare_gta_text | TODO |
+| 23860 | textdraw_compat_prepare_gta_text | TODO (not mapped); PORT-ONLY CHATKEY_V1 shows key names for ~k~ tags in chat (user approved, awaiting test) |
 | 23906 | textdraw_compat_draw_gta_font_slot | TODO |
 | 24023 | textdraw_compat_prepare_text | TODO |
 | 24066 | textdraw_compat_prepare_render_text | TODO |

@@ -75,6 +75,7 @@ extern "C" void samp_ios_put_done();
 extern "C" void samp_ios_send_enter(int vid, int passenger);
 extern "C" void samp_ios_send_exit(int vid);
 extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, const float *spd, float vhealth, int keys, int lr, int ud);
+extern "C" void samp_ios_set_incar_right(float x, float y); // LS:40070-40071 INCAR_QUAT_V1
 extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud);
 extern "C" int samp_ios_obj(int id, int *model, float *pos, float *rot, float *dist);
 extern "C" unsigned samp_ios_obj_life(int id);
@@ -1521,6 +1522,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         lastPass = 0;
         float q[4];
         SampVehGetQuat(cv, q);
+        { const CVector &qr = cv->GetMatrix().GetRight(); samp_ios_set_incar_right(qr.x, qr.y); } // LS:40070-40071 INCAR_QUAT_V1 matrix right x,y
         CVector vp = cv->GetPosition();
         float vpos[3] = { vp.x, vp.y, vp.z };
         float vspd[3] = { cv->m_vecMoveSpeed.x, cv->m_vecMoveSpeed.y, cv->m_vecMoveSpeed.z };

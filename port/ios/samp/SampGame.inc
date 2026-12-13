@@ -1617,10 +1617,16 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
             float ppos[3] = { pp.x, pp.y, pp.z };
             CTask *dbCur = me->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRIVEBY_V1 ENGINE:script10.cpp:896
             bool dbOn = dbCur && dbCur->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY; // PORT-ONLY DRIVEBY_V1 ENGINE:script10.cpp:897
+            CWeapon &rf = me->m_WeaponSlots[WEAPONSLOT_TYPE_RIFLE]; // PORT-ONLY DRIVEBY_V3
+            CWeapon &smg = me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG]; // PORT-ONLY DRIVEBY_V3
+            bool rifle = (rf.m_eWeaponType == WEAPONTYPE_AK47 || rf.m_eWeaponType == WEAPONTYPE_M4) && rf.m_nAmmoTotal > 0; // PORT-ONLY DRIVEBY_V3
+            bool smgOk = smg.m_eWeaponType != WEAPONTYPE_UNARMED && smg.m_nAmmoTotal > 0; // PORT-ONLY DRIVEBY_V3
+            if (dbOn && rifle && smgOk && (pad->CycleWeaponLeftJustDown() || pad->CycleWeaponRightJustDown())) // PORT-ONLY DRIVEBY_V3
+                me->SetCurrentWeapon(me->GetWeapon()->m_eWeaponType == smg.m_eWeaponType ? rf.m_eWeaponType : smg.m_eWeaponType); // PORT-ONLY DRIVEBY_V3
             if (pad->GroupControlBackJustDown()) { // PORT-ONLY DRIVEBY_V1 H toggle (user approved)
                 if (dbOn) dbCur->MakeAbortable(me, CTask::ABORT_PRIORITY_URGENT, NULL); // PORT-ONLY DRIVEBY_V1 off path (user approved) ENGINE:TaskAttack.cpp:5715
-                else if (me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG].m_eWeaponType != WEAPONTYPE_UNARMED && // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3196
-                    me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG].m_nAmmoTotal > 0 && cv->CanPedLeanOut(me)) { // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3197 (coop camera test 3198 replaced by H)
+                else if ((rifle || smgOk) && cv->CanPedLeanOut(me)) { // PORT-ONLY DRIVEBY_V3
+                    me->SetCurrentWeapon(rifle ? rf.m_eWeaponType : smg.m_eWeaponType); // PORT-ONLY DRIVEBY_V3
                     bool bRhsSeat = true; // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3200
                     if (cv->pPassengers[1] == me) // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3201
                         bRhsSeat = false; // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3202

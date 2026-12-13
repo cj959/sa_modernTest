@@ -1370,6 +1370,7 @@ static void SampOnfootAnim(CPed *me)
 
 // SURF_V1: libsamp runtime_bridge.c:45592 local_vehicle_surfing_sync_compat
 extern "C" void samp_ios_set_surf(int vid, const float *off);
+extern "C" void samp_ios_set_onfoot_qmatrix(int v); // LS:45701 ONFOOT_DIAG_V1
 static void SampSurf(CPed *me, const CVector &pp)
 {
     static int last = -2;
@@ -1498,12 +1499,14 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
             }
         }
         float qh = me->m_fDesiredHeading; // ONFOOT_QUAT_V1: libsamp runtime_bridge.c:40054; LS:45688-45689 angle_rad read from ped+1372 (Ped.h:356) ONFOOT_V1
+        int qm = 0; // LS:45658 quaternion_from_matrix
         {
             const CVector &qr = me->GetMatrix().GetRight();
             float ql = qr.x * qr.x + qr.y * qr.y;
-            if (__builtin_isfinite(qr.x) && __builtin_isfinite(qr.y) && ql > 0.000001f) qh = atan2f(qr.y, qr.x);
+            if (__builtin_isfinite(qr.x) && __builtin_isfinite(qr.y) && ql > 0.000001f) { qh = atan2f(qr.y, qr.x); qm = 1; } // LS:40072-40074 read_from_matrix = 1
             if (!__builtin_isfinite(qh)) qh = 0.0f;
         }
+        samp_ios_set_onfoot_qmatrix(qm); // LS:45701
         SampSurf(me, pp);
         samp_ios_send_onfoot(pp.x, pp.y, pp.z, qh, pad->NewState.LeftStickX, pad->NewState.LeftStickY);
         return;

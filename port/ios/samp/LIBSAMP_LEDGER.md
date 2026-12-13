@@ -1052,7 +1052,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43400 | local_sync_interval_ms_compat | TODO (MAP stored, no code change, all rows classified, none SAME); open: no standalone function, inlined at samp_net_ios.cpp:2326-2327, 2387-2388, 2435-2436, 2461-2462, 2561-2562 DIFFERENT (double ms, no DWORD); array bound test 43403-43405 MISSING (literal indices < 6 by reading); source g_snap vs g_runtime.raknet_init_send_rates DIFFERENT, writers 35870 / 47425 vs :80 / :2842 NOT CHECKED; range test and fallbacks same by reading; `if (g_snap)` PORT-ONLY; see ledger_maps |
 | 43421 | send_aim_sync_compat | TESTED, AIM_V1; open: gates, weapon source (0470), aim_z first path, rotation fallback DIFFERENT/MISSING; see ledger_maps |
 | 43486 | send_bullet_sync_compat | SKIPPED: fallback poller, libsamp returns at 43514 when the impact hook is installed; port hooks CWeapon::DoBulletImpact; see ledger_maps |
-| 43637 | bullet_impact_read_weapon_compat | TODO |
+| 43637 | bullet_impact_read_weapon_compat | COPIED (awaiting test): ADAPTED (1 approved), takes the hook's weapon value instead of weapon_ptr, SampGame.inc before SampBulletImpactHook; open: pointer and readability checks dropped, iOS build NOT CHECKED; see ledger_maps |
 | 43651 | bullet_impact_find_actor_compat | TODO |
 | 43667 | bullet_impact_find_remote_player_compat | TODO |
 | 43685 | bullet_impact_find_object_compat | TODO |

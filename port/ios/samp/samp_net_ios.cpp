@@ -8,6 +8,9 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include "sampdll/net/raknet_client_adapter.h"
+#include "raknet/BitStream.h" // PORT-ONLY INTRPT_V1
+#include "raknet/PacketPriority.h" // PORT-ONLY INTRPT_V1
+#include "raknet/RakClientInterface.h" // PORT-ONLY INTRPT_V1
 
 static void *g_c = 0;
 static int g_started = 0, g_tick = 0, g_step = 0;
@@ -2927,6 +2930,21 @@ extern "C" int samp_ios_interior_target(float *xy) // LS:45919
     xy[0] = p[0]; xy[1] = p[1]; // LS:45920
     return 1; // LS:45920
 } // LS:45919
+// PORT-ONLY INTRPT_V1: libsamp has no send for RPC 118 SetInteriorId. Payload is one byte (open.mp Shared/NetCode/core.hpp, OnPlayerInteriorChange)
+extern "C" void samp_ios_report_interior(int area)
+{
+    static int sent = -1;
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) { sent = -1; return; }
+    if (area == sent) return;
+    RakNet::BitStream bs;
+    bs.Write(static_cast<uint8_t>(area));
+    RakNet::RPCID rpc = static_cast<RakNet::RPCID>(118u);
+    const bool ok = static_cast<RakNet::RakClientInterface *>(g_c)->RPC(rpc, &bs, RakNet::HIGH_PRIORITY, RakNet::RELIABLE_ORDERED, 0, false, RakNet::UNASSIGNED_NETWORK_ID, nullptr);
+    char cb[64];
+    snprintf(cb, sizeof(cb), "interior: sent %d ok=%d", area, ok ? 1 : 0);
+    samp_ios_crumb(cb);
+    if (ok) sent = area;
+}
 // INTERIOR_V1: libsamp snapshot->interior (RPC 156 ScrSetPlayerInterior); -1 = server never sent one
 extern "C" int samp_ios_interior()
 {

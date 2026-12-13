@@ -1046,7 +1046,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43187 | gta_entity_read_forward_compat | TODO |
 | 43209 | gta_ped_read_aim_z_compat | COPIED (awaiting test): ADAPTED (1-2 approved), SampGame.inc before SampSendAim, engine accessor CPedIK::SampTorsoPitch; open: range and readability checks dropped, engine torso pitch behavior and iOS build NOT CHECKED; see ledger_maps |
 | 43243 | gta_ped_read_current_weapon_ammo_compat | SKIPPED: only caller is 43529 in send_bullet_sync_compat (row 43486 SKIPPED), after the 43514 return taken when the impact hook is installed |
-| 43288 | gta_weapon_uses_clip_state_compat | TODO |
+| 43288 | gta_weapon_uses_clip_state_compat | COPIED (awaiting test): SampGame.inc before SampSendAim, used by the ws line (LS:43295); rest of 43292 not touched; see ledger_maps |
 | 43292 | gta_camera_zoom_weapon_state_compat | TODO |
 | 43342 | gta_camera_read_aim_compat | TODO |
 | 43400 | local_sync_interval_ms_compat | TODO (MAP stored, no code change, all rows classified, none SAME); open: no standalone function, inlined at samp_net_ios.cpp:2326-2327, 2387-2388, 2435-2436, 2461-2462, 2561-2562 DIFFERENT (double ms, no DWORD); array bound test 43403-43405 MISSING (literal indices < 6 by reading); source g_snap vs g_runtime.raknet_init_send_rates DIFFERENT, writers 35870 / 47425 vs :80 / :2842 NOT CHECKED; range test and fallbacks same by reading; `if (g_snap)` PORT-ONLY; see ledger_maps |

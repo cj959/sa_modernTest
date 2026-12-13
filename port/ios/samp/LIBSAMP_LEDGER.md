@@ -1045,7 +1045,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43145 | gta_local_give_weapon_compat | TODO |
 | 43187 | gta_entity_read_forward_compat | TODO |
 | 43209 | gta_ped_read_aim_z_compat | COPIED (awaiting test): ADAPTED (1-2 approved), SampGame.inc before SampSendAim, engine accessor CPedIK::SampTorsoPitch; open: range and readability checks dropped, engine torso pitch behavior and iOS build NOT CHECKED; see ledger_maps |
-| 43243 | gta_ped_read_current_weapon_ammo_compat | TODO |
+| 43243 | gta_ped_read_current_weapon_ammo_compat | SKIPPED: only caller is 43529 in send_bullet_sync_compat (row 43486 SKIPPED), after the 43514 return taken when the impact hook is installed |
 | 43288 | gta_weapon_uses_clip_state_compat | TODO |
 | 43292 | gta_camera_zoom_weapon_state_compat | TODO |
 | 43342 | gta_camera_read_aim_compat | TODO |

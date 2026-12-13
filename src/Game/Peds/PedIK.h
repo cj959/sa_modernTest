@@ -70,6 +70,7 @@ public:
     void SetFlag(uint32 flag) { m_flags |= flag; }
     void ClearFlag(uint32 flag) { m_flags &= ~flag; }
     bool IsFlagSet(uint32 flag) { return (m_flags & flag) ? true : false; }
+    float SampTorsoPitch() const { return m_torsoOrien.pitch; } // LS:43223
     bool PointGunAtPosition(const CVector &pos, float fBlendAmount);
     bool PointGunInDirection(float yaw, float pitch, bool bRollPitch, float fBlendAmount);
     void RotateTorso(AnimBlendFrameData *pFrameData, LimbOrientation &torso, bool bCancelRoll);

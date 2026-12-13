@@ -2530,6 +2530,7 @@ extern "C" int samp_ios_facing_take(float *angle) // LS:46651
     return 1; // LS:46650
 } // LS:46651
 static volatile int g_keyN = 0;
+static volatile int g_keyY = 0, g_keyH = 0; // PORT-ONLY HYKEY_V1
 extern "C" void samp_ios_crumb(const char *);
 extern "C" void samp_ios_target_reached() { g_tgt_on = 0; }
 extern "C" void samp_ios_set_world(int w) { g_world = w; }
@@ -2606,6 +2607,10 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     { static int lastA = -1; if (g_ofAnimIdx != lastA) { lastA = g_ofAnimIdx; char ab[64]; snprintf(ab, sizeof(ab), "onfoot_anim: idx=%d flags=0x%x", g_ofAnimIdx, (unsigned)(uint16_t)g_ofAnimFlags); samp_ios_crumb(ab); } }
     if (g_ui_cmd == 9) { g_ui_cmd = 0; g_keyN = 6; samp_ios_crumb("key N sending"); }
     if (g_keyN > 0) { o.current_weapon = (uint8_t)((o.current_weapon & 0x3F) | (2 << 6)); g_keyN--; }
+    if (g_ui_cmd == 10) { g_ui_cmd = 0; g_keyH = 6; samp_ios_crumb("key H sending"); } // PORT-ONLY HYKEY_V1
+    if (g_keyH > 0) { o.current_weapon = (uint8_t)((o.current_weapon & 0x3F) | (3 << 6)); g_keyH--; } // OMP:Server/Source/player_pool.hpp:744-746
+    if (g_ui_cmd == 11) { g_ui_cmd = 0; g_keyY = 6; samp_ios_crumb("key Y sending"); } // PORT-ONLY HYKEY_V1
+    if (g_keyY > 0) { o.current_weapon = (uint8_t)((o.current_weapon & 0x3F) | (1 << 6)); g_keyY--; } // OMP:Server/Source/player_pool.hpp:738-740
     int result = samp_raknet_client_send_onfoot_sync(g_c, &o); if (result == 0) g_outOnfoot++; else SampOutFail("onfoot", result); // LS:45733 (g_outOnfoot and SampOutFail are PORT-ONLY accounting, kept)
     if (result == 0) { // LS:45734
         long send_count = __atomic_add_fetch(&g_onfootSyncSendCount, 1, __ATOMIC_SEQ_CST); // LS:45735

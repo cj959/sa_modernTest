@@ -2603,6 +2603,7 @@ static void SampApplyLocalLook(CPed *me)
             me->DeleteRwObject();
             me->m_nModelIndex = -1;
             me->SetModelIndex(skin);
+            me->m_PedSpeechAudioEntity.Initialise(me); // LS:36329 ADAPT:AEPedSpeechAudioEntity.cpp:792
             me->m_motionAnimGroup = animGrp;
             snprintf(b, sizeof(b), "skin_apply: local skin=%d before=%d after=%d seq=%u", skin, before, (int)me->m_nModelIndex, seq);
             SampCrumb(b);

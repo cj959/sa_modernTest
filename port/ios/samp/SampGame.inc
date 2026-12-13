@@ -35,6 +35,7 @@ extern "C" int samp_ios_cam_take();
 extern "C" int samp_ios_class_cam(float *pos, float *look);
 extern "C" int samp_ios_spawned(); extern "C" void samp_ios_ui_cmd(int c);
 extern "C" int samp_ios_interior(); // INTERIOR_V1
+extern "C" void samp_ios_report_interior(int area); // PORT-ONLY INTRPT_V1
 extern "C" int samp_ios_interior_target(float *xy); // LS:45919
 extern "C" void IOSLoadingHide();
 
@@ -3117,6 +3118,7 @@ void SampNetTick()
             SampCrumb(ib);
         }
     }
+    samp_ios_report_interior((int)CGame::currArea); // PORT-ONLY INTRPT_V1: after the interior apply, before this tick's position send
     // STREAM_MEM_1024: user request 1024 MB (libsamp runtime_bridge.c:35354 uses 128 MB)
     if (CStreaming::ms_memoryAvailable < 1073741824u)
     {

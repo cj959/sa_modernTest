@@ -2252,12 +2252,13 @@ extern "C" int samp_ios_put_peek(int *vid, int *seat)
     return 1;
 }
 extern "C" void samp_ios_put_done() { g_putVeh = -1; }
-extern "C" void samp_ios_send_enter(int vid, int passenger)
+extern "C" int samp_ios_send_enter(int vid, int passenger) // LS:44991 returns the send result
 {
-    if (SampSyncBlocked()) return; // SEND_GATES_V1
-    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return;
+    if (SampSyncBlocked()) return -1; // LS:44922 send_result stays -1 when nothing is sent (SEND_GATES_V1 gate kept)
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return -1; // LS:44922
     int rc = samp_raknet_client_send_enter_vehicle(g_c, (uint16_t)vid, (uint8_t)passenger);
     char cb[64]; snprintf(cb, sizeof(cb), "send enter v=%d pass=%d rc=%d", vid, passenger, rc); samp_ios_crumb(cb);
+    return rc; // LS:44991
 }
 extern "C" void samp_ios_send_exit(int vid)
 {

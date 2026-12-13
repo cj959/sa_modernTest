@@ -90,6 +90,7 @@ static void Start()
 struct SampRP { int active; int skin; float pos[3]; float rot; int health; int armour; };
 static SampRP g_rp[1000];
 static int g_rpWeapon[1000], g_rpKeys[1000];
+static int g_rpDriveBy[1000]; // PORT-ONLY DRIVEBY_V2
 static samp_raknet_remote_aim_sync g_rpAim[1000];
 static unsigned char g_rpTag[1000];
 static uint32_t g_tagSeq = 0;
@@ -731,6 +732,7 @@ static void SampProcessRemote()
                 {
                     g_rpVeh[d.player_id] = d.vehicle_id + 1;
                     g_rpSeat[d.player_id] = 0;
+                    g_rpDriveBy[d.player_id] = 0u; // LS:19479
                     if (g_rp[d.player_id].active)
                     {
                         memcpy(g_rp[d.player_id].pos, d.position, sizeof(d.position));
@@ -748,6 +750,8 @@ static void SampProcessRemote()
             {
                 g_rpVeh[ps.player_id] = ps.sync.vehicle_id + 1;
                 g_rpSeat[ps.player_id] = ps.sync.seat_flags & 0x3F;
+                g_rpWeapon[ps.player_id] = (uint8_t)(ps.sync.additional_key_weapon & 0x3Fu); // LS:19882-19883
+                g_rpDriveBy[ps.player_id] = (uint8_t)((ps.sync.seat_flags >> 6u) & 1u); // LS:19886
                 if (g_rp[ps.player_id].active)
                 {
                     memcpy(g_rp[ps.player_id].pos, ps.sync.position, sizeof(ps.sync.position));
@@ -2246,6 +2250,7 @@ extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat)
     *seat = g_rpSeat[pid];
     return 1;
 }
+extern "C" int samp_ios_remote_driveby(int pid) { return (pid >= 0 && pid < 1000 && g_rpVeh[pid]) ? g_rpDriveBy[pid] : 0; } // PORT-ONLY DRIVEBY_V2
 extern "C" int samp_ios_put_peek(int *vid, int *seat)
 {
     if (g_putVeh < 0) return 0;

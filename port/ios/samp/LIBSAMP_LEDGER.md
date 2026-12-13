@@ -883,7 +883,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 35978 | gta_player_ped_trace_atomic_cb_compat | TODO |
 | 36016 | gta_player_ped_trace_render_clump_compat | TODO |
 | 36070 | gta_player_ped_set_initial_state_compat | TODO |
-| 36147 | gta_player_ped_set_loaded_model_direct_compat | TODO |
+| 36147 | gta_player_ped_set_loaded_model_direct_compat | TODO (SKINVOICE_V1: only 36328-36329 copied, see row 39583; SKINANIM_V1 PORT-ONLY in PlayerPed.cpp ProcessAnimGroups, skin anims for non-CJ local player, no libsamp source found; rest not mapped) |
 | 36356 | gta_local_set_skin_compat | TODO |
 | 36372 | gta_remote_player_set_skin_compat | TODO |
 | 36477 | rpc_target_is_local_compat | TODO |
@@ -952,7 +952,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 39432 | gta_play_crime_report_compat | TODO |
 | 39507 | crime_report_compat_update_from_snapshot | TODO |
 | 39532 | mp_session_apply_animation_compat | TODO |
-| 39583 | gta_reset_ped_audio_attributes_compat | TODO |
+| 39583 | gta_reset_ped_audio_attributes_compat | COPIED (awaiting test): ADAPTED (approved), m_PedSpeechAudioEntity.Initialise after local skin SetModelIndex; spawn_finalize call 46488 MISSING; 0x4E68D0 equivalence NOT CHECKED; see ledger_maps |
 | 39619 | gta_ped_is_in_vehicle_compat | TODO |
 | 39633 | gta_ped_read_vehicle_compat | TODO |
 | 39651 | gta_entity_direct_position_compat | TODO |

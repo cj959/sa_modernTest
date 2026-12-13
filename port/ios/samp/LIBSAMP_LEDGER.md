@@ -987,7 +987,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 40552 | gta_local_stream_entity_compat | TODO |
 | 40568 | refresh_local_streaming_from_entity_compat | TODO |
 | 40629 | samp_absf_compat | TODO |
-| 40633 | gta_entity_teleport_compat | TODO |
+| 40633 | gta_entity_teleport_compat | COPIED (awaiting test): TELEPORT_V1; entity range, vtable and code pointer checks SKIPPED; x86 gate and vtable call DIFFERENT (engine virtual Teleport); callers 36663, 36740, 40690 not mapped here; see ledger_maps |
 | 40681 | gta_preconnect_position_local_player_compat | TODO |
 | 40694 | gta_frontend_menu_active_compat | TODO |
 | 40703 | preconnect_frontend_connect_allowed_compat | TODO |

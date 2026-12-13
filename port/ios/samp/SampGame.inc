@@ -1535,20 +1535,11 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         }
     }
     cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;
-    int pe = SampLocalPassengerEntry(me); // LS:46672
-    if (pe >= 0) enterVid = pe; // PORT-ADAPT (approved in chat): the old task trigger below (:1467-1476) must not send RPC 26 a second time for the same vehicle
+    SampLocalPassengerEntry(me); // LS:46672
     local_passenger_transition_compat(me); // LS:46673
     int vid = cv ? SampVehIdOf(cv) : -1;
     if (!cv)
     {
-        CTask *pe = me->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
-        if (pe)
-        {
-            CVehicle *tv = ((CTaskComplexEnterCar *)pe)->GetTargetVehicle();
-            int ev = tv ? SampVehIdOf(tv) : -1;
-            if (ev >= 0 && ev != enterVid) { enterVid = ev; samp_ios_send_enter(ev, 1); }
-        }
-        else enterVid = -1;
         if (lastVid >= 0)
         {
             g_sampSrvEject = 0;

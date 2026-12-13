@@ -3112,7 +3112,6 @@ void SampNetTick()
         if (in >= 0 && in != appliedInt)
         {
             appliedInt = in;
-            CColStore::RequestCollision(me->GetPosition(), in);
             char ib[64];
             snprintf(ib, sizeof(ib), "interior: applied %d", in);
             SampCrumb(ib);
@@ -3226,35 +3225,30 @@ void SampNetTick()
     float lp[4];
     if (samp_ios_local_set(lp))
     {
-        { // ENEXSYNC_V1: a server setpos applies the server's interior first, so a stock-marker area can't strand the hold
-            int si = samp_ios_interior();
-            if (si >= 0 && (int)CGame::currArea != si)
-            {
-                char eb[80];
-                snprintf(eb, sizeof(eb), "setpos: area %d -> server interior %d", (int)CGame::currArea, si);
-                SampCrumb(eb);
-                CGame::currArea = si;
-                CStreaming::RemoveBuildingsNotInArea(si);
-                me->SetAreaCode(si);
-            }
-        }
         CVector holdPos(lp[0], lp[1], lp[2]);
         // SETPOS_NOHOLD_V1: libsamp runtime_bridge.c:46620-46622 = scene prep, teleport, 0373. No freeze/hold.
         // scene prep is only 04E4(x,y): libsamp runtime_bridge.c:38952, engine handler script7.cpp:471
         CColStore::RequestCollision(CVector(holdPos.x, holdPos.y, 0.0f), CGame::currArea);
-        gta_entity_teleport_compat(me, holdPos.x, holdPos.y, holdPos.z); // LS:46621
+        int teleported = 0; // LS:46612
+        teleported = gta_entity_teleport_compat(me, holdPos.x, holdPos.y, holdPos.z); // LS:46621
         float hd = lp[3] * 0.0174533f;
         me->m_fCurrentHeading = hd;
         me->m_fDesiredHeading = hd;
         me->SetHeading(hd);
         TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
         samp_ios_target_reached();
-        g_sampTeleHoldUntil = SampClock() + 1.5;
-        refAt = 0.0; // libsamp 46636
-        g_sampN++;
-        char hb[128];
-        snprintf(hb, sizeof(hb), "setpos: teleport nohold %.1f %.1f %.1f area=%d", holdPos.x, holdPos.y, holdPos.z, (int)CGame::currArea);
-        SampCrumb(hb);
+        g_sampN++; // LS:46626
+        if (teleported) // LS:46627
+        { // LS:46627
+            g_sampTeleHoldUntil = SampClock() + 1.5; // LS:46634
+            refAt = 0.0; // LS:46636
+            char vb[128]; // LS:46637
+            snprintf(vb, sizeof(vb), "vehicle: hold_after_teleport ms=%lu pos=(%.3f,%.3f,%.3f)", 1500ul, (double)holdPos.x, (double)holdPos.y, (double)holdPos.z); // LS:46637
+            SampCrumb(vb); // LS:46637
+        } // LS:46640
+        char hb[128]; // LS:46641
+        snprintf(hb, sizeof(hb), "setpos: teleport nohold %.1f %.1f %.1f area=%d teleported=%d", holdPos.x, holdPos.y, holdPos.z, (int)CGame::currArea, teleported); // LS:46642
+        SampCrumb(hb); // LS:46641
     }
     { // LS:46650 FACING_V1
         float fa; // LS:46651

@@ -71,6 +71,7 @@ extern "C" int samp_ios_veh(int id, int *model, float *pos, float *rot, float *h
 extern "C" unsigned samp_ios_veh_gen(int id);
 extern "C" int samp_ios_veh_dirty(int id);
 extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat);
+extern "C" int samp_ios_remote_driveby(int pid); // PORT-ONLY DRIVEBY_V2
 extern "C" int samp_ios_tire_popping();
 extern "C" int samp_ios_put_peek(int *vid, int *seat);
 extern "C" void samp_ios_put_done();
@@ -2289,6 +2290,56 @@ static void SampRemoteWeapon(int i, CPed *ped)
     t->SampSetTarget(target);
     t->ControlGun(ped, NULL, GCOMMAND_AIM);
 }
+static void SampRemoteDriveBy(int i, CPed *ped) // PORT-ONLY DRIVEBY_V2
+{ // PORT-ONLY DRIVEBY_V2
+    CVehicle *cv = ped->m_pMyVehicle; // PORT-ONLY DRIVEBY_V2
+    bool inCar = ped->m_nPedFlags.bInVehicle && cv; // PORT-ONLY DRIVEBY_V2
+    CTask *dbCur = ped->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRIVEBY_V2 ENGINE:script10.cpp:896
+    bool dbOn = dbCur && dbCur->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY; // PORT-ONLY DRIVEBY_V2 ENGINE:script10.cpp:897
+    bool want = inCar && samp_ios_remote_driveby(i); // PORT-ONLY DRIVEBY_V2 bit stored from LS:19886
+    if (dbOn && !want) dbCur->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL); // PORT-ONLY DRIVEBY_V2 off path, same call as SampGame.inc:1629 ENGINE:TaskAttack.cpp:5715
+    if (!want) return; // PORT-ONLY DRIVEBY_V2
+    int weapon = 0, keys = 0, zws = 0; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2211
+    unsigned aimSeq = 0; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2212
+    float fr[3], cam[3]; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2213
+    if (!samp_ios_remote_weapon(i, &weapon, &keys, &aimSeq, &zws, fr, cam)) return; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2214
+    if (!SampFirearm(weapon)) return; // PORT-ONLY DRIVEBY_V2
+    if ((int)ped->GetWeapon()->m_eWeaponType != weapon) // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2216 without the onFoot term
+    { // PORT-ONLY DRIVEBY_V2
+        CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo((eWeaponType)weapon, WEAPONSKILL_STD); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2222
+        int model = wi ? (int)wi->GetModelId() : -1; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2223
+        if (model < 0) return; // PORT-ONLY DRIVEBY_V2 inverted SampGame.inc:2224
+        bool anim = SampWeaponAnimReady(ped, weapon); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2227
+        if (!CStreaming::HasModelLoaded(model)) CStreaming::RequestModel(model, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2228
+        else if (anim) // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2229
+        { // PORT-ONLY DRIVEBY_V2
+            ped->GiveWeapon((eWeaponType)weapon, 9999, true); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2231
+            ped->SetCurrentWeapon((eWeaponType)weapon); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2232
+        } // PORT-ONLY DRIVEBY_V2
+        return; // PORT-ONLY DRIVEBY_V2 the task starts on a later frame
+    } // PORT-ONLY DRIVEBY_V2
+    float len2 = fr[0] * fr[0] + fr[1] * fr[1] + fr[2] * fr[2]; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2258
+    if (!aimSeq || len2 < 0.01f || len2 > 4.0f) // PORT-ONLY DRIVEBY_V2 aim terms of SampGame.inc:2259
+    { // PORT-ONLY DRIVEBY_V2
+        static int once = 0; if (!once) { once = 1; SampCrumb("remote driveby: no aim data"); } // PORT-ONLY DRIVEBY_V2 crumb
+        return; // PORT-ONLY DRIVEBY_V2
+    } // PORT-ONLY DRIVEBY_V2
+    float k = 50.0f / sqrtf(len2); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2269
+    CVector target(cam[0] + fr[0] * k, cam[1] + fr[1] * k, cam[2] + fr[2] * k); // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:2270
+    if (dbOn) // PORT-ONLY DRIVEBY_V2 target update, pattern of SampGame.inc:2284
+    { // PORT-ONLY DRIVEBY_V2
+        ((CTaskSimpleGangDriveBy *)dbCur)->SampSetTarget(target); // PORT-ONLY DRIVEBY_V2 setter added by tools/ios/samp_main_hooks.py
+        return; // PORT-ONLY DRIVEBY_V2
+    } // PORT-ONLY DRIVEBY_V2
+    if (!cv->CanPedLeanOut(ped)) return; // PORT-ONLY DRIVEBY_V2 copy of SampGame.inc:1631 ENGINE:TaskCar.cpp:3197
+    bool bRhsSeat = true; // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3200
+    if (cv->pPassengers[1] == ped) // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3201
+        bRhsSeat = false; // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3202
+    CTask *pTask = new CTaskSimpleGangDriveBy(NULL, &target, CAR_DRIVE_GANG_DRIVEBY_ABORT_RANGE, // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3203
+                                              CAR_DRIVE_GANG_DRIVEBY_FREQUENCY, DRIVEBY_AI_ALL_DIRN, bRhsSeat); // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3204
+    CEventScriptCommand eventScriptCommand(TASK_PRIORITY_PRIMARY, pTask, false); // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3205
+    ped->GetPedIntelligence()->AddEvent(eventScriptCommand, false); // PORT-ONLY DRIVEBY_V2 ENGINE:TaskCar.cpp:3206
+} // PORT-ONLY DRIVEBY_V2
 // HEALTH_ROUND_V1: libsamp runtime_bridge.c:42876 byte_from_percent_float_compat
 static unsigned char SampPercentByte(float value, unsigned char fallback)
 {
@@ -3436,6 +3487,7 @@ void SampNetTick()
         if (on && g_sampPed[i]) SampPedVehicle(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampApplyFightStyle(g_sampPed[i], samp_ios_fight_style(i), i);
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
+        if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2
         if (on && g_sampPed[i] && !g_sampPed[i]->m_nPedFlags.bInVehicle)
         {
             float hd = rot * 0.0174533f;

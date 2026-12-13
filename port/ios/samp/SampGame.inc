@@ -73,7 +73,7 @@ extern "C" int samp_ios_tire_popping();
 extern "C" int samp_ios_put_peek(int *vid, int *seat);
 extern "C" void samp_ios_put_done();
 extern "C" int samp_ios_send_enter(int vid, int passenger); // LS:44991 returns send_result (libsamp 44991), -1 when nothing was sent (LS:44922)
-extern "C" void samp_ios_send_exit(int vid);
+extern "C" int samp_ios_send_exit(int vid); // LS:45032
 extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, const float *spd, float vhealth, int keys, int lr, int ud);
 extern "C" void samp_ios_set_incar_right(float x, float y); // LS:40070-40071 INCAR_QUAT_V1
 extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud);
@@ -1508,6 +1508,7 @@ static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
     samp_ios_send_unoccupied(vid, seat, roll, rot, pos, spd, turn, v->m_nHealth);
 }
 static int SampLocalPassengerEntry(CPed *me); // LS:3442
+static void local_passenger_transition_compat(CPed *ped); // LS:3443
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -1533,6 +1534,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;
     int pe = SampLocalPassengerEntry(me); // LS:46672
     if (pe >= 0) enterVid = pe; // PORT-ADAPT (approved in chat): the old task trigger below (:1467-1476) must not send RPC 26 a second time for the same vehicle
+    local_passenger_transition_compat(me); // LS:46673
     int vid = cv ? SampVehIdOf(cv) : -1;
     if (!cv)
     {
@@ -1546,7 +1548,6 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         else enterVid = -1;
         if (lastVid >= 0)
         {
-            if (lastPass && !g_sampSrvEject) samp_ios_send_exit(lastVid);
             g_sampSrvEject = 0;
             lastVid = -1;
         }
@@ -2522,6 +2523,82 @@ static int SampLocalPassengerEntry(CPed *me) { // LS:44912
     } // crumb log
     return script_ok ? (int)nearest_vehicle_id : -1; // LS:45000 (void in libsamp, port returns the vehicle id sent or -1)
 } // LS:45007
+#define SAMP_PASSENGER_ENTRY_PENDING_MS 5000u // LS:486
+#define SAMP_VEHICLE_PASSENGER_COUNT 8u // LS:560
+static long g_sampPassExitSendCount = 0; // LS:3121 passenger_exit_send_count
+static int vehicle_compat_is_local_driver(CVehicle *vehicle, CPed *ped) { // LS:11100
+    if (vehicle == NULL || ped == NULL) { // LS:11103 ADAPT:Vehicle.h pDriver (11104 readable read SKIPPED)
+        return 0; // LS:11105
+    } // LS:11106
+    return vehicle->pDriver == ped ? 1 : 0; // LS:11107 ADAPT:Vehicle.h pDriver
+} // LS:11108
+static int vehicle_compat_local_passenger_seat(CVehicle *vehicle, CPed *ped, // LS:44823 ADAPT:Vehicle.h pPassengers
+                                               unsigned char *seat_id) { // LS:44824
+    unsigned int i = 0u; // LS:44826
+    if (seat_id != NULL) { // LS:44828
+        *seat_id = 0u; // LS:44829
+    } // LS:44830
+    if (vehicle == NULL || ped == NULL || // LS:44831 ADAPT:Ped.h:364
+        vehicle_compat_is_local_driver(vehicle, ped)) { // LS:44832
+        return 0; // LS:44833
+    } // LS:44834
+    for (i = 0u; i < SAMP_VEHICLE_PASSENGER_COUNT; ++i) { // LS:44835
+        if (vehicle->pPassengers[i] == ped) { // LS:44841 ADAPT:Vehicle.h:354
+            if (seat_id != NULL) { // LS:44842
+                *seat_id = (unsigned char)(i + 1u); // LS:44843
+            } // LS:44844
+            return 1; // LS:44845
+        } // LS:44846
+    } // LS:44847
+    return 0; // LS:44848
+} // LS:44849
+static void local_passenger_transition_compat(CPed *ped) { // LS:45009
+    CVehicle *vehicle = NULL; // LS:45010
+    unsigned short vehicle_id = 0xFFFFu; // LS:45011
+    unsigned char seat_id = 0u; // LS:45012
+    unsigned int now = (unsigned int)(SampMono() * 1000.0); // LS:45013 ADAPT:SampGame.inc:141
+
+    if (g_sampPassEntryPending == 0u) { // LS:45015
+        return; // LS:45016
+    } // LS:45017
+    if (ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle != NULL) { // LS:45018 ADAPT:Ped.h:157,364
+        vehicle = ped->m_pMyVehicle; // LS:45018 ADAPT:Ped.h:364
+        vehicle_id = (unsigned short)SampVehIdOf(vehicle); // LS:45019 ADAPT:SampGame.inc:1388 (-1 becomes 0xFFFF)
+        if (vehicle_id != 0xFFFFu && // LS:45019
+            vehicle_id == g_sampPassEntryVehicleId && // LS:45020
+            vehicle_compat_local_passenger_seat(vehicle, ped, &seat_id)) { // LS:45021
+            g_sampPassEntrySeenSeated = 1u; // LS:45022
+        } else if (vehicle_id != 0xFFFFu && // LS:45023
+                   vehicle_id != g_sampPassEntryVehicleId) { // LS:45024
+            g_sampPassEntryPending = 0u; // LS:45025
+            g_sampPassEntrySeenSeated = 0u; // LS:45026
+        } // LS:45027
+        return; // LS:45028
+    } // LS:45029
+
+    if (g_sampPassEntrySeenSeated != 0u) { // LS:45031
+        int result = samp_ios_send_exit( // LS:45032 ADAPT:samp_net_ios.cpp:2263
+            g_sampPassEntryVehicleId); // LS:45034
+        if (result == 0) { // LS:45035
+            g_sampPassExitSendCount++; // LS:45036
+        } // LS:45037
+        { // crumb log
+            char cb[96]; // crumb log
+            snprintf(cb, sizeof(cb), "passenger_exit: vehicle=%u rpc154=%d detection=seat_transition", (unsigned)g_sampPassEntryVehicleId, result); // crumb log
+            SampCrumb(cb); // crumb log
+        } // crumb log
+        g_sampPassEntryPending = 0u; // LS:45042
+        g_sampPassEntrySeenSeated = 0u; // LS:45043
+    } else if ((unsigned int)(now - g_sampPassEntryTick) > // LS:45044
+               SAMP_PASSENGER_ENTRY_PENDING_MS) { // LS:45045
+        { // crumb log
+            char cb[96]; // crumb log
+            snprintf(cb, sizeof(cb), "passenger_entry: pending_expired vehicle=%u elapsed_ms=%lu", (unsigned)g_sampPassEntryVehicleId, (unsigned long)(now - g_sampPassEntryTick)); // crumb log
+            SampCrumb(cb); // crumb log
+        } // crumb log
+        g_sampPassEntryPending = 0u; // LS:45051
+    } // LS:45052
+} // LS:45053
 static void SampApplyAnim(CPed *me)
 {
     int kind, who, fl, tms;
@@ -2670,6 +2747,11 @@ static void SampForcedMove(CPed *me)
         int vid = cv ? SampVehIdOf(cv) : -1;
         if (vid >= 0)
         {
+            if (g_sampPassEntryPending != 0u && // LS:36701
+                vid == (int)g_sampPassEntryVehicleId) { // LS:36702
+                g_sampPassEntryPending = 0u; // LS:36708
+                g_sampPassEntrySeenSeated = 0u; // LS:36709
+            } // LS:36714
             SampGiveTask(me, new CTaskComplexLeaveCar(cv, 0, 0, true, false));
             g_sampSrvEject = 1;
         }

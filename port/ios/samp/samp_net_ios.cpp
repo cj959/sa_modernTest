@@ -2381,7 +2381,7 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
           if (g_trailerDue != 0) { static int once = 0; if (!once) { once = 1; samp_ios_crumb("incar_trailer: due armed after send ok"); } } } // crumb
       else SampOutFail("incar", r_); } // LS:45540
 }
-extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud)
+extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud, int driveby) // PORT-ONLY DRIVEBY_V1
 {
     if (SampSyncBlocked()) return; // SEND_GATES_V1
     static double last = 0;
@@ -2397,7 +2397,7 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
     samp_raknet_passenger_sync o;
     memset(&o, 0, sizeof(o));
     o.vehicle_id = (uint16_t)vid;
-    o.seat_flags = (uint8_t)(seat & 0x3F);
+    o.seat_flags = (uint8_t)((seat & 0x3F) | ((driveby ? 1 : 0) << 6)); // OMP:Server/Components/Vehicles/vehicle.cpp:412 (SeatID:6, DriveBy:1 = bit 6, open.mp-sdk 08cc69a vehicles.hpp:179-180)
     o.left_right_keys = (uint16_t)(int16_t)lr;
     o.up_down_keys = (uint16_t)(int16_t)ud;
     o.keys = (uint16_t)keys;

@@ -1978,31 +1978,98 @@ static unsigned char gta_camera_zoom_weapon_state_compat(CPed *ped, unsigned cha
     } // LS:43337
     return (unsigned char)((zoom_byte & 0x3Fu) | ((weapon_state & 0x03u) << 6)); // LS:43339
 } // LS:43340
+#define SAMP_DEG_TO_RAD 0.01745329251994329577f // LS:614
+static int valid_world_position_compat(float x, float y, float z) { // LS:40213
+    return __builtin_isfinite(x) && __builtin_isfinite(y) && __builtin_isfinite(z) && x > -20000.0f && x < 20000.0f && y > -20000.0f && // LS:40214
+           y < 20000.0f && z > -1000.0f && z < 200000.0f; // LS:40215
+} // LS:40216
+static int gta_entity_read_forward_compat(CPed *entity, float out_forward[3]) { // LS:43187
+    if (out_forward == NULL || entity == NULL) { // LS:43190 ADAPT:Placeable.h:87
+        return 0; // LS:43192
+    } // LS:43193
+    CVector matrix_up = entity->GetUp(); // LS:43200 ADAPT:matrix.h:47 (offset 32)
+    out_forward[0] = matrix_up.x; out_forward[1] = matrix_up.y; out_forward[2] = matrix_up.z; // LS:43200 ADAPT:Placeable.h:87
+    if (!__builtin_isfinite(out_forward[0]) || !__builtin_isfinite(out_forward[1]) || !__builtin_isfinite(out_forward[2]) || // LS:43201
+        (out_forward[0] * out_forward[0] + out_forward[1] * out_forward[1] + out_forward[2] * out_forward[2]) < // LS:43202
+            0.000001f) { // LS:43203
+        return 0; // LS:43204
+    } // LS:43205
+    return 1; // LS:43206
+} // LS:43207
+static int gta_camera_read_aim_compat(CPed *ped, float out_front[3], float out_position[3], float *out_aim_z) { // LS:43342
+    float aim_raw[12]; // LS:43343
+    int from_internal = 0; // LS:43344
+
+    if (out_front == NULL || out_position == NULL || out_aim_z == NULL) { // LS:43346
+        return 0; // LS:43347
+    } // LS:43348
+    memset(aim_raw, 0, sizeof(aim_raw)); // LS:43349
+
+    { // LS:43356
+        const CCam &internal_aim = TheCamera.Cams[0]; // LS:43357 ADAPT:Camera.h:640
+        aim_raw[0] = internal_aim.Front.x; aim_raw[1] = internal_aim.Front.y; aim_raw[2] = internal_aim.Front.z; // LS:43357 ADAPT:Camera.h:301
+        aim_raw[3] = internal_aim.Source.x; aim_raw[4] = internal_aim.Source.y; aim_raw[5] = internal_aim.Source.z; // LS:43357 ADAPT:Camera.h:302
+        if (__builtin_isfinite(aim_raw[0]) && __builtin_isfinite(aim_raw[1]) && __builtin_isfinite(aim_raw[2]) && // LS:43358
+            __builtin_isfinite(aim_raw[3]) && __builtin_isfinite(aim_raw[4]) && __builtin_isfinite(aim_raw[5]) && // LS:43359
+            valid_world_position_compat(aim_raw[3], aim_raw[4], aim_raw[5]) && // LS:43360
+            (aim_raw[0] * aim_raw[0] + aim_raw[1] * aim_raw[1] + aim_raw[2] * aim_raw[2]) > 0.000001f) { // LS:43361
+            out_front[0] = aim_raw[0]; // LS:43362
+            out_front[1] = aim_raw[1]; // LS:43363
+            out_front[2] = aim_raw[2]; // LS:43364
+            out_position[0] = aim_raw[3]; // LS:43365
+            out_position[1] = aim_raw[4]; // LS:43366
+            out_position[2] = aim_raw[5]; // LS:43367
+            from_internal = 1; // LS:43368
+        } // LS:43369
+    } // LS:43370
+
+    if (!from_internal) { // LS:43372
+        float ped_pos[3]; // LS:43373
+        if (!gta_entity_read_forward_compat(ped, out_front)) { // LS:43374
+            float angle_rad = 0.0f; // LS:43375
+            if (ped != NULL) { // LS:43376 ADAPT:Ped.h:356
+                angle_rad = ped->m_fDesiredHeading; // LS:43377 ADAPT:Ped.h:356
+            } // LS:43378
+            if (!__builtin_isfinite(angle_rad)) { // LS:43379
+                float spawn[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; // LS:43380 ADAPT:samp_net_ios.cpp:1992
+                samp_ios_spawn_point(spawn); // LS:43380 ADAPT:samp_net_ios.cpp:1992
+                angle_rad = spawn[3] * SAMP_DEG_TO_RAD; // LS:43380
+            } // LS:43381
+            out_front[0] = cosf(angle_rad); // LS:43382
+            out_front[1] = sinf(angle_rad); // LS:43383
+            out_front[2] = 0.0f; // LS:43384
+        } // LS:43385
+        { // LS:43386
+            CVector at = ped->GetPosition(); // LS:43386 ADAPT:Placeable.h
+            ped_pos[0] = at.x; ped_pos[1] = at.y; ped_pos[2] = at.z; // LS:43386 ADAPT:Placeable.h
+            if (!__builtin_isfinite(ped_pos[0]) || !__builtin_isfinite(ped_pos[1]) || !__builtin_isfinite(ped_pos[2])) { // LS:43386 ADAPT:runtime_bridge.c:39886
+                return 0; // LS:43387
+            } // LS:43388
+        } // LS:43388
+        out_position[0] = ped_pos[0] - (out_front[0] * 2.0f); // LS:43389
+        out_position[1] = ped_pos[1] - (out_front[1] * 2.0f); // LS:43390
+        out_position[2] = ped_pos[2] + 0.7f; // LS:43391
+    } // LS:43392
+
+    if (!gta_ped_read_aim_z_compat(ped, out_aim_z)) { // LS:43394
+        *out_aim_z = 0.0f; // LS:43395
+    } // LS:43396
+    return from_internal ? 2 : 1; // LS:43397
+} // LS:43398
 static void SampSendAim(CPed *me, CWeapon *w, int wt)
 {
     if (!samp_ios_aim_due()) return;
     CCam &cam = TheCamera.Cams[0];
-    float front[3] = { cam.Front.x, cam.Front.y, cam.Front.z };
-    float pos[3] = { cam.Source.x, cam.Source.y, cam.Source.z };
-    int src = 2;
-    bool ok = __builtin_isfinite(front[0]) && __builtin_isfinite(front[1]) && __builtin_isfinite(front[2]) && __builtin_isfinite(pos[0]) && __builtin_isfinite(pos[1]) && __builtin_isfinite(pos[2]) // LS:43358
-        && pos[0] > -20000.0f && pos[0] < 20000.0f && pos[1] > -20000.0f && pos[1] < 20000.0f && pos[2] > -1000.0f && pos[2] < 200000.0f
-        && (front[0] * front[0] + front[1] * front[1] + front[2] * front[2]) > 0.000001f;
-    if (!ok)
-    {
-        src = 1;
-        CVector fw = me->GetForward();
-        CVector pp = me->GetPosition();
-        if (!__builtin_isfinite(pp.x) || !__builtin_isfinite(pp.y) || !__builtin_isfinite(pp.z)) { static int n = 0; if (++n <= 3 || (n % 20) == 0) SampCrumb("aim_sync: skip reason=aim_read"); return; } // LS:43386
-        front[0] = fw.x; front[1] = fw.y; front[2] = fw.z;
-        pos[0] = pp.x - fw.x * 2.0f; pos[1] = pp.y - fw.y * 2.0f; pos[2] = pp.z + 0.7f;
-    }
+    float front[3] = { 0.0f, 0.0f, 0.0f }; // LS:43452
+    float pos[3] = { 0.0f, 0.0f, 0.0f }; // LS:43452
+    float aimZ = 0.0f; // LS:43452
+    int src = gta_camera_read_aim_compat(me, front, pos, &aimZ); // LS:43452
+    if (src == 0) { // LS:43453
+        static int n = 0; if (++n <= 3 || (n % 20) == 0) SampCrumb("aim_sync: skip reason=aim_read"); // crumb log
+        return; // LS:43458
+    } // LS:43459
     int mode = (int)((unsigned)cam.Mode & 0xFFu);
     if (mode == 0 || mode == 0xFF) mode = 4;
-    float aimZ = 0.0f;
-    if (!gta_ped_read_aim_z_compat(me, &aimZ)) { // LS:43394
-        aimZ = 0.0f; // LS:43395
-    } // LS:43396
     unsigned char zoom_weapon_state = gta_camera_zoom_weapon_state_compat(me, (unsigned char)wt); // LS:43460
     // SPEC_GATE_V1: libsamp runtime_bridge.c:46668-46675 = no aim/bullet sync while client_spectate_active
     if (!g_spec)

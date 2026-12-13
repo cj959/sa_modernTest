@@ -2100,10 +2100,23 @@ static int SampRemoteIdOf(const void *e)
         if (g_sampPed[i] && (const void *)g_sampPed[i] == e) return i;
     return -1;
 }
+static int bullet_impact_read_weapon_compat(int weapon_value, unsigned char *out_weapon) { // LS:43637 ADAPT:samp_main_hooks.py:11
+    unsigned int weapon = 0u; // LS:43638
+    if (out_weapon == NULL) { // LS:43639
+        return 0; // LS:43641
+    } // LS:43642
+    weapon = (unsigned int)weapon_value; // LS:43643 ADAPT:samp_main_hooks.py:11
+    if (weapon > 0xFFu || !SampFirearm((int)(unsigned char)weapon)) { // LS:43644 ADAPT:SampGame.inc:1629
+        return 0; // LS:43645
+    } // LS:43646
+    *out_weapon = (unsigned char)weapon; // LS:43647
+    return 1; // LS:43648
+} // LS:43649
 extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, const float *start, const float *end, const float *colPoint)
 {
     CPed *me = FindPlayerPed();
-    if (!me || firedBy != (void *)me || !samp_ios_spawned() || !SampFirearm(weapon) || !start) return;
+    unsigned char weapon_id = 0u; // LS:43756
+    if (!me || firedBy != (void *)me || !samp_ios_spawned() || !bullet_impact_read_weapon_compat(weapon, &weapon_id) || !start) return; // LS:43770
     const float *hv = victim ? colPoint : end; // a miss never reads the col point
     if (!hv) return;
     float o[3] = { start[0], start[1], start[2] };

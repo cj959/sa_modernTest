@@ -11,6 +11,7 @@ extern "C" void samp_ios_tick();
 extern "C" int samp_ios_remote(int id, float *pos, float *rot, int *skin);
 extern "C" int samp_ios_remote_weapon(int id, int *weapon, int *keys, unsigned *aimSeq, int *zws, float *front, float *cam);
 #include "../Task/TaskAttack.h"
+#include "../Task/TaskCar.h" // PORT-ONLY DRIVEBY_V1 CAR_DRIVE_GANG_DRIVEBY_* macros (TaskCar.h:52-53)
 extern "C" int samp_ios_remote_health(int id);
 extern "C" int samp_ios_tag_info(int id, char *name, int cap, unsigned *color, int *health, int *armour);
 extern "C" int samp_ios_tags_cfg(float *dist);
@@ -77,7 +78,7 @@ extern "C" int samp_ios_send_enter(int vid, int passenger); // LS:44991 returns 
 extern "C" int samp_ios_send_exit(int vid); // LS:45032
 extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, const float *spd, float vhealth, int keys, int lr, int ud);
 extern "C" void samp_ios_set_incar_right(float x, float y); // LS:40070-40071 INCAR_QUAT_V1
-extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud);
+extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int keys, int lr, int ud, int driveby); // PORT-ONLY DRIVEBY_V1
 extern "C" int samp_ios_obj(int id, int *model, float *pos, float *rot, float *dist);
 extern "C" unsigned samp_ios_obj_life(int id);
 extern "C" int samp_ios_obj_dirty(int id);
@@ -1622,7 +1623,22 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         {
             lastPass = 1;
             float ppos[3] = { pp.x, pp.y, pp.z };
-            samp_ios_send_passenger(vid, seat, ppos, keys, pad->NewState.LeftStickX, 0);
+            CTask *dbCur = me->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRIVEBY_V1 ENGINE:script10.cpp:896
+            bool dbOn = dbCur && dbCur->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY; // PORT-ONLY DRIVEBY_V1 ENGINE:script10.cpp:897
+            if (pad->GroupControlBackJustDown()) { // PORT-ONLY DRIVEBY_V1 H toggle (user approved)
+                if (dbOn) dbCur->MakeAbortable(me, ABORT_PRIORITY_URGENT, NULL); // PORT-ONLY DRIVEBY_V1 off path (user approved) ENGINE:TaskAttack.cpp:5715
+                else if (me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG].m_eWeaponType != WEAPONTYPE_UNARMED && // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3196
+                    me->m_WeaponSlots[WEAPONSLOT_TYPE_SMG].m_nAmmoTotal > 0 && cv->CanPedLeanOut(me)) { // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3197 (coop camera test 3198 replaced by H)
+                    bool bRhsSeat = true; // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3200
+                    if (cv->pPassengers[1] == me) // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3201
+                        bRhsSeat = false; // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3202
+                    CTask *pTask = new CTaskSimpleGangDriveBy(NULL, NULL, CAR_DRIVE_GANG_DRIVEBY_ABORT_RANGE, // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3203
+                                                              CAR_DRIVE_GANG_DRIVEBY_FREQUENCY, DRIVEBY_AI_ALL_DIRN, bRhsSeat); // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3204
+                    CEventScriptCommand eventScriptCommand(TASK_PRIORITY_PRIMARY, pTask, false); // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3205
+                    me->GetPedIntelligence()->AddEvent(eventScriptCommand, false); // PORT-ONLY DRIVEBY_V1 ENGINE:TaskCar.cpp:3206
+                } // PORT-ONLY DRIVEBY_V1 end of gate
+            } // PORT-ONLY DRIVEBY_V1 end of H toggle
+            samp_ios_send_passenger(vid, seat, ppos, keys, pad->NewState.LeftStickX, 0, dbOn ? 1 : 0); // PORT-ONLY DRIVEBY_V1 bit 6 from the running task
             SampUnoccupied(me, cv, vid);
         }
     }

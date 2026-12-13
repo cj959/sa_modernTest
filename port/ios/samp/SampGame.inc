@@ -2470,6 +2470,7 @@ static void SampApplyAnim(CPed *me)
 // given as script.cpp GivePedScriptedTask does for a ped that is not in a group, as COMMAND_TASK_LEAVE_CAR builds it: CTaskComplexLeaveCar(veh, 0, 0, true, false).
 // vehicle velocity: gta_apply_current_vehicle_velocity_compat writes the move speed (turn 0) or turn speed (turn 1) of the ped's SAMP vehicle.
 static bool SampFinite(float v) { return v - v == 0.0f; }
+static int gta_entity_teleport_compat(CPed *entity, float x, float y, float z); // LS:3487
 static void SampForcedMove(CPed *me)
 {
     float f[4];
@@ -2488,7 +2489,7 @@ static void SampForcedMove(CPed *me)
         {
             CVector p(f[0], f[1], gz + 1.5f);
             CColStore::RequestCollision(p, CGame::currArea);
-            me->Teleport(p, false);
+            gta_entity_teleport_compat(me, p.x, p.y, p.z); // LS:36663
             snprintf(mb, sizeof(mb), "move: pos_find_z applied requested=(%.3f,%.3f,%.3f) ground_z=%.3f", f[0], f[1], f[2], gz);
         }
         else snprintf(mb, sizeof(mb), "move: pos_find_z not applied requested=(%.3f,%.3f,%.3f)", f[0], f[1], f[2]);

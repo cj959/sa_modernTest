@@ -75,6 +75,8 @@ void *ReaderMain(void *)
             if (got < 0 && errno == EINTR)
                 continue;
             if (got <= 0) {
+                if (got < 0) SampCdStats()[4] = (unsigned int)errno; // PORT-ONLY WORLDDIAG_V1 ENGINE:port/linux/platform/cdstream_linux.cpp:ReaderMain
+                if (got == 0) { SampCdStats()[3]++; SampCdStats()[6] = (unsigned int)(offset / CDSTREAM_SECTOR_SIZE); SampCdStats()[7] = (unsigned int)(bytes / CDSTREAM_SECTOR_SIZE); } // PORT-ONLY WORLDDIAG_V1 ENGINE:port/linux/platform/cdstream_linux.cpp:ReaderMain
                 // PC's ReadFile succeeds at the end of the file with fewer bytes: only a failure is an error
                 if (got < 0)
                     error = CDSTREAM_STATUS_READ_ERROR;
@@ -84,6 +86,7 @@ void *ReaderMain(void *)
         }
 
         pthread_mutex_lock(&lock);
+        SampCdStats()[1]++; if (error) SampCdStats()[2]++; // PORT-ONLY WORLDDIAG_V1 ENGINE:port/linux/platform/cdstream_linux.cpp:ReaderMain
         channel.error = error;
         channel.size = 0;
         channel.loading = false;
@@ -160,6 +163,7 @@ int CdStreamRead(int cid, void *pBuffer, unsigned int posn, unsigned int size)
     pthread_mutex_lock(&lock);
     Channel &channel = channels[cid];
     if (channel.size || channel.loading) {
+        SampCdStats()[5]++; // PORT-ONLY WORLDDIAG_V1 ENGINE:port/linux/platform/cdstream_linux.cpp:ReaderMain
         pthread_mutex_unlock(&lock);
         return 0;
     }
@@ -172,6 +176,7 @@ int CdStreamRead(int cid, void *pBuffer, unsigned int posn, unsigned int size)
         portRateCdReads++;
         portRateCdBytes += (unsigned long long)size * CDSTREAM_SECTOR_SIZE;
     }
+    SampCdStats()[0]++; // PORT-ONLY WORLDDIAG_V1 ENGINE:port/linux/platform/cdstream_linux.cpp:ReaderMain
     queue[queueLast] = cid;
     queueLast = (queueLast + 1) % (numChannels + 1);
     pthread_cond_signal(&queued);

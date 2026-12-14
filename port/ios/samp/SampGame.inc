@@ -3321,8 +3321,8 @@ void SampNetTick()
     if (cpad->GroupControlBackJustDown()) { samp_ios_ui_cmd(10); SampCrumb("key H requested"); } // PORT-ONLY HYKEY_V1
     if (cpad->ConversationYesJustDown()) { samp_ios_ui_cmd(11); SampCrumb("key Y requested"); } // PORT-ONLY HYKEY_V1
     samp_ios_set_walk(cpad->GetPedWalk() ? 1 : 0); // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
-    samp_ios_set_footkeys((cpad->GetDuck() ? 2 : 0) | (cpad->GetSprint() ? 8 : 0) | // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:454,458 OMP:omp_player.inc:361-372
-                          (cpad->GetExitVehicle() ? 16 : 0) | (cpad->GetJump() ? 32 : 0) | // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:404,456 OMP:omp_player.inc:361-372
+    samp_ios_set_footkeys((cpad->GetDuck() ? 2 : 0) | (cpad->NewState.ButtonCross ? 8 : 0) | // PORT-ONLY KEYS_FROZEN_V1 ENGINE:src/Game/Core/Pad.cpp:1188 OMP:omp_player.inc:361-372
+                          (cpad->NewState.ButtonTriangle ? 16 : 0) | (cpad->NewState.ButtonSquare ? 32 : 0) | // PORT-ONLY KEYS_FROZEN_V1 ENGINE:src/Game/Core/Pad.cpp:848,1167 OMP:omp_player.inc:361-372
                           (cpad->GetTarget() ? 128 : 0)); // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:452 OMP:omp_player.inc:361-372
     static unsigned lastMask = 0xffffu;
     int cv = samp_ios_ctl_take();

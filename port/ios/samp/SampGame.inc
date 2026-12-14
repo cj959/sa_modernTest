@@ -2554,6 +2554,9 @@ static void SampApplyTimeWeather()
             }
             g_twEWeatherLast = (int)weather;
         }
+        unsigned weather_value = (unsigned)weather; // LS:35646 ADAPT:src/Game/Renderer/weather.h:87 WEATHER_V1
+        CWeather::OldWeatherType = (Int16)weather_value; // LS:35660 ADAPT:src/Game/Renderer/weather.h:87
+        CWeather::NewWeatherType = (Int16)weather_value; // LS:35661 ADAPT:src/Game/Renderer/weather.h:88
     }
     // world time
     if (timeOk)
@@ -2571,6 +2574,8 @@ static void SampApplyTimeWeather()
             g_twEMin = minute;
             g_twETimeApplied = 1;
         }
+        int time_valid = (hour < 24u && minute < 60u); // LS:35647 LS:35618 ADAPT:world_time_valid term not copied (DIFFERENT)
+        if (time_valid) { CClock::SetGameClock((uint8)hour, (uint8)minute, 0); } // LS:35656 LS:35657 LS:35658 ADAPT:src/Game/Core/Clock.cpp:44-56
     }
     // clock display, set every tick because the target's own init sets it to 1
     Int32 wantState = clockOn ? 1 : 0;

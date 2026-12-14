@@ -14,6 +14,11 @@ namespace {
 extern "C" void samp_ios_weapon_cycle(int dir);
 extern "C" int samp_ios_td_select(void);
 extern "C" void samp_ios_td_tap(float x, float y, float w, float h);
+extern "C" volatile unsigned char g_padbindReplace[17]; // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:389
+extern "C" int samp_ios_pad_count(); // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:389
+extern "C" const char *samp_ios_pad_name(int i, int *incar); // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:389
+extern "C" int samp_ios_pad_get(int i); // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:389
+extern "C" void samp_ios_pad_set(int i, int btn); // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:389
 SDL_Joystick *vpad;
 enum { KIND_STICK, KIND_BUTTON, KIND_TRIGGER, KIND_KEY };
 struct Ctl
@@ -846,12 +851,379 @@ extern "C" void IOSLayoutSelChanged(float rfrac, int has, int custom, int hidden
 
 @end
 
+static NSString *kPadBtn[17] = { @"", @"Circle", @"Cross", @"Square", @"Triangle", @"L2", @"R2", @"L1", @"R1", @"Share", @"L3", @"R3", @"Options", @"D-pad Up", @"D-pad Right", @"D-pad Down", @"D-pad Left" }; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+static int gPcMode[17], gPcKey[17], gActBtn[40]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+static char gPcName[17][16]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+static const char *PadPath() // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    static char p[512]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    const char *home = getenv("HOME"); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    snprintf(p, sizeof(p), "%s/Documents/samp_pad.ini", home ? home : "."); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return p; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+static void PadSave() // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    FILE *f = fopen(PadPath(), "w"); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (!f) return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    fputs("; PS5 button bindings, written by the C and A screens\n", f); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int b = 1; b <= 16; b++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (gPcKey[b]) fprintf(f, "pc %d %d %d %s\n", b, gPcMode[b], gPcKey[b], gPcName[b]); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int i = 0; i < 40; i++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (gActBtn[i]) fprintf(f, "act %d %d\n", i, gActBtn[i]); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    fclose(f); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+static void PadLoad() // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    FILE *f = fopen(PadPath(), "r"); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (!f) return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    char line[128]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    while (fgets(line, sizeof(line), f)) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int b, m, k, i, pos = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (sscanf(line, "pc %d %d %d %n", &b, &m, &k, &pos) >= 3 && pos > 0 && b >= 1 && b <= 16) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gPcMode[b] = m; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gPcKey[b] = k; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            snprintf(gPcName[b], sizeof(gPcName[b]), "%s", line + pos); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gPcName[b][strcspn(gPcName[b], "\r\n")] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        else if (sscanf(line, "act %d %d", &i, &b) == 2 && i >= 0 && i < 40 && b >= 1 && b <= 16) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gActBtn[i] = b; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    fclose(f); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+// bit n = button n of window_sdl2.cpp's controllerButtons table (1 circle, 2 cross, 3 square, 4 triangle, 5 L2, 6 R2, 7 L1, 8 R1, 9 select, 10 L3, 11 R3, 12 start, 13-16 d-pad up, right, down, left) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+static unsigned PadMask() // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    unsigned m = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (GCController *g in [GCController controllers]) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        GCExtendedGamepad *p = g.extendedGamepad; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (!p) continue; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.buttonB.pressed) m |= 1u << 1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.buttonA.pressed) m |= 1u << 2; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.buttonX.pressed) m |= 1u << 3; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.buttonY.pressed) m |= 1u << 4; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.leftTrigger.pressed) m |= 1u << 5; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.rightTrigger.pressed) m |= 1u << 6; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.leftShoulder.pressed) m |= 1u << 7; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.rightShoulder.pressed) m |= 1u << 8; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.buttonOptions.pressed) m |= 1u << 9; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.leftThumbstickButton.pressed) m |= 1u << 10; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.rightThumbstickButton.pressed) m |= 1u << 11; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.buttonMenu.pressed) m |= 1u << 12; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.dpad.up.pressed) m |= 1u << 13; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.dpad.right.pressed) m |= 1u << 14; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.dpad.down.pressed) m |= 1u << 15; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (p.dpad.left.pressed) m |= 1u << 16; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return m; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+@interface PadPanel : NSObject <UITableViewDataSource, UITableViewDelegate> // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+- (void)attach:(UIWindow *)w; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+@end // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+static PadPanel *gPadPanel; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+@implementation PadPanel { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    __weak UIWindow *win; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIView *panel; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UILabel *title; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UITableView *tv; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    int mode; // 0 closed, 1 C screen, 2 A screen // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    int capAct; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    unsigned prev; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    int heldKey[17]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    __weak UIAlertController *capAlert; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)attach:(UIWindow *)w // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    win = w; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    capAct = -1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIEdgeInsets sa = w.safeAreaInsets; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIButton *cBtn = LayBtn(@"C", self, @selector(openC), CGRectMake(sa.left + 60, sa.top + 8, 44, 32)); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIButton *aBtn = LayBtn(@"A", self, @selector(openA), CGRectMake(sa.left + 112, sa.top + 8, 44, 32)); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    CGFloat W = fmin(w.bounds.size.width * 0.9, 520), H = w.bounds.size.height * 0.8; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel = [[UIView alloc] initWithFrame:CGRectMake((w.bounds.size.width - W) / 2, w.bounds.size.height * 0.1, W, H)]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel.backgroundColor = [UIColor colorWithWhite:0 alpha:0.85]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel.layer.cornerRadius = 12; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel.hidden = YES; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    title = [[UILabel alloc] initWithFrame:CGRectMake(10, 8, W - 190, 28)]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    title.textColor = [UIColor whiteColor]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    title.font = [UIFont boldSystemFontOfSize:13]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIButton *resetBtn = LayBtn(@"Reset", self, @selector(resetTab), CGRectMake(W - 170, 6, 76, 32)); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIButton *closeBtn = LayBtn(@"Close", self, @selector(closeTab), CGRectMake(W - 88, 6, 76, 32)); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    tv = [[UITableView alloc] initWithFrame:CGRectMake(0, 44, W, H - 44) style:UITableViewStylePlain]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    tv.backgroundColor = [UIColor clearColor]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    tv.dataSource = self; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    tv.delegate = self; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (UIView *v in @[ title, resetBtn, closeBtn, tv ]) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        [panel addSubview:v]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [w insertSubview:cBtn aboveSubview:touchView]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [w insertSubview:aBtn aboveSubview:touchView]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [w addSubview:panel]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    PadLoad(); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int b = 1; b <= 16; b++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        g_padbindReplace[b] = gPcKey[b] && gPcMode[b] == 1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int i = 0; i < 40; i++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (gActBtn[i]) samp_ios_pad_set(i, gActBtn[i]); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [NSTimer scheduledTimerWithTimeInterval:1.0 / 60 target:self selector:@selector(tick) userInfo:nil repeats:YES]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+// PC keys on pad buttons: the same SDL key down and up a keyboard sends (IOSPushKey), as the spawned keys do // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+- (void)tick // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    unsigned m = PadMask(), edge = m & ~prev; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    prev = m; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (mode) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (!edge) return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int b = 1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        while (b <= 16 && !((edge >> b) & 1)) b++; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (b > 16) return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (mode == 1 && !capAlert) [self editBtn:b]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        else if (mode == 2 && capAct >= 0) [self mapAct:b]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int b = 1; b <= 16; b++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int want = ((m >> b) & 1) && gPcKey[b] ? gPcKey[b] : 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (want == heldKey[b]) continue; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (heldKey[b]) IOSPushKey(heldKey[b], 0); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (want) IOSPushKey(want, 1); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        heldKey[b] = want; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)releaseAll // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int b = 1; b <= 16; b++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (heldKey[b]) IOSPushKey(heldKey[b], 0); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        heldKey[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)openC // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [self releaseAll]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    mode = 1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    title.text = @"C  PC keys on buttons"; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel.hidden = NO; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [win bringSubviewToFront:panel]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [tv reloadData]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)openA // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [self releaseAll]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    mode = 2; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    title.text = @"A  Game actions"; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel.hidden = NO; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [win bringSubviewToFront:panel]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [tv reloadData]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)closeTab // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    mode = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    capAct = -1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    panel.hidden = YES; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)reloadLater // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self->tv reloadData]; }); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)resetTab // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (mode == 1) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        for (int b = 1; b <= 16; b++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gPcKey[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gPcMode[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gPcName[b][0] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            g_padbindReplace[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    else if (mode == 2) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        samp_ios_pad_set(-1, 0); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        for (int i = 0; i < 40; i++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+            gActBtn[i] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    PadSave(); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [tv reloadData]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [self reloadLater]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (UIViewController *)topVC // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIViewController *vc = win.rootViewController; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    while (vc.presentedViewController) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        vc = vc.presentedViewController; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return vc; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)setKey:(NSString *)name btn:(int)b mode:(int)m // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    name = [name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    SDL_Keycode k = name.length ? SDL_GetKeyFromName([name UTF8String]) : SDLK_UNKNOWN; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (k == SDLK_UNKNOWN) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        title.text = [NSString stringWithFormat:@"No key named \"%@\"", name]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    gPcKey[b] = (int)k; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    gPcMode[b] = m; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    snprintf(gPcName[b], sizeof(gPcName[b]), "%.15s", [[name uppercaseString] UTF8String]); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    g_padbindReplace[b] = m == 1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    PadSave(); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [tv reloadData]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)clearKey:(int)b // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    gPcKey[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    gPcMode[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    gPcName[b][0] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    g_padbindReplace[b] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    PadSave(); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [tv reloadData]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)editBtn:(int)b // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIViewController *vc = [self topVC]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (!vc) return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:kPadBtn[b] // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+                                                               message:@"Type the PC key name (E, Space, Left Ctrl, F5 ...). Add keeps the button's normal action, Replace turns it off." // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+                                                        preferredStyle:UIAlertControllerStyleAlert]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [a addTextFieldWithConfigurationHandler:^(UITextField *tf) { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        tf.autocapitalizationType = UITextAutocapitalizationTypeNone; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        tf.autocorrectionType = UITextAutocorrectionTypeNo; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        tf.text = gPcKey[b] ? [NSString stringWithUTF8String:gPcName[b]] : @""; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    }]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    __weak UIAlertController *wa = a; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (gPcKey[b]) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        [a addAction:[UIAlertAction actionWithTitle:@"Remove key" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *act) { [self clearKey:b]; }]]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [a addAction:[UIAlertAction actionWithTitle:@"Add" style:UIAlertActionStyleDefault handler:^(UIAlertAction *act) { [self setKey:wa.textFields.firstObject.text btn:b mode:0]; }]]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [a addAction:[UIAlertAction actionWithTitle:@"Replace" style:UIAlertActionStyleDefault handler:^(UIAlertAction *act) { [self setKey:wa.textFields.firstObject.text btn:b mode:1]; }]]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    capAlert = a; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [vc presentViewController:a animated:YES completion:nil]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)mapAct:(int)b // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    samp_ios_pad_set(capAct, b); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    gActBtn[capAct] = b; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    PadSave(); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    capAct = -1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [capAlert dismissViewControllerAnimated:YES completion:nil]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [self reloadLater]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (int)actIndex:(NSIndexPath *)ip // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    int n = samp_ios_pad_count(), r = (int)ip.row; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int i = 0; i < n; i++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int inc; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        samp_ios_pad_name(i, &inc); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (inc == (int)ip.section && r-- == 0) return i; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return mode == 2 ? 2 : 1; } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (mode != 2) return 16; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    int n = samp_ios_pad_count(), c = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    for (int i = 0; i < n; i++) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int inc; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        samp_ios_pad_name(i, &inc); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        if (inc == (int)s) c++; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return c; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return mode == 2 ? (s == 0 ? @"On foot" : @"In a car") : nil; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)tableView:(UITableView *)t willDisplayHeaderView:(UIView *)v forSection:(NSInteger)s // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if ([v isKindOfClass:[UITableViewHeaderFooterView class]]) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        ((UITableViewHeaderFooterView *)v).textLabel.textColor = [UIColor whiteColor]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)ip // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UITableViewCell *c = [t dequeueReusableCellWithIdentifier:@"pb"]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (!c) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"pb"]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.backgroundColor = [UIColor clearColor]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.textLabel.textColor = [UIColor whiteColor]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.detailTextLabel.textColor = [UIColor colorWithWhite:0.75 alpha:1]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (mode == 1) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int b = (int)ip.row + 1; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.textLabel.text = kPadBtn[b]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.detailTextLabel.text = gPcKey[b] ? [NSString stringWithFormat:@"%s (%@)", gPcName[b], gPcMode[b] == 1 ? @"Replace" : @"Add"] : @"-"; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    else // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        int i = [self actIndex:ip], inc, b = samp_ios_pad_get(i); // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.textLabel.text = [NSString stringWithUTF8String:samp_ios_pad_name(i, &inc)]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        c.detailTextLabel.text = (b >= 1 && b <= 16) ? kPadBtn[b] : @"-"; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return c; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)ip // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+{ // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [t deselectRowAtIndexPath:ip animated:NO]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (mode == 1) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        [self editBtn:(int)ip.row + 1]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+        return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIViewController *vc = [self topVC]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    if (!vc) return; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    int i = [self actIndex:ip], inc; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    capAct = i; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithUTF8String:samp_ios_pad_name(i, &inc)] // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+                                                               message:@"Press the PS5 button for this action" // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+                                                        preferredStyle:UIAlertControllerStyleAlert]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *act) { self->capAct = -1; }]]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    capAlert = a; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    [vc presentViewController:a animated:YES completion:nil]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+} // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+
+@end // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 static void IOSLayoutAttach(UIWindow *w)
 {
     if (gPanel)
         return;
     gPanel = [[LayoutPanel alloc] init];
     [gPanel attach:w];
+    gPadPanel = [[PadPanel alloc] init]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:849
+    [gPadPanel attach:w]; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:849
 }
 
 void IOSTouchShow(SDL_Window *sdlWindow)

@@ -691,6 +691,30 @@ void __stdcall EmptyPlayerPedFunction(int unused) // real name unknown: an empty
 {
 }
 
+static float SkinAnimRootSpeed(AssocGroupId group, AnimationId anim) // PORT-ONLY SKINSPEED_V1
+{ // PORT-ONLY SKINSPEED_V1
+    CAnimBlendStaticAssociation *pStatic = CAnimManager::GetAnimAssociation(group, anim); // PORT-ONLY SKINSPEED_V1
+    if (!pStatic || !pStatic->GetAnimHierarchy()) return 0.0f; // PORT-ONLY SKINSPEED_V1
+    CAnimBlendHierarchy *pHier = pStatic->GetAnimHierarchy(); // PORT-ONLY SKINSPEED_V1
+    float dist = 0.0f; // PORT-ONLY SKINSPEED_V1
+    for (int32 i = 0; i < pHier->GetNumSequences(); i++) // PORT-ONLY SKINSPEED_V1
+    { // PORT-ONLY SKINSPEED_V1
+        CAnimBlendSequence *pSeq = pHier->GetAnimSequence(i); // PORT-ONLY SKINSPEED_V1
+        if (pSeq->GetNumKeyFrames() < 1 || !pSeq->IsFlagSet(ABS_FLAG_HASTRANSLATION)) continue; // PORT-ONLY SKINSPEED_V1
+        if (pSeq->IsFlagSet(ABS_FLAG_ISCOMPRESSED)) // PORT-ONLY SKINSPEED_V1
+            dist += fabsf(DecompressAnimTranslationFloat(pSeq->GetCompressedKeyFrame(pSeq->GetNumKeyFrames() - 1).m_vecTranslation.y)); // PORT-ONLY SKINSPEED_V1
+        else // PORT-ONLY SKINSPEED_V1
+            dist += fabsf(pSeq->GetKeyFrame(pSeq->GetNumKeyFrames() - 1).m_vecTranslation.y); // PORT-ONLY SKINSPEED_V1
+    } // PORT-ONLY SKINSPEED_V1
+    return pHier->GetTotalTime() > 0.0f ? dist / pHier->GetTotalTime() : 0.0f; // PORT-ONLY SKINSPEED_V1
+} // PORT-ONLY SKINSPEED_V1
+static float SkinAnimRatio(AssocGroupId group, AnimationId anim) // PORT-ONLY SKINSPEED_V1
+{ // PORT-ONLY SKINSPEED_V1
+    float cj = SkinAnimRootSpeed(ANIM_PLAYER_PED, anim); // PORT-ONLY SKINSPEED_V1
+    float skin = SkinAnimRootSpeed(group, anim); // PORT-ONLY SKINSPEED_V1
+    return (cj > 0.0f && skin > 0.0f) ? cj / skin : 0.0f; // PORT-ONLY SKINSPEED_V1
+} // PORT-ONLY SKINSPEED_V1
+
 void CPlayerPed::SetRealMoveAnim()
 {
     CAnimBlendAssociation *pWalk = RpAnimBlendClumpGetAssociation((RpClump *)m_pRwObject, ANIM_STD_WALK);
@@ -1009,6 +1033,25 @@ void CPlayerPed::SetRealMoveAnim()
         else
             pSprint->SetSpeed(CMaths::Max(1.0f, GetButtonSprintResults(SPRINT_ON_FOOT)));
     }
+
+    if (m_motionAnimGroup != ANIM_PLAYER_PED) // PORT-ONLY SKINSPEED_V1
+    { // PORT-ONLY SKINSPEED_V1
+        static AssocGroupId cGroup = (AssocGroupId)-1; // PORT-ONLY SKINSPEED_V1
+        static float cWalk = 0.0f, cRun = 0.0f, cSprint = 0.0f; // PORT-ONLY SKINSPEED_V1
+        if (cGroup != m_motionAnimGroup) // PORT-ONLY SKINSPEED_V1
+        { // PORT-ONLY SKINSPEED_V1
+            cWalk = SkinAnimRatio(m_motionAnimGroup, ANIM_STD_WALK); // PORT-ONLY SKINSPEED_V1
+            cRun = SkinAnimRatio(m_motionAnimGroup, ANIM_STD_RUN); // PORT-ONLY SKINSPEED_V1
+            cSprint = SkinAnimRatio(m_motionAnimGroup, ANIM_STD_RUNFAST); // PORT-ONLY SKINSPEED_V1
+            if (cWalk > 0.0f && cRun > 0.0f && cSprint > 0.0f) cGroup = m_motionAnimGroup; // PORT-ONLY SKINSPEED_V1
+        } // PORT-ONLY SKINSPEED_V1
+        float adr = GetPlayerData()->m_bAdrenaline ? 2.0f : 1.0f; // PORT-ONLY SKINSPEED_V1
+        float rWalk = cWalk > 0.0f ? cWalk : 1.0f, rRun = cRun > 0.0f ? cRun : 1.0f, rSprint = cSprint > 0.0f ? cSprint : 1.0f; // PORT-ONLY SKINSPEED_V1
+        if (pStartWalk) pStartWalk->SetSpeed(adr * rWalk); // PORT-ONLY SKINSPEED_V1
+        if (pWalk) pWalk->SetSpeed(adr * rWalk); // PORT-ONLY SKINSPEED_V1
+        if (pRun) pRun->SetSpeed(adr * rRun); // PORT-ONLY SKINSPEED_V1
+        if (pSprint) pSprint->SetSpeed(pSprint->GetSpeed() * rSprint); // PORT-ONLY SKINSPEED_V1
+    } // PORT-ONLY SKINSPEED_V1
 }
 
 bool CPlayerPed::DoesPlayerWantNewWeapon(eWeaponType newWeapon, bool bInCar)

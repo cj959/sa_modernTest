@@ -94,6 +94,7 @@ extern "C" unsigned samp_ios_race_checkpoint_life();
 extern "C" int samp_ios_send_pickup(int id, int type); // LS:36954-36958
 extern "C" int samp_ios_label(int id, unsigned *color, float *pos, float *dist, int *los, int *pid, int *vid, char *text);
 extern "C" int samp_ios_local_id();
+extern "C" int samp_ios_same_team(int pid); // PORT-ONLY TEAM_V1
 static CVehicle *g_sampVeh[2000];
 static unsigned g_sampVehGen[2000];
 // STEP_MOVE_V1
@@ -2199,6 +2200,7 @@ extern "C" bool SampDamageResponseHook(const void *damager, float damage, int bo
         CTask *dbDmg = ((CPed *)damager)->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRIVEBY_V2 guard ENGINE:script10.cpp:896
         if (dbDmg && dbDmg->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY) return true; // PORT-ONLY DRIVEBY_V2 guard ENGINE:script10.cpp:897
     } // PORT-ONLY DRIVEBY_V2 guard
+    if (me && victim == (void *)me && damager && samp_ios_same_team(SampRemoteIdOf(damager))) return true; // PORT-ONLY TEAM_V1
     if (!me || !victim || damager != (const void *)me) return false;
     int id = SampRemoteIdOf(victim);
     if (id < 0 || !__builtin_isfinite(damage) || damage < 0.0f || bodypart < 3 || bodypart > 9) return false;

@@ -3685,6 +3685,47 @@ static const char *SampKeyName(const char *k)
     if (!strcmp(k, "PED_ANSWER_PHONE")) return "TAB";
     if (!strcmp(k, "PED_DUCK")) return "C";
     if (!strcmp(k, "GROUP_CONTROL_BWD")) return "H";
+    if (!strcmp(k, "GO_FORWARD")) return "W"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:208
+    if (!strcmp(k, "GO_BACK")) return "S"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:214
+    if (!strcmp(k, "GO_LEFT")) return "A"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:209
+    if (!strcmp(k, "GO_RIGHT")) return "D"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:215
+    if (!strcmp(k, "PED_WALK")) return "ALT"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:236
+    if (!strcmp(k, "PED_FIREWEAPON_ALT")) return "\\"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:223
+    if (!strcmp(k, "PED_CYCLE_WEAPON_LEFT")) return "Q"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:210
+    if (!strcmp(k, "PED_CYCLE_WEAPON_RIGHT")) return "E"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:216
+    if (!strcmp(k, "PED_LOCK_TARGET")) return "DEL"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:237
+    if (!strcmp(k, "PED_CYCLE_TARGET_LEFT")) return "["; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:289
+    if (!strcmp(k, "PED_CYCLE_TARGET_RIGHT")) return "]"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:290
+    if (!strcmp(k, "PED_SNIPER_ZOOM_IN")) return "PGUP"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:221
+    if (!strcmp(k, "PED_SNIPER_ZOOM_OUT")) return "PGDN"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:222
+    if (!strcmp(k, "CAMERA_CHANGE_VIEW_ALL_SITUATIONS")) return "V"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:229
+    if (!strcmp(k, "PED_LOOKBEHIND")) return "NUM1"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:244
+    if (!strcmp(k, "PED_1RST_PERSON_LOOK_LEFT")) return "NUM4"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:239
+    if (!strcmp(k, "PED_1RST_PERSON_LOOK_RIGHT")) return "NUM6"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:240
+    if (!strcmp(k, "PED_1RST_PERSON_LOOK_UP")) return "NUM2"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:241
+    if (!strcmp(k, "PED_1RST_PERSON_LOOK_DOWN")) return "NUM8"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:242
+    if (!strcmp(k, "PED_CENTER_CAMERA_BEHIND_PLAYER")) return "#"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:243
+    if (!strcmp(k, "VEHICLE_ACCELERATE")) return "W"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:263
+    if (!strcmp(k, "VEHICLE_BRAKE")) return "S"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:271
+    if (!strcmp(k, "VEHICLE_STEER_LEFT")) return "A"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:259
+    if (!strcmp(k, "VEHICLE_STEER_RIGHT")) return "D"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:272
+    if (!strcmp(k, "VEHICLE_STEER_UP")) return "UP"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:245
+    if (!strcmp(k, "VEHICLE_STEER_DOWN")) return "DOWN"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:246
+    if (!strcmp(k, "VEHICLE_HANDBRAKE")) return "SPACE"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:277
+    if (!strcmp(k, "VEHICLE_HORN")) return "H"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:276
+    if (!strcmp(k, "VEHICLE_LOOKLEFT")) return "Q"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:260
+    if (!strcmp(k, "VEHICLE_LOOKRIGHT")) return "E"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:279
+    if (!strcmp(k, "VEHICLE_FIREWEAPON")) return "ALT"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:268
+    if (!strcmp(k, "VEHICLE_FIREWEAPON_ALT")) return "CTRL"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:269
+    if (!strcmp(k, "VEHICLE_TURRETLEFT")) return "NUM4"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:280
+    if (!strcmp(k, "VEHICLE_TURRETRIGHT")) return "NUM6"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:281
+    if (!strcmp(k, "VEHICLE_TURRETUP")) return "NUM2"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:282
+    if (!strcmp(k, "VEHICLE_TURRETDOWN")) return "NUM8"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:283
+    if (!strcmp(k, "VEHICLE_RADIO_STATION_UP")) return "INSERT"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:247
+    if (!strcmp(k, "VEHICLE_RADIO_STATION_DOWN")) return "R"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:288
+    if (!strcmp(k, "VEHICLE_RADIO_TRACK_SKIP")) return "F5"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:286
+    if (!strcmp(k, "TOGGLE_SUBMISSIONS")) return "2"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:262
+    if (!strcmp(k, "GROUP_CONTROL_FWD")) return "G"; // PORT-ONLY KEYNAMES_V1 ENGINE:src/Game/Core/ControllerConfig.cpp:224
     return "?";
 }
 

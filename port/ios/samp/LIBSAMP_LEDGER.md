@@ -1120,3 +1120,5 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 48057 | samp_runtime_dispatch | TODO |
 
 PORT-ONLY COLCAP (awaiting test): src/Game/Core/Pools.h:41 NUM_COLMODELS 10150 -> 32768 (was 20000 via colcap_v2), user-ordered override, no libsamp source (libsamp ba17472). effect unknown until tested. NOT CHECKED: memory use, pool-size-dependent saves/streaming.
+
+PORT-ONLY STREAMGATE_CRUMB (awaiting test): SampGame.inc SampNetTick, 1 Hz crumb 'stream_gate:' logging IsStreamingDisabled, IsLoadingPriority, ms_bRenderOutsideTunnels, currArea, models requested. Logging only, no behavior change; no libsamp source (libsamp ba17472). NOT CHECKED: that these gates explain the missing map; compile.

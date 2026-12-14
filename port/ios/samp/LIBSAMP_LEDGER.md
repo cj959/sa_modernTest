@@ -1119,4 +1119,4 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 48052 | thread_detach | TODO |
 | 48057 | samp_runtime_dispatch | TODO |
 
-PORT-ONLY COLCAP (awaiting test): src/Game/Core/Pools.h:41 NUM_COLMODELS 10150 -> 20000, user-ordered override, no libsamp source (libsamp ba17472). effect unknown until tested. NOT CHECKED: memory use, pool-size-dependent saves/streaming.
+PORT-ONLY COLCAP (awaiting test): src/Game/Core/Pools.h:41 NUM_COLMODELS 10150 -> 32768 (was 20000 via colcap_v2), user-ordered override, no libsamp source (libsamp ba17472). effect unknown until tested. NOT CHECKED: memory use, pool-size-dependent saves/streaming.

@@ -2960,6 +2960,24 @@ extern "C" void samp_ios_report_interior(int area)
     samp_ios_crumb(cb);
     if (ok) sent = area;
 }
+// PORT-ONLY VEHDMG_V1: libsamp has no send for RPC 106 SetVehicleDamageStatus. Layout (open.mp 2b4a69d Shared/NetCode/vehicle.hpp:278-303): UINT16 vehicle, UINT32 panels, UINT32 doors, UINT8 lights, UINT8 tyres; the server accepts it only from the vehicle's driver
+extern "C" void samp_ios_report_veh_damage(int vid, unsigned panel, unsigned door, unsigned light, unsigned tyre) // PORT-ONLY VEHDMG_V1
+{ // PORT-ONLY VEHDMG_V1
+    if (SampSyncBlocked()) return; // PORT-ONLY VEHDMG_V1
+    if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c) || vid < 0 || vid >= 2000) return; // PORT-ONLY VEHDMG_V1
+    RakNet::BitStream bs; // PORT-ONLY VEHDMG_V1
+    bs.Write(static_cast<uint16_t>(vid)); // OMP:Shared/NetCode/vehicle.hpp:287-292
+    bs.Write(static_cast<uint32_t>(panel)); // OMP:Shared/NetCode/vehicle.hpp:287-292
+    bs.Write(static_cast<uint32_t>(door)); // OMP:Shared/NetCode/vehicle.hpp:287-292
+    bs.Write(static_cast<uint8_t>(light)); // OMP:Shared/NetCode/vehicle.hpp:287-292
+    bs.Write(static_cast<uint8_t>(tyre)); // OMP:Shared/NetCode/vehicle.hpp:287-292
+    RakNet::RPCID rpc = static_cast<RakNet::RPCID>(106u); // PORT-ONLY VEHDMG_V1
+    const bool ok = static_cast<RakNet::RakClientInterface *>(g_c)->RPC(rpc, &bs, RakNet::HIGH_PRIORITY, RakNet::RELIABLE_ORDERED, 0, false, RakNet::UNASSIGNED_NETWORK_ID, nullptr); // PORT-ONLY VEHDMG_V1
+    char cb[96]; // PORT-ONLY VEHDMG_V1
+    snprintf(cb, sizeof(cb), "veh damage: sent v=%d panel=0x%x door=0x%x light=0x%x tyre=0x%x ok=%d", vid, panel, door, light, tyre, ok ? 1 : 0); // PORT-ONLY VEHDMG_V1
+    samp_ios_crumb(cb); // PORT-ONLY VEHDMG_V1
+} // PORT-ONLY VEHDMG_V1
+
 // INTERIOR_V1: libsamp snapshot->interior (RPC 156 ScrSetPlayerInterior); -1 = server never sent one
 extern "C" int samp_ios_interior()
 {

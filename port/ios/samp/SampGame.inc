@@ -1582,6 +1582,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (pad->GetAccelerate() > 0) keys |= 8;
     if (pad->GetBrake() > 0) keys |= 32;
     if (pad->GetHandBrake() > 0) keys |= 128;
+    if (pad->GetWeapon((CPlayerPed *)me)) keys |= 1; // LS:40319 ADAPT:TaskAttack.cpp CTaskSimpleGangDriveBy::ProcessPed pPad->GetWeapon FIREKEY_V1
     if (cv->pDriver == me)
     {
         lastPass = 0;

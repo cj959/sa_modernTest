@@ -196,6 +196,15 @@ jobs:
           _kc = '  if (packet != nullptr && packet->data != nullptr) { char hx[100] = {0}; for (unsigned int i = 0; i < packet->length && i < 48U; ++i) { std::snprintf(hx + i * 2, 3, "%02x", packet->data[i]); } trace_netf("auth-key rx pkt_len=%u hex=%s", static_cast<unsigned int>(packet->length), hx); } // CRUMB WTLS2_DIAG_V2' + chr(10)
           open(p, "w").write(_ka.replace(_kn, _kn + _kc))
           print("auth-key crumb patched")
+          _ra = open(p).read()  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          _rt = open("port/ios/samp/auth_table_resa.inc").read()  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          _rf = "const char *find_auth_response("  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          _rr = "  return samp_raknet_knogle_auth_response(challenge);" + chr(10)  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          assert _ra.count(_rf) == 1 and _ra.count(_rr) == 1, "resa auth anchor missing"  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          _ra = _ra.replace(_rf, _rt + chr(10) + _rf)  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          _ra = _ra.replace(_rr, "  if (samp_raknet_knogle_auth_response(challenge) == nullptr) return samp_resa_auth_response(challenge); // PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a" + chr(10) + _rr)  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          open(p, "w").write(_ra)  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          print("resa auth fallback patched")  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
           import glob as _g
           _NL = chr(10)
           _DEF = """#include <stdio.h>

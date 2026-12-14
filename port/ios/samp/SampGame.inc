@@ -758,6 +758,19 @@ static void SampVehStates()
         if ((mask & 1) && s[0] >= 0) v->SetEngineOn(s[0] != 0);
         if ((mask & 2) && s[1] >= 0) v->OverrideLights = s[1] ? FORCE_CAR_LIGHTS_ON : FORCE_CAR_LIGHTS_OFF;
         if ((mask & 4) && s[2] >= 0) v->SetCarDoorLocks(s[2] ? CARLOCK_LOCKED : CARLOCK_UNLOCKED);
+        if ((mask & 4) && s[2] >= 0) { // LS:10745 ADAPT:SampGame.inc:760 gate (port predicate: samp_net_ios.cpp:260,265)
+            if (s[2]) { // LS:10746 ADAPT:script7.cpp:797
+                v->m_nPhysicalFlags.bInfiniteMass = true; // LS:10746 ADAPT:script7.cpp:799
+                v->m_nPhysicalFlags.bInfiniteMassFixed = true; // LS:10746 ADAPT:script7.cpp:800
+                v->m_nPhysicalFlags.bCoorsFrozenByScript = true; // LS:10746 ADAPT:script7.cpp:801
+                v->SkipPhysics(); // LS:10746 ADAPT:script7.cpp:802
+                v->SetMoveSpeed(0.0f, 0.0f, 0.0f); // LS:10746 ADAPT:script7.cpp:803
+                v->SetTurnSpeed(0.0f, 0.0f, 0.0f); // LS:10746 ADAPT:script7.cpp:804
+            } else { // LS:10746 ADAPT:script7.cpp:806
+                v->m_nPhysicalFlags.bInfiniteMass = false; // LS:10746 ADAPT:script7.cpp:808
+                v->m_nPhysicalFlags.bInfiniteMassFixed = false; // LS:10746 ADAPT:script7.cpp:809
+                v->m_nPhysicalFlags.bCoorsFrozenByScript = false; // LS:10746 ADAPT:script7.cpp:810
+            } } // LS:10747 ADAPT:script7.cpp:811
         if (mask & 8) v->SetAreaCode(s[3]);
         if (mask & 16) SampVehTyres(v, s[5]);
         if (mask & 64)

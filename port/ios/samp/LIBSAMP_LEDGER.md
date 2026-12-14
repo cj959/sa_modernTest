@@ -976,7 +976,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 40213 | valid_world_position_compat | SAME-by-use: expression copied inline in 3 patches; no standalone port function |
 | 40218 | gta_ped_current_weapon_slot_compat | TODO |
 | 40254 | local_current_weapon_compat | TODO |
-| 40298 | local_onfoot_keys_from_input_compat | TODO |
+| 40298 | local_onfoot_keys_from_input_compat | TODO; PORT-ONLY WALK_V1 (awaiting test): ALT sends KEY_WALK 0x400 on foot (omp-stdlib 716125e omp_player.inc:373), engine walk clamp TaskPlayer.cpp:1279-1280 removed in samp_main_hooks.py |
 | 40307 | local_incar_keys_from_input_compat | TODO; FIREKEY_V1 (approved, awaiting test): only 40318-40320 fire bit copied, ADAPTED to pad->GetWeapon; see ledger_maps |
 | 40338 | local_key_down_compat | TODO |
 | 40342 | local_incar_analogs_from_input_compat | TODO |

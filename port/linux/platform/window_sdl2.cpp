@@ -368,6 +368,7 @@ struct Pad
     SDL_Joystick *joystick;
     SDL_GameController *controller;  // or NULL: a joystick SDL has no mapping for
     SDL_JoystickID id;
+    bool isVirtual; // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:366
 };
 
 std::vector<Pad> pads;
@@ -1122,6 +1123,8 @@ void PortWindowGetMouseState(PortMouseState *state)
     state->buttons[4] = (buttons & SDL_BUTTON_X2MASK) ? 0x80 : 0;
 }
 
+extern "C" volatile unsigned char g_padbindReplace[17] = {0}; // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:1194
+
 int PortPadEnumerate()
 {
     ClosePads();
@@ -1141,6 +1144,7 @@ int PortPadEnumerate()
             continue;
         }
         pad.id = SDL_JoystickInstanceID(pad.joystick);
+        pad.isVirtual = SDL_JoystickIsVirtual(i) != 0; // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:1136
         pads.push_back(pad);
         fprintf(stderr, "SDL2: pad %d: %s (%04x:%04x, type %s), %s\n", (int)pads.size() - 1,
                 SDL_JoystickName(pad.joystick), SDL_JoystickGetVendor(pad.joystick),
@@ -1199,6 +1203,10 @@ bool PortPadGetState(int index, PortPadState *state)
             state->buttons[4] = 0x80;
         if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > TRIGGER_PRESSED)
             state->buttons[5] = 0x80;
+        if (!pad.isVirtual) // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:1194
+            for (int i = 0; i < NUM_CONTROLLER_BUTTONS; i++) // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:1194
+                if (g_padbindReplace[i + 1]) // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:1194
+                    state->buttons[i] = 0; // PORT-ONLY PADBIND_V2 ENGINE:port/linux/platform/window_sdl2.cpp:1194
         return true;
     }
     SDL_Joystick *j = pad.joystick;

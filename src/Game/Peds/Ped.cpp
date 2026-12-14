@@ -1231,6 +1231,7 @@ bool CPed::CanWeRunAndFireWithWeapon()
 // (1 - PED_SLOPE_PITCH_RATE), and both returning rates are one value. It reads the heading rate through
 // GetHeadingChangeRate(): the member read straight schedules the degree constant's multiply and the forward dot
 // product's x term differently. Without the brackets cl moves the degree constant after the time step
+float SkinMoveRatio(CPed *ped); // PORT-ONLY SKINSPEED_V2
 void CPed::CalculateNewVelocity()
 {
     if (IsPedInControl())
@@ -1361,6 +1362,7 @@ void CPed::CalculateNewVelocity()
     m_vecCurrentVelocity = CVector2D(0.0f, 0.0f);
     m_vecCurrentVelocity += fGroundNormalFwd * m_extractedVelocity.y * GetMatrix().GetForward();
     m_vecCurrentVelocity += fGroundNormalRight * m_extractedVelocity.x * GetMatrix().GetRight();
+    m_vecCurrentVelocity *= SkinMoveRatio(this); // PORT-ONLY SKINSPEED_V2
 
     if (CTimer::GetTimeStep() < 0.01f && !CTimer::bSlowMotionActive)
         m_vecCurrentVelocity *= 0.01f;

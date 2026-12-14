@@ -1058,7 +1058,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 43685 | bullet_impact_find_object_compat | TODO |
 | 43701 | bullet_impact_world_to_entity_offset_compat | TODO |
 | 43747 | bullet_impact_hook_callback_compat | TESTED, BULLET_V1-V2; open: gates, remote-player test DIFFERENT; see ledger_maps |
-| 43873 | actor_damage_hook_callback_compat | TODO |
+| 43873 | actor_damage_hook_callback_compat | TODO (TEAM_V1 PORT-ONLY, user approved 2026-12-13, COPIED-equivalent awaiting test: libsamp has no team check, hook only handles local damager 43883-43885; port skips damage when a remote damager hits the local player and both teams were set by RPC 69 / world add and match; unset team = damage as before; no-team number NOT FOUND so not excluded; effect unknown until tested) |
 | 43933 | gta_entry_hook_rel32_compat | TODO |
 | 43946 | gta_entry_hook_build_jump_compat | TODO |
 | 43958 | gta_entry_hook_create_trampoline_compat | TODO |

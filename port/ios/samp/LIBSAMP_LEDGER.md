@@ -258,7 +258,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 10507 | vehicle_compat_trailer_transition_pending | TODO |
 | 10514 | vehicle_compat_stage_attach_timing | TODO |
 | 10542 | vehicle_compat_attach_timing_pending | TODO |
-| 10576 | vehicle_compat_apply_script_event | TODO |
+| 10576 | vehicle_compat_apply_script_event | TODO: params arms (10736-10749, 10768-10778) mapped, no code change; doors DIFFERENT (libsamp 0x0519 FREEZE_CAR_POSITION vs port SetCarDoorLocks, user's choice, freeze body MISSING, ADAPTABLE awaiting go); other arms NOT MAPPED; see ledger_maps |
 | 10797 | vehicle_compat_event_has_pending_dependency | TODO |
 | 10820 | vehicle_compat_apply_event | TODO |
 | 10914 | vehicle_compat_flush_pending | TODO |

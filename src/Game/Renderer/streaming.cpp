@@ -1263,7 +1263,10 @@ bool CStreaming::ProcessLoadingChannel(int32 ch)
                 if (index < RESOURCE_ID_IPL || index >= RESOURCE_ID_DAT)
                     MakeSpaceFor(size * CDSTREAM_SECTOR_SIZE);
 
-                ConvertBufferToObject(&ms_pStreamingBuffer[ch][ms_channel[ch].bufferOffset[i] * CDSTREAM_SECTOR_SIZE], index, ch);
+                if (ConvertBufferToObject(&ms_pStreamingBuffer[ch][ms_channel[ch].bufferOffset[i] * CDSTREAM_SECTOR_SIZE], index, ch)) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+                    SampConvStats()[0]++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+                else // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+                    SampConvStats()[2 + (SampConvStats()[1]++ % 8)] = (uint32)index; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
 
                 if (ms_aInfoForModel[index].GetStatus() == STRINFO_LOADING_LARGEFILE)
                 {

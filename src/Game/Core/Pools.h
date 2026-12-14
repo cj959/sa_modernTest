@@ -38,7 +38,7 @@ class CVehicle;
 #define NUM_BUILDINGS 13000  // real name unknown
 #define NUM_OBJECTS 350  // real name unknown
 #define NUM_DUMMIES 2500  // real name unknown
-#define NUM_COLMODELS 20000  // PORT-ONLY COLCAP ENGINE:src/Game/Core/Pools.cpp:55
+#define NUM_COLMODELS 32768  // PORT-ONLY COLCAP ENGINE:src/Game/Core/Pools.cpp:55
 #define NUM_TASKS 500  // real name unknown
 #define NUM_EVENTS 200  // real name unknown
 #define NUM_POINTROUTES 64  // real name unknown

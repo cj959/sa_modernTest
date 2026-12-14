@@ -150,6 +150,11 @@ public:
     static void Shutdown();
     static void DisableStreaming() { ms_disableStreaming = true; }
     static void EnableStreaming() { ms_disableStreaming = false; }
+    static void SampState(int32 *o) { o[0] = ms_numPriorityRequests; o[1] = ms_bLoadingBigModel ? 1 : 0; o[2] = ms_channelError; o[3] = ms_streamingBufferSize; o[4] = ms_memoryUsed; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+    static const StreamChannel &SampChannel(int32 ch) { return ms_channel[ch]; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+    static const CStreamingFile &SampFile(int32 i) { return ms_files[i]; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+    static uint32 *SampConvStats() { static uint32 s[10]; return s; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+    static int32 *SampPrioModel() { static int32 m = -1; return &m; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
     static bool IsStreamingDisabled() { return ms_disableStreaming; }
     static bool HasModelLoaded(int32 index) { return ms_aInfoForModel[index].GetStatus() == STRINFO_LOADED; }
     static uint32 GetModelFlags(int32 index) { return ms_aInfoForModel[index].GetFlags(); }

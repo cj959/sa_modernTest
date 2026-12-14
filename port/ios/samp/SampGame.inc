@@ -3262,6 +3262,7 @@ void SampNetTick()
     if (nowTick - lastFlush >= 1.0) { fflush(NULL); lastFlush = nowTick; }
     samp_ios_tick();
     SampPhase("net-done");
+    { static double lastGate = 0.0; if (nowTick - lastGate >= 1.0) { lastGate = nowTick; char gb[160]; snprintf(gb, sizeof(gb), "stream_gate: disabled=%d loadprio=%d outsideTunnels=%d area=%d requested=%d", (int)CStreaming::IsStreamingDisabled(), (int)CRenderer::IsLoadingPriority(), (int)CRenderer::ms_bRenderOutsideTunnels, (int)CGame::currArea, (int)CStreaming::GetNumberModelsRequested()); SampCrumb(gb); } } // PORT-ONLY STREAMGATE_CRUMB ENGINE:src/Game/Renderer/Streaming.h:153,157 src/Game/Core/Renderer.h:27,53 src/Game/Renderer/streaming.cpp:401
     CPed *me = FindPlayerPed();
     if (!me) return;
     samp_ios_set_world(1);

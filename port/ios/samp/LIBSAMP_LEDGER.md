@@ -872,7 +872,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 35599 | restore_time_passing_patch_compat | TODO |
 | 35617 | valid_world_time_compat | TODO |
 | 35621 | apply_network_clock_compat | TODO |
-| 35645 | apply_network_time_weather_compat | TODO |
+| 35645 | apply_network_time_weather_compat | COPIED (awaiting test): WEATHER_V1 ADAPTED (user approved 2026-12-14, items 1+2): 35646, 35660-35661 -> CWeather::OldWeatherType/NewWeatherType, 35647+35656-35658 -> CClock::SetGameClock; DIFFERENT: world_time_valid term not copied (port timeOk gate kept, equivalence not shown), port reject of id>=WEATHER_LAST kept so writes sit inside its else, weather before time (port order), writes inside existing port latches; MISSING: 35662 apply_network_clock_compat (patch_copy of x86 code, ADAPTABLE item 3 awaiting go), 35664-35669 log-once; NOT CHECKED: 0xC81320/0xC8131C = Old/New, weather.cpp:482-494 override, SetGameClock ms tick reset; see ledger_maps |
 | 35672 | apply_connect_wait_flags_compat | TODO |
 | 35702 | apply_startgame_flags_compat | TODO |
 | 35729 | apply_session_frontend_hold_flags_compat | TODO |

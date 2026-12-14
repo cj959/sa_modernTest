@@ -1126,8 +1126,8 @@ void CRenderer::ScanSectorList(Int32 BlockX, Int32 BlockY)
                         {
                             if (pEntity->IsEntityOccluded() == false)
                                 bPriorityEntity = bPrioritySector;
-                            if (bPriorityEntity)
-                                m_loadingPriority = true;
+                            if (bPriorityEntity) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
+                            { m_loadingPriority = true; *CStreaming::SampPrioModel() = pEntity->GetModelIndex(); } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:123-160
                         }
                         if (bPriorityEntity || !m_loadingPriority || CStreaming::GetNumberModelsRequested() < 1)
                             CStreaming::RequestModel(pEntity->GetModelIndex(), 0);

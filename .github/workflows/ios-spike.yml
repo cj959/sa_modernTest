@@ -190,6 +190,12 @@ jobs:
           _hn = _ho.replace("const float health = read_le_float(rpc_params->input);", "const float raw_health = read_le_float(rpc_params->input);" + chr(10) + "      const float health = (std::isfinite(raw_health) && raw_health < 0.0f) ? 0.0f : raw_health;")
           open(p, "w").write(_ha.replace(_ho, _hn))
           print("negative player health patched")
+          _ka = open(p).read()
+          _kn = "int send_auth_key_response(RakNet::RakClientInterface *rak_client, const RakNet::Packet *packet) {" + chr(10)
+          assert _ka.count(_kn) == 1, "auth-key crumb anchor missing"
+          _kc = '  if (packet != nullptr && packet->data != nullptr) { char hx[100] = {0}; for (unsigned int i = 0; i < packet->length && i < 48U; ++i) { std::snprintf(hx + i * 2, 3, "%02x", packet->data[i]); } trace_netf("auth-key rx pkt_len=%u hex=%s", static_cast<unsigned int>(packet->length), hx); } // CRUMB WTLS2_DIAG_V2' + chr(10)
+          open(p, "w").write(_ka.replace(_kn, _kn + _kc))
+          print("auth-key crumb patched")
           import glob as _g
           _NL = chr(10)
           _DEF = """#include <stdio.h>

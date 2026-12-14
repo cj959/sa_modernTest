@@ -1552,6 +1552,7 @@ static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
 }
 static int SampLocalPassengerEntry(CPed *me); // LS:3442
 static void local_passenger_transition_compat(CPed *ped); // LS:3443
+static void SampDriverEnterExit(CPed *me); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1554
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -1577,6 +1578,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;
     SampLocalPassengerEntry(me); // LS:46672
     local_passenger_transition_compat(me); // LS:46673
+    SampDriverEnterExit(me); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1579
     int vid = cv ? SampVehIdOf(cv) : -1;
     if (!cv)
     {
@@ -2847,6 +2849,17 @@ static void local_passenger_transition_compat(CPed *ped) { // LS:45009
         g_sampPassEntryPending = 0u; // LS:45051
     } // LS:45052
 } // LS:45053
+static void SampDriverEnterExit(CPed *me) { // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:src/Game/Peds/Ped.h:364
+    static int entering = -1, seated = -1; // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1557
+    CTask *t = me->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:src/Game/Peds/PedIntelligence.h:995
+    CVehicle *tv = t ? ((CTaskComplexEnterCarAsDriver *)t)->GetTargetVehicle() : NULL; // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:src/Game/Task/TaskCar.h:128
+    int tid = tv ? SampVehIdOf(tv) : -1; // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1431
+    if (tid >= 0 && tid != entering) samp_ios_send_enter(tid, 0); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:samp_net_ios.cpp:2268
+    entering = tid; // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1557
+    CVehicle *cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL; // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:src/Game/Peds/Ped.h:160
+    if (cv && vehicle_compat_is_local_driver(cv, me)) seated = SampVehIdOf(cv); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:2777
+    else if (!cv && seated >= 0) { samp_ios_send_exit(seated); seated = -1; } // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:samp_net_ios.cpp:2276
+} // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:2850
 static void SampApplyAnim(CPed *me)
 {
     int kind, who, fl, tms;

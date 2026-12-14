@@ -878,6 +878,7 @@ static void SampVehicles(CPed *me)
                 v->m_nPhysicalFlags.bNotDamagedByCollisions = inv != 0;
                 v->m_nPhysicalFlags.bNotDamagedByMelee = inv != 0;
                 v->m_nVehicleFlags.bTyresDontBurst = tireVulnerable == 0;
+                v->m_nVehicleFlags.bTyresDontBurst = false; // PORT-ONLY TYREPOP_V1 ENGINE:Weapon.cpp:1249-1251 bullets on a wheel call BurstTyre, which only refuses when this flag is set (Automobile.cpp:6597)
                 invState[i] = inv + 1;
                 char nb[140];
                 snprintf(nb, sizeof(nb), "veh invulnerable v=%d value=%d tire_vulnerable=%d", i, inv, tireVulnerable);

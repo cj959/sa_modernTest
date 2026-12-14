@@ -3243,6 +3243,138 @@ static int gta_entity_teleport_compat(CPed *entity, float x, float y, float z) /
     } // LS:40677
     return (method_called || direct_ok) ? 1 : 0; // LS:40678
 } // LS:40679
+#include "../IOP/cdstream/CdStream.h" // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+#include "../ModelInfo/ModelInfo.h" // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+extern int32 gRadarTextures[]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+static int SampStat(int32 id) { return (id >= 0 && id < NUM_RESOURCE_IDS) ? (int)CStreaming::ms_aInfoForModel[id].GetStatus() : -1; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+static void SampDescId(const char *tg, int32 id) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+{ // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    char b[220]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    CStreamingInfo &si = CStreaming::ms_aInfoForModel[id]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int txd = -1, anim = -1; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    CBaseModelInfo *mi = id < RESOURCE_ID_TXD ? CModelInfo::GetModelInfo(id) : NULL; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    if (mi) { txd = mi->GetTexDictionary(); anim = mi->GetAnimFileIndex(); } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "%s id=%d st=%d fl=%02x size=%u posn=%08x mi=%d txd=%d/st%d anim=%d/st%d", tg, (int)id, (int)si.GetStatus(), (unsigned)si.GetFlags(), (unsigned)si.GetCdSize(), (unsigned)si.GetCdPosn(), mi ? 1 : 0, txd, txd >= 0 ? SampStat(txd + RESOURCE_ID_TXD) : -1, anim, anim >= 0 ? SampStat(anim + RESOURCE_ID_IFP) : -1); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+} // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+static void SampDiagOnce() // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+{ // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    char b[220]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int i = 0; i < NUM_STREAMING_FILES; i++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        snprintf(b, sizeof(b), "sd_file: %d name=%.40s register=%d", i, CStreaming::SampFile(i).m_name, (int)CStreaming::SampFile(i).m_bRegister); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int i = 0; i < MAX_CDIMAGES; i++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (gCdImageNames[i][0]) { snprintf(b, sizeof(b), "sd_img: %d %.63s", i, gCdImageNames[i]); SampCrumb(b); } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int noMi = 0, noCd = 0; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int32 id = 0; id < RESOURCE_ID_TXD; id++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        uint32 sz = CStreaming::ms_aInfoForModel[id].GetCdSize(); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (sz && !CModelInfo::GetModelInfo(id)) noMi++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (!sz && CModelInfo::GetModelInfo(id)) noCd++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_models: cd_without_modelinfo=%d modelinfo_without_cd=%d", noMi, noCd); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    static const int peds[] = { 0, 1, 2, 7, 8, 42, 65, 101, 217 }; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int k = 0; k < (int)(sizeof(peds) / sizeof(peds[0])); k++) SampDescId("sd_ped:", peds[k]); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+} // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+static void SampStreamDiag(CPed *me) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+{ // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    char b[400]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    static bool once = false; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    if (!once) { once = true; SampDiagOnce(); } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int32 o[5]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    CStreaming::SampState(o); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    const unsigned int *cd = SampCdStats(); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    const uint32 *cv = CStreaming::SampConvStats(); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_gen: prio=%d big=%d cherr=%d bufsec=%d mem=%d/%u lastPrioModel=%d", (int)o[0], (int)o[1], (int)o[2], (int)o[3], (int)o[4], (unsigned)CStreaming::ms_memoryAvailable, (int)*CStreaming::SampPrioModel()); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_cd: sub=%u done=%u err=%u short=%u errno=%u busy=%u shortAt=%u shortWant=%u", cd[0], cd[1], cd[2], cd[3], cd[4], cd[5], cd[6], cd[7]); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_conv: ok=%u fail=%u lastfail=%u,%u,%u,%u,%u,%u,%u,%u", (unsigned)cv[0], (unsigned)cv[1], (unsigned)cv[2], (unsigned)cv[3], (unsigned)cv[4], (unsigned)cv[5], (unsigned)cv[6], (unsigned)cv[7], (unsigned)cv[8], (unsigned)cv[9]); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int ch = 0; ch < NUM_STREAMING_CHANNELS; ch++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        const CStreaming::StreamChannel &c = CStreaming::SampChannel(ch); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        int n = snprintf(b, sizeof(b), "sd_ch%d: st=%d time=%d start=%08x sec=%d att=%d err=%d ids=", ch, (int)c.status, (int)c.loadTime, (unsigned)c.loadStart, (int)c.loadSize, (int)c.attempts, (int)c.error); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        for (int i = 0; i < NUM_STREAMING_CHANNEL_MODELS && n < (int)sizeof(b) - 16; i++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            if (c.currentLoading[i] != -1) n += snprintf(b + n, sizeof(b) - n, "%d,", (int)c.currentLoading[i]); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int cnt[5][9] = { { 0 } }; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    static const int32 lim[9] = { RESOURCE_ID_TXD, RESOURCE_ID_COL, RESOURCE_ID_IPL, RESOURCE_ID_DAT, RESOURCE_ID_IFP, RESOURCE_ID_RRR, RESOURCE_ID_SCM, RESOURCE_ID_LISTS, NUM_RESOURCE_IDS }; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int shown = 0; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int32 id = 0, t = 0; id < NUM_RESOURCE_IDS; id++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        while (id >= lim[t]) t++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        int st = SampStat(id); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (st < 0 || st > 4) continue; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        cnt[st][t]++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (st >= 2 && shown < 16) { shown++; SampDescId("sd_req:", id); } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int st = 1; st < 5; st++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        snprintf(b, sizeof(b), "sd_sum: st%d dff=%d txd=%d col=%d ipl=%d dat=%d ifp=%d rrr=%d scm=%d other=%d", st, cnt[st][0], cnt[st][1], cnt[st][2], cnt[st][3], cnt[st][4], cnt[st][5], cnt[st][6], cnt[st][7], cnt[st][8]); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_pool: bld=%d/%d dummy=%d/%d obj=%d/%d ptr1=%d/%d ptr2=%d/%d entry=%d/%d col=%d/%d", // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetBuildingPool().GetNoOfUsedSpaces(), (int)CPools::GetBuildingPool().GetSize(), // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetDummyPool().GetNoOfUsedSpaces(), (int)CPools::GetDummyPool().GetSize(), // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetObjectPool().GetNoOfUsedSpaces(), (int)CPools::GetObjectPool().GetSize(), // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetPtrNodeSingleLinkPool().GetNoOfUsedSpaces(), (int)CPools::GetPtrNodeSingleLinkPool().GetSize(), // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetPtrNodeDoubleLinkPool().GetNoOfUsedSpaces(), (int)CPools::GetPtrNodeDoubleLinkPool().GetSize(), // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetEntryInfoNodePool().GetNoOfUsedSpaces(), (int)CPools::GetEntryInfoNodePool().GetSize(), // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        (int)CPools::GetColModelPool().GetNoOfUsedSpaces(), (int)CPools::GetColModelPool().GetSize()); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    CVector p = me->GetPosition(); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int32 sx = (int32)SECTOR_FROM_COORD(p.x), sy = (int32)SECTOR_FROM_COORD(p.y); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int total = 0, norw = 0, otherArea = 0, listed = 0; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int32 x = sx - 1; x <= sx + 1; x++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        for (int32 y = sy - 1; y <= sy + 1; y++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            for (CPtrNode *nd = CWorld::GetSector(x, y).GetOverlapBuildingPtrList().GetHeadPtr(); nd; nd = nd->GetNextPtr()) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                CEntity *ent = (CEntity *)nd->GetPtr(); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                total++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                if (!ent->IsInArea(CGame::currArea)) otherArea++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                if (!ent->GetRwObject()) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                    norw++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                    if (listed < 8) { listed++; SampDescId("sd_miss:", ent->GetModelIndex()); } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+                } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_sec: pos=%.0f,%.0f,%.0f area=%d sector=%d,%d buildings=%d no_rwobject=%d other_area=%d", p.x, p.y, p.z, (int)CGame::currArea, (int)sx, (int)sy, total, norw, otherArea); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int used = 0, loaded = 0, req = 0, near = 0; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int32 i = 0; i < CIplStore::ms_pPool->GetSize(); i++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        IplDef *d = CIplStore::ms_pPool->GetSlot(i); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (!d) continue; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        used++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (d->loaded) loaded++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (d->required) req++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        float x0 = d->bb.left < d->bb.right ? d->bb.left : d->bb.right, x1 = d->bb.left < d->bb.right ? d->bb.right : d->bb.left; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        float y0 = d->bb.top < d->bb.bottom ? d->bb.top : d->bb.bottom, y1 = d->bb.top < d->bb.bottom ? d->bb.bottom : d->bb.top; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        if (p.x > x0 - 100.0f && p.x < x1 + 100.0f && p.y > y0 - 100.0f && p.y < y1 + 100.0f && near < 12) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            near++; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            snprintf(b, sizeof(b), "sd_ipl: slot=%d name=%.*s loaded=%d req=%d interior=%d ignore=%d st=%d size=%u", (int)i, (int)sizeof(d->name), d->name, (int)d->loaded, (int)d->required, (int)d->interior, (int)d->ignore, SampStat(RESOURCE_ID_IPL + i), (unsigned)CStreaming::ms_aInfoForModel[RESOURCE_ID_IPL + i].GetCdSize()); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    snprintf(b, sizeof(b), "sd_iplsum: used=%d loaded=%d required=%d", used, loaded, req); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int tx = (int)((p.x + 3000.0f) / 500.0f), ty = (int)((3000.0f - p.y) / 500.0f); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    int n = snprintf(b, sizeof(b), "sd_radar: tile=%d,%d", tx, ty); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    for (int j = ty - 1; j <= ty + 1; j++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        for (int i = tx - 1; i <= tx + 1; i++) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        { // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            if (i < 0 || i > 11 || j < 0 || j > 11) continue; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            int slot = gRadarTextures[i + j * 12]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+            n += snprintf(b + n, sizeof(b) - n, " %d:%d/st%d", i + j * 12, slot, slot >= 0 ? SampStat(slot + RESOURCE_ID_TXD) : -1); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+        } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+    SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+} // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -3265,6 +3397,7 @@ void SampNetTick()
     { static double lastGate = 0.0; if (nowTick - lastGate >= 1.0) { lastGate = nowTick; char gb[160]; snprintf(gb, sizeof(gb), "stream_gate: disabled=%d loadprio=%d outsideTunnels=%d area=%d requested=%d", (int)CStreaming::IsStreamingDisabled(), (int)CRenderer::IsLoadingPriority(), (int)CRenderer::ms_bRenderOutsideTunnels, (int)CGame::currArea, (int)CStreaming::GetNumberModelsRequested()); SampCrumb(gb); } } // PORT-ONLY STREAMGATE_CRUMB ENGINE:src/Game/Renderer/Streaming.h:153,157 src/Game/Core/Renderer.h:27,53 src/Game/Renderer/streaming.cpp:401
     CPed *me = FindPlayerPed();
     if (!me) return;
+    { static double lastDiag = 0.0; if (nowTick - lastDiag >= 2.0) { lastDiag = nowTick; SampStreamDiag(me); } } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
     samp_ios_set_world(1);
     CEntryExitManager::DisableAllEntryExits(true); // INTERIOR_V2
     SampApplyTimeWeather();

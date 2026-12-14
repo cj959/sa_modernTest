@@ -23,6 +23,7 @@ extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios
 #include "../Control/entryexits.h"
 #include "../Animation/AnimBlendAssociation.h" // ONFOOT_ANIM_V1
 #include "../Animation/RpAnimBlend.h" // ONFOOT_ANIM_V1
+#include "controllerconfig.h" // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:331
 extern "C" int samp_ios_local_set(float *out);
 extern "C" int samp_ios_facing_take(float *angle); // LS:46651 FACING_V1
 extern "C" void samp_ios_target_reached();
@@ -2397,8 +2398,64 @@ static unsigned char SampPercentByte(float value, unsigned char fallback)
     return (unsigned char)(value + 0.5f);
 }
 
+struct SampPadAct { const char *name; int action; int incar; }; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+static const SampPadAct sPadActs[] = { // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Fire", PED_FIREWEAPON, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Sprint", PED_SPRINT, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Jump", PED_JUMPING, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Crouch", PED_DUCK, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Lock target", PED_LOCK_TARGET, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Weapon left", PED_CYCLE_WEAPON_LEFT, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Weapon right", PED_CYCLE_WEAPON_RIGHT, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Look behind", PED_LOOKBEHIND, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Answer phone", PED_ANSWER_PHONE, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Fire alt", PED_FIREWEAPON_ALT, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Enter / exit car", VEHICLE_ENTER_EXIT, 0 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Accelerate", VEHICLE_ACCELERATE, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Brake", VEHICLE_BRAKE, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Fire", VEHICLE_FIREWEAPON, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Fire alt", VEHICLE_FIREWEAPON_ALT, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Horn", VEHICLE_HORN, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Handbrake", VEHICLE_HANDBRAKE, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Look left", VEHICLE_LOOKLEFT, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Look right", VEHICLE_LOOKRIGHT, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Radio next", VEHICLE_RADIO_STATION_UP, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Radio previous", VEHICLE_RADIO_STATION_DOWN, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { "Change camera view", CAMERA_CHANGE_VIEW_ALL_SITUATIONS, 1 }, // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+}; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+static int sPadBindQ[64][2]; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+static volatile int sPadBindHead = 0, sPadBindTail = 0; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+extern "C" int samp_ios_pad_count() { return (int)(sizeof(sPadActs) / sizeof(sPadActs[0])); } // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+extern "C" const char *samp_ios_pad_name(int i, int *incar) { *incar = sPadActs[i].incar; return sPadActs[i].name; } // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+extern "C" int samp_ios_pad_get(int i) { return (int)ControlsManager.GetControllerKeyAssociatedWithAction((e_ControllerAction)sPadActs[i].action, JOY_STICK); } // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2577
+extern "C" void samp_ios_pad_set(int i, int btn) // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+{ // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    int h = sPadBindHead; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    if (h - sPadBindTail >= 64) return; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    sPadBindQ[h % 64][0] = i; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    sPadBindQ[h % 64][1] = btn; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    __sync_synchronize(); // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    sPadBindHead = h + 1; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+} // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+static void SampPadApply() // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+{ // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    while (sPadBindTail != sPadBindHead) // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:76
+    { // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+        int *q = sPadBindQ[sPadBindTail % 64]; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+        if (q[0] < 0) // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+            ControlsManager.InitDefaultControlConfigJoyPad(JOYBUTTON_SIXTEEN); // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:333
+        else // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+        { // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+            ControlsManager.ClearSettingsAssociatedWithAction((e_ControllerAction)sPadActs[q[0]].action, JOY_STICK); // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2258
+            ControlsManager.SetControllerKeyAssociatedWithAction((e_ControllerAction)sPadActs[q[0]].action, q[1], JOY_STICK); // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+        } // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+        __sync_synchronize(); // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+        sPadBindTail = sPadBindTail + 1; // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+    } // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
+} // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
 static void SampCombat(CPed *me)
 {
+    SampPadApply(); // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/ControllerConfig.cpp:2610
     if (!samp_ios_spawned()) return;
     SampWeaponApply(me);
     { int wc = samp_ios_weapon_cycle_take(); if (wc) SampWeaponCycle(me, wc); }

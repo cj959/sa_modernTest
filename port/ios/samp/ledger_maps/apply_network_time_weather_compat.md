@@ -14,7 +14,7 @@ Callers (read): 38604 (after INIT_GAME flag check 38601), 45895 (mp_session_brid
 | 35658 | `write_game_u8(SAMP_ADDR_WORLD_MINUTE, g_runtime.raknet_world_minute);` | same call as 35657 | DIFFERENT (ADAPTED) |
 | 35660 | `*(volatile DWORD *)(uintptr_t)SAMP_ADDR_WEATHER_A = weather_value;` | `CWeather::OldWeatherType = (Int16)weather_value;` | DIFFERENT (ADAPTED): weather.h:87, width 32 -> 16; A=Old mapping NOT CHECKED |
 | 35661 | `*(volatile DWORD *)(uintptr_t)SAMP_ADDR_WEATHER_B = weather_value;` | `CWeather::NewWeatherType = (Int16)weather_value;` | DIFFERENT (ADAPTED): weather.h:88; same value as A so order cannot matter |
-| 35662 | `apply_network_clock_compat();` | none | MISSING: patch_copy of x86 code (35621-35643), ADAPTABLE item 3 awaiting go. Port keeps its own clock block (PORT-ONLY, not touched) |
+| 35662 | `apply_network_clock_compat();` | none | SKIPPED (user chose A, 2026-12-14): patch_copy of x86 code (35621-35643). HUD clock state is covered by the port's PORT-ONLY clock block. The time-passing switch (35625, 35632) is NOT covered. |
 | 35664-35669 | log once | none | SKIPPED: port has its own weather_apply/time_apply crumbs |
 
 Order: libsamp writes time, then weather. Port code puts weather first (writes sit inside the existing else of the id>=WEATHER_LAST reject), then time. DIFFERENT (rule 10).

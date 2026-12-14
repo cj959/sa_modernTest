@@ -37,6 +37,7 @@ extern "C" int samp_ios_class_cam(float *pos, float *look);
 extern "C" int samp_ios_spawned(); extern "C" void samp_ios_ui_cmd(int c);
 extern "C" int samp_ios_interior(); // INTERIOR_V1
 extern "C" void samp_ios_report_interior(int area); // PORT-ONLY INTRPT_V1
+extern "C" void samp_ios_report_veh_damage(int vid, unsigned panel, unsigned door, unsigned light, unsigned tyre); // PORT-ONLY VEHDMG_V1
 extern "C" int samp_ios_interior_target(float *xy); // LS:45919
 extern "C" void IOSLoadingHide();
 
@@ -882,6 +883,30 @@ static void SampVehicles(CPed *me)
                 snprintf(nb, sizeof(nb), "veh invulnerable v=%d value=%d tire_vulnerable=%d", i, inv, tireVulnerable);
                 SampCrumb(nb);
             }
+            if (v->pDriver == me && (v->GetVehicleType() == VEHICLE_TYPE_CAR || v->GetVehicleType() == VEHICLE_TYPE_BIKE)) // PORT-ONLY VEHDMG_V1
+            { // PORT-ONLY VEHDMG_V1
+                static unsigned dmgLast[2000][4]; // PORT-ONLY VEHDMG_V1
+                static bool dmgSet[2000]; // PORT-ONLY VEHDMG_V1
+                unsigned dp = 0u, dd = 0u, dl = 0u, dt = 0u; // PORT-ONLY VEHDMG_V1
+                if (v->GetVehicleType() == VEHICLE_TYPE_CAR) // PORT-ONLY VEHDMG_V1
+                { // PORT-ONLY VEHDMG_V1
+                    CAutomobile *da = (CAutomobile *)v; // PORT-ONLY VEHDMG_V1
+                    dp = da->Damage.m_Panels; // PORT-ONLY VEHDMG_V1
+                    for (int k = 0; k < 4; k++) dd |= (unsigned)da->Damage.m_Door[k] << (k * 8); // PORT-ONLY VEHDMG_V1
+                    dl = da->Damage.m_Lights; // PORT-ONLY VEHDMG_V1
+                    for (int k = 0; k < 4; k++) if (da->Damage.m_Wheel[3 - k] == DT_WHEEL_BURST) dt |= 1u << k; // PORT-ONLY VEHDMG_V1
+                } // PORT-ONLY VEHDMG_V1
+                else // PORT-ONLY VEHDMG_V1
+                { // PORT-ONLY VEHDMG_V1
+                    CBike *db = (CBike *)v; // PORT-ONLY VEHDMG_V1
+                    for (int k = 0; k < 2; k++) if (db->m_nWheelStatus[1 - k] == DT_WHEEL_BURST) dt |= 1u << k; // PORT-ONLY VEHDMG_V1
+                } // PORT-ONLY VEHDMG_V1
+                if (!dmgSet[i] || dmgLast[i][0] != dp || dmgLast[i][1] != dd || dmgLast[i][2] != dl || dmgLast[i][3] != dt) // PORT-ONLY VEHDMG_V1
+                { // PORT-ONLY VEHDMG_V1
+                    dmgSet[i] = true; dmgLast[i][0] = dp; dmgLast[i][1] = dd; dmgLast[i][2] = dl; dmgLast[i][3] = dt; // PORT-ONLY VEHDMG_V1
+                    samp_ios_report_veh_damage(i, dp, dd, dl, dt); // PORT-ONLY VEHDMG_V1
+                } // PORT-ONLY VEHDMG_V1
+            } // PORT-ONLY VEHDMG_V1
         }
         if (on && !v)
         {

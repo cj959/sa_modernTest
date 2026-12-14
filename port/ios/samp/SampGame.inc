@@ -30,6 +30,7 @@ extern "C" void samp_ios_set_world(int w);
 extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet);
 extern "C" void samp_ios_set_onfoot_anim(int idx, int flags); // ONFOOT_ANIM_V1
 extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr, int ud);
+extern "C" void samp_ios_set_walk(int down); // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
 extern "C" int samp_ios_ctl_take();
 extern "C" int samp_ios_class_lock(unsigned *infoSeq);
 extern "C" int samp_ios_cam_take();
@@ -3257,6 +3258,7 @@ void SampNetTick()
     if (cpad->ConversationNoJustDown()) { samp_ios_ui_cmd(9); SampCrumb("key N requested"); }
     if (cpad->GroupControlBackJustDown()) { samp_ios_ui_cmd(10); SampCrumb("key H requested"); } // PORT-ONLY HYKEY_V1
     if (cpad->ConversationYesJustDown()) { samp_ios_ui_cmd(11); SampCrumb("key Y requested"); } // PORT-ONLY HYKEY_V1
+    samp_ios_set_walk(cpad->GetPedWalk() ? 1 : 0); // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
     static unsigned lastMask = 0xffffu;
     int cv = samp_ios_ctl_take();
     int camNow = samp_ios_cam_take();

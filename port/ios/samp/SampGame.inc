@@ -31,6 +31,7 @@ extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet);
 extern "C" void samp_ios_set_onfoot_anim(int idx, int flags); // ONFOOT_ANIM_V1
 extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr, int ud);
 extern "C" void samp_ios_set_walk(int down); // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
+extern "C" void samp_ios_set_footkeys(int keys); // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:454 OMP:omp_player.inc:361-372
 extern "C" int samp_ios_ctl_take();
 extern "C" int samp_ios_class_lock(unsigned *infoSeq);
 extern "C" int samp_ios_cam_take();
@@ -1626,6 +1627,10 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (pad->GetBrake() > 0) keys |= 32;
     if (pad->GetHandBrake() > 0) keys |= 128;
     if (pad->GetWeapon((CPlayerPed *)me)) keys |= 1; // LS:40319 ADAPT:TaskAttack.cpp CTaskSimpleGangDriveBy::ProcessPed pPad->GetWeapon FIREKEY_V1
+    if (pad->GetHorn()) keys |= 2; // LS:40333 ADAPT:src/Game/Core/Pad.h:396 KEYS_V1 ENGINE:src/Game/Core/Pad.h:396
+    if (pad->GetExitVehicle()) keys |= 16; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:404 OMP:omp_player.inc:361-372
+    if (pad->GetLookRight()) keys |= 64; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:392 OMP:omp_player.inc:361-372
+    if (pad->GetLookLeft()) keys |= 256; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:391 OMP:omp_player.inc:361-372
     if (cv->pDriver == me)
     {
         lastPass = 0;
@@ -3259,6 +3264,9 @@ void SampNetTick()
     if (cpad->GroupControlBackJustDown()) { samp_ios_ui_cmd(10); SampCrumb("key H requested"); } // PORT-ONLY HYKEY_V1
     if (cpad->ConversationYesJustDown()) { samp_ios_ui_cmd(11); SampCrumb("key Y requested"); } // PORT-ONLY HYKEY_V1
     samp_ios_set_walk(cpad->GetPedWalk() ? 1 : 0); // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
+    samp_ios_set_footkeys((cpad->GetDuck() ? 2 : 0) | (cpad->GetSprint() ? 8 : 0) | // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:454,458 OMP:omp_player.inc:361-372
+                          (cpad->GetExitVehicle() ? 16 : 0) | (cpad->GetJump() ? 32 : 0) | // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:404,456 OMP:omp_player.inc:361-372
+                          (cpad->GetTarget() ? 128 : 0)); // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:452 OMP:omp_player.inc:361-372
     static unsigned lastMask = 0xffffu;
     int cv = samp_ios_ctl_take();
     int camNow = samp_ios_cam_take();

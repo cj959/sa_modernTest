@@ -883,7 +883,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 35978 | gta_player_ped_trace_atomic_cb_compat | TODO |
 | 36016 | gta_player_ped_trace_render_clump_compat | TODO |
 | 36070 | gta_player_ped_set_initial_state_compat | TODO |
-| 36147 | gta_player_ped_set_loaded_model_direct_compat | TODO (SKINVOICE_V1: only 36328-36329 copied, see row 39583; SKINANIM_V1 PORT-ONLY in PlayerPed.cpp ProcessAnimGroups, skin anims for non-CJ local player, no libsamp source found; rest not mapped) |
+| 36147 | gta_player_ped_set_loaded_model_direct_compat | TODO (SKINVOICE_V1: only 36328-36329 copied, see row 39583; SKINANIM_V1 PORT-ONLY in PlayerPed.cpp ProcessAnimGroups, skin anims for non-CJ local player, no libsamp source found; rest not mapped); SKINANIM_V2 PORT-ONLY (approved, awaiting test): non-CJ skin also uses model group for 2-handed weapons |
 | 36356 | gta_local_set_skin_compat | TODO |
 | 36372 | gta_remote_player_set_skin_compat | TODO |
 | 36477 | rpc_target_is_local_compat | TODO |
@@ -977,7 +977,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 40218 | gta_ped_current_weapon_slot_compat | TODO |
 | 40254 | local_current_weapon_compat | TODO |
 | 40298 | local_onfoot_keys_from_input_compat | TODO |
-| 40307 | local_incar_keys_from_input_compat | TODO |
+| 40307 | local_incar_keys_from_input_compat | TODO; FIREKEY_V1 (approved, awaiting test): only 40318-40320 fire bit copied, ADAPTED to pad->GetWeapon; see ledger_maps |
 | 40338 | local_key_down_compat | TODO |
 | 40342 | local_incar_analogs_from_input_compat | TODO |
 | 40365 | local_onfoot_analogs_from_input_compat | TODO |

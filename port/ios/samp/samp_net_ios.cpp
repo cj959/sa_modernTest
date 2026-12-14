@@ -654,6 +654,8 @@ extern "C" int samp_ios_local_id()
     return me == 0xFFFFu ? -1 : (int)me;
 }
 
+static unsigned char g_team[1000]; // PORT-ONLY TEAM_V1
+static bool g_teamSet[1000]; // PORT-ONLY TEAM_V1
 static void SampProcessRemote()
 {
     const samp_raknet_rpc_probe_snapshot *s = g_snap;
@@ -686,6 +688,7 @@ static void SampProcessRemote()
             p.skin = e.skin;
             p.health = 100;  // libsamp remote_player_compat_apply_event: slot->health = 100u on add
             p.armour = 0;    // libsamp: slot->armour = 0u on add
+            g_team[e.player_id] = e.team; g_teamSet[e.player_id] = true; // PORT-ONLY TEAM_V1
             g_rpWeapon[e.player_id] = 0;
             g_rpKeys[e.player_id] = 0;
             memset(&g_rpAim[e.player_id], 0, sizeof(g_rpAim[0]));
@@ -1588,6 +1591,7 @@ static void SampLook()
         if (e.player_id >= 1000) continue;
         if (e.action == SAMP_RAKNET_PLAYER_POOL_ACTION_TEAM)
         {
+            g_team[e.player_id] = (unsigned char)e.reason; g_teamSet[e.player_id] = true; // PORT-ONLY TEAM_V1
             snprintf(b, sizeof(b), "team: id=%u team=%u (stored by libsamp for the scoreboard only, no visible effect)", (unsigned)e.player_id, (unsigned)e.reason);
             samp_ios_crumb(b);
         }
@@ -2250,6 +2254,7 @@ extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat)
     *seat = g_rpSeat[pid];
     return 1;
 }
+extern "C" int samp_ios_same_team(int pid) { int me = samp_ios_local_id(); return (pid >= 0 && pid < 1000 && me >= 0 && me < 1000 && g_teamSet[pid] && g_teamSet[me] && g_team[pid] == g_team[me]) ? 1 : 0; } // PORT-ONLY TEAM_V1
 extern "C" int samp_ios_remote_driveby(int pid) { return (pid >= 0 && pid < 1000 && g_rpVeh[pid]) ? g_rpDriveBy[pid] : 0; } // PORT-ONLY DRIVEBY_V2
 extern "C" int samp_ios_put_peek(int *vid, int *seat)
 {

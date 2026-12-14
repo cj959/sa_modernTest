@@ -2542,7 +2542,9 @@ extern "C" int samp_ios_facing_take(float *angle) // LS:46651
 static volatile int g_keyN = 0;
 static volatile int g_keyY = 0, g_keyH = 0; // PORT-ONLY HYKEY_V1
 static volatile int g_walkKey = 0; // PORT-ONLY WALK_V1 ENGINE:samp_net_ios.cpp:2543 OMP:omp_player.inc:373
+static volatile int g_footKeys = 0; // PORT-ONLY KEYS_V1 ENGINE:samp_net_ios.cpp:2544 OMP:omp_player.inc:361-372
 extern "C" void samp_ios_set_walk(int down) { g_walkKey = down ? 0x400 : 0; } // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
+extern "C" void samp_ios_set_footkeys(int keys) { g_footKeys = keys; } // PORT-ONLY KEYS_V1 ENGINE:samp_net_ios.cpp:2545 OMP:omp_player.inc:361-372
 extern "C" void samp_ios_crumb(const char *);
 extern "C" void samp_ios_target_reached() { g_tgt_on = 0; }
 extern "C" void samp_ios_set_world(int w) { g_world = w; }
@@ -2613,6 +2615,7 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     o.current_weapon = (uint8_t)g_lsWeapon;
     o.keys = (uint16_t)g_lsKeys;
     o.keys |= (uint16_t)g_walkKey; // PORT-ONLY WALK_V1 ENGINE:samp_net_ios.cpp:2612 OMP:omp_player.inc:373
+    o.keys |= (uint16_t)g_footKeys; // PORT-ONLY KEYS_V1 ENGINE:samp_net_ios.cpp:2615 OMP:omp_player.inc:361-372
     memcpy(o.move_speed, g_ofSpeed, sizeof(o.move_speed));
     o.special_action = g_ofJet ? 2 : 0;  // libsamp SAMP_SPECIAL_ACTION_USEJETPACK
     o.current_animation_id = (int16_t)g_ofAnimIdx;  // ONFOOT_ANIM_V1 libsamp runtime_bridge.c:45728

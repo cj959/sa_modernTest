@@ -2853,6 +2853,7 @@ extern "C" void samp_ios_tick()
     }
     int conn = 0, joined = 0, last = 0;
     samp_raknet_client_drain_packets_autojoin(g_c, 64, &g_jp, &conn, &joined, &last);
+    if (last != -1 && !samp_raknet_client_is_connected(g_c)) { char wb[64]; snprintf(wb, sizeof(wb), "net pre-connect last_packet_id=%d", last); samp_ios_crumb(wb); } // CRUMB WTLS2_DIAG_V1 (log only, copies nothing)
     if (!g_world && Now() - g_start0 < 15.0) g_t0 = Now();
     double t = Now() - g_t0;
     if (g_step == 0 && t > 4.0) { samp_raknet_client_request_class_delta(g_c, 0); g_step = 1; }

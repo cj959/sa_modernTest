@@ -23,6 +23,12 @@ _ts = open(_tp).read()  # PORT-ONLY DRIVEBY_V2
 assert _ts.count(_ga) == 1, "driveby target anchor missing"  # PORT-ONLY DRIVEBY_V2
 open(_tp, "w").write(_ts.replace(_ga, _ga + chr(10) + "    void SampSetTarget(const CVector &v) { m_vecCoords = v; } // PORT-ONLY DRIVEBY_V2"))  # PORT-ONLY DRIVEBY_V2
 print("driveby target setter added")  # PORT-ONLY DRIVEBY_V2
+_wp = "src/Game/Task/TaskPlayer.cpp"  # PORT-ONLY WALK_V1
+_ws = open(_wp).read()  # PORT-ONLY WALK_V1
+_wa = "    if (pPad->GetPedWalk() && moveBlendRatio > 1.0f)\n        moveBlendRatio = 1.0f;\n"  # PORT-ONLY WALK_V1
+assert _ws.count(_wa) == 1, "walk clamp anchor missing"  # PORT-ONLY WALK_V1
+open(_wp, "w").write(_ws.replace(_wa, ""))  # PORT-ONLY WALK_V1
+print("walk clamp removed")  # PORT-ONLY WALK_V1
 p = "src/Game/Core/Main.cpp"
 t = open(p).read()
 a = "    CGame::Process();\n"

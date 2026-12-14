@@ -1297,7 +1297,7 @@ void CPlayerPed::ProcessAnimGroups()
             requiredMotionGroup = ANIM_PLAYER_PED;
     }
 
-    if (requiredMotionGroup == ANIM_PLAYER_PED && (GetPedType() == PEDTYPE_PLAYER2 || GetModelIndex() != 0) && // PORT-ONLY SKINANIM_V1
+    if ((requiredMotionGroup == ANIM_PLAYER_PED || (requiredMotionGroup == ANIM_PLAYER_2ARMED_PED && GetModelIndex() != 0)) && (GetPedType() == PEDTYPE_PLAYER2 || GetModelIndex() != 0) && // PORT-ONLY SKINANIM_V2
         ((CPedModelInfo *)CModelInfo::GetModelInfo(GetModelIndex()))->GetMotionAnimGroup() != ANIM_PLAYER_PED)
     {
         requiredMotionGroup = ((CPedModelInfo *)CModelInfo::GetModelInfo(GetModelIndex()))->GetMotionAnimGroup();

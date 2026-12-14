@@ -3250,6 +3250,9 @@ static int gta_entity_teleport_compat(CPed *entity, float x, float y, float z) /
 } // LS:40679
 #include "../IOP/cdstream/CdStream.h" // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 #include "../ModelInfo/ModelInfo.h" // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+#include "../Buildings/Building.h" // PORT-ONLY WORLDDIAG_V1 POOLINC_V1 ENGINE:src/Game/Templates/Pool.h:27
+#include "Dummy.h" // PORT-ONLY WORLDDIAG_V1 POOLINC_V1 ENGINE:src/Game/Templates/Pool.h:27
+#include "EntryInfoNode.h" // PORT-ONLY WORLDDIAG_V1 POOLINC_V1 ENGINE:src/Game/Templates/Pool.h:27
 extern int32 gRadarTextures[]; // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 static int SampStat(int32 id) { return (id >= 0 && id < NUM_RESOURCE_IDS) ? (int)CStreaming::ms_aInfoForModel[id].GetStatus() : -1; } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 static void SampDescId(const char *tg, int32 id) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346

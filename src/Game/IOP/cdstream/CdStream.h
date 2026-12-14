@@ -28,3 +28,4 @@ int CdStreamGetStatus(int cid);
 int CdStreamGetLastPosn();
 int CdStreamSync(int cid);
 void CdStreamRemoveImages();
+inline unsigned int *SampCdStats() { static unsigned int s[8]; return s; } // PORT-ONLY WORLDDIAG_V1 ENGINE:port/linux/platform/cdstream_linux.cpp:ReaderMain

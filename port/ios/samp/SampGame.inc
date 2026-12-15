@@ -3676,18 +3676,24 @@ static const samp_asset_model_entry_compat *samp_asset_model_lookup_compat(int32
   } // LS:29856
   return &g_sampAssetModels[model]; // LS:29857
 } // LS:29858
-static void samp_asset_index_build_compat(void) { // LS:32078 ADAPT IDE half only, IMG parse 32098-32100 NOT COPIED
+static void samp_asset_index_build_compat(void) { // LS:32078 ADAPT IDE and IMG parse; 32091 blocked-models memset and 32104-32110 NOT COPIED
   if (g_sampAssetIndexBuilt != 0) { // LS:32079 ADAPT InterlockedCompareExchange -> plain variable
     return; // LS:32080
   } // LS:32081
   g_sampAssetIndexBuilt = 1; // LS:32079
-  memset(g_sampAssetModels, 0, sizeof(g_sampAssetModels)); // LS:32089
-  memset(g_sampAssetModelOrder, 0, sizeof(g_sampAssetModelOrder)); // LS:32090
-  g_sampAssetModelCount = 0; // LS:32093
-  g_sampAssetModelOrderCount = 0; // LS:32094
-  g_sampAssetCustomModelCount = 0; // LS:32095
-  samp_asset_parse_ide_compat("samp_ide", "SAMP/SAMP.ide", SAMP_ASSET_IDE_SOURCE_SAMP); // LS:32097 ADAPT path "SAMP\\samp.IDE" -> on-disk name under the game data folder
-  samp_asset_parse_ide_compat("custom_ide", "SAMP/CUSTOM.ide", SAMP_ASSET_IDE_SOURCE_CUSTOM); // LS:32098 ADAPT path "SAMP\\custom.IDE" -> on-disk name
+  memset(g_sampAssetModels, 0, sizeof(g_sampAssetModels)); // LS:32088
+  memset(g_sampAssetModelOrder, 0, sizeof(g_sampAssetModelOrder)); // LS:32089
+  memset(g_sampAssetImgEntries, 0, sizeof(g_sampAssetImgEntries)); // LS:32090 ADAPT:g_runtime member -> static g_sampAssetImgEntries, no engine file
+  g_sampAssetModelCount = 0; // LS:32092
+  g_sampAssetModelOrderCount = 0; // LS:32093
+  g_sampAssetCustomModelCount = 0; // LS:32094
+  g_sampAssetImgEntryCount = 0; // LS:32095 ADAPT:g_runtime member -> static, no engine file
+  g_sampAssetColEntryCount = 0; // LS:32096 ADAPT:g_runtime member -> static, no engine file
+  samp_asset_parse_ide_compat("samp_ide", "SAMP/SAMP.ide", SAMP_ASSET_IDE_SOURCE_SAMP); // LS:32098 ADAPT path "SAMP\\samp.IDE" -> on-disk name under the game data folder
+  samp_asset_parse_ide_compat("custom_ide", "SAMP/CUSTOM.ide", SAMP_ASSET_IDE_SOURCE_CUSTOM); // LS:32099 ADAPT path "SAMP\\custom.IDE" -> on-disk name
+  samp_asset_parse_img_compat("samp_img", "SAMP/SAMP.img", SAMP_ASSET_ARCHIVE_SAMP_IMG); // LS:32100 ADAPT path "SAMP\\SAMP.IMG" -> on-disk name (screenshot: SAMP.img)
+  samp_asset_parse_img_compat("custom_img", "SAMP/custom.img", SAMP_ASSET_ARCHIVE_CUSTOM_IMG); // LS:32101 ADAPT path "SAMP\\CUSTOM.IMG" -> on-disk name (screenshot: custom.img)
+  samp_asset_parse_img_compat("sampcol_img", "SAMP/SAMPCOL.img", SAMP_ASSET_ARCHIVE_SAMPCOL_IMG); // LS:32102 ADAPT path "SAMP\\SAMPCOL.IMG" -> on-disk name (screenshot: SAMPCOL.img)
 } // LS:32111 summary log and samp_asset_log_* calls 32104-32110 NOT COPIED
 static int samp_asset_model_is_indexed_compat(int32_t model) { // LS:29882
   if (!object_compat_model_plausible(model)) { // LS:29883

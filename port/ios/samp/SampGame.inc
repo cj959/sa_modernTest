@@ -3260,6 +3260,375 @@ static uintptr_t object_compat_model_info_ptr(int32_t model) { // LS:7551
   } // LS:7556
   return (uintptr_t)CModelInfo::GetModelInfo(model); // LS:7563 LS:7564 ADAPT:src/Game/ModelInfo/ModelInfo.h:102
 } // LS:7565
+#include <ctype.h> // PORT-ONLY SAMPIDX_V1
+#include <fcntl.h> // PORT-ONLY SAMPIDX_V1 native file API (replaces LS:29464-29563 create_file_a/read_file/close_handle)
+#include <math.h> // PORT-ONLY SAMPIDX_V1
+#include <sys/stat.h> // PORT-ONLY SAMPIDX_V1
+#include <unistd.h> // PORT-ONLY SAMPIDX_V1
+#define SAMP_OBJECT_COMPAT_SAMP_MODEL_MIN 18631 // LS:963
+#define SAMP_ASSET_NAME_BYTES 32u // LS:1198
+#define SAMP_ASSET_IDE_FILE_MAX (1024u * 1024u) // LS:1200
+#define SAMP_ASSET_IDE_SOURCE_SAMP 1u // LS:1211
+#define SAMP_ASSET_IDE_SOURCE_CUSTOM 2u // LS:1212
+#define SAMP_ASSET_IDE_SECTION_UNKNOWN 0u // LS:custom_asset_bulk_compat.h:7
+#define SAMP_ASSET_IDE_SECTION_OBJS 1u // LS:custom_asset_bulk_compat.h:8
+#define SAMP_ASSET_IDE_SECTION_TOBJ 2u // LS:custom_asset_bulk_compat.h:9
+#define SAMP_ASSET_IDE_SECTION_ANIM 3u // LS:custom_asset_bulk_compat.h:10
+typedef struct samp_asset_model_entry_compat { // LS:1968
+  uint8_t present; // LS:1969
+  uint8_t source; // LS:1970
+  uint8_t section; // LS:1971
+  uint8_t reserved; // LS:1972
+  int32_t model_id; // LS:1973
+  float draw_distance; // LS:1974
+  uint32_t flags; // LS:1975
+  char model_name[SAMP_ASSET_NAME_BYTES]; // LS:1976
+  char txd_name[SAMP_ASSET_NAME_BYTES]; // LS:1977
+  char anim_name[SAMP_ASSET_NAME_BYTES]; // LS:1978
+} samp_asset_model_entry_compat; // LS:1979
+static samp_asset_model_entry_compat g_sampAssetModels[SAMP_GTA_MODEL_INFO_COUNT]; // LS:3221 ADAPT static storage replaces g_runtime member, 112 bytes x 20000 = 2.24 MB
+static int32_t g_sampAssetModelOrder[SAMP_GTA_MODEL_INFO_COUNT]; // LS:3222 ADAPT static storage replaces g_runtime member (LONG -> int32_t), 80 KB
+static int32_t g_sampAssetIndexBuilt; // LS:3071 ADAPT plain variable, no Interlocked, no lock
+static int32_t g_sampAssetModelCount; // LS:3072
+static int32_t g_sampAssetModelOrderCount; // LS:3073
+static int32_t g_sampAssetCustomModelCount; // LS:3074
+static char *samp_asset_trim_inplace_compat(char *text) { // LS:29406
+  char *end = NULL; // LS:29407
+  if (text == NULL) { // LS:29409
+    return NULL; // LS:29410
+  } // LS:29411
+  while (*text != '\0' && isspace((unsigned char)*text)) { // LS:29412
+    ++text; // LS:29413
+  } // LS:29414
+  end = text + strlen(text); // LS:29415
+  while (end > text && isspace((unsigned char)end[-1])) { // LS:29416
+    --end; // LS:29417
+  } // LS:29418
+  *end = '\0'; // LS:29419
+  return text; // LS:29420
+} // LS:29421
+static void samp_asset_copy_name_compat(char *out, size_t out_size, const char *in) { // LS:29423
+  size_t i = 0u; // LS:29424
+  const char *trimmed = in; // LS:29425
+  char scratch[128]; // LS:29426
+  if (out == NULL || out_size == 0u) { // LS:29428
+    return; // LS:29429
+  } // LS:29430
+  out[0] = '\0'; // LS:29431
+  if (in == NULL) { // LS:29432
+    return; // LS:29433
+  } // LS:29434
+  snprintf(scratch, sizeof(scratch), "%s", in); // LS:29436
+  trimmed = samp_asset_trim_inplace_compat(scratch); // LS:29437
+  while (trimmed != NULL && trimmed[i] != '\0' && i + 1u < out_size) { // LS:29438
+    out[i] = (char)tolower((unsigned char)trimmed[i]); // LS:29439
+    ++i; // LS:29440
+  } // LS:29441
+  out[i] = '\0'; // LS:29442
+} // LS:29443
+static int samp_asset_build_path_compat(const char *relative_path, char *out_path, size_t out_path_size) { // PORT-ONLY replaces build_module_relative_path LS:29286-29302
+  const char *root = CFileMgr::GetRootDirectory(); // ENGINE:src/Game/Core/FileMgr.h:51 (getcwd at start + trailing backslash, FileMgr.cpp:26-30)
+  size_t len = 0u;
+  int written = 0;
+  if (relative_path == NULL || *relative_path == '\0' || out_path == NULL || out_path_size == 0u) { // LS:29289
+    return 0; // LS:29290
+  } // LS:29291
+  if (root == NULL || *root == '\0') { // LS:29292 (module_dir empty)
+    return 0; // LS:29293
+  } // LS:29294
+  len = strlen(root);
+  while (len > 0u && (root[len - 1u] == '\\' || root[len - 1u] == '/')) --len; // PORT-ONLY drop the engine's trailing backslash
+  written = snprintf(out_path, out_path_size, "%.*s/%s", (int)len, root, relative_path); // LS:29296
+  if (written <= 0 || (size_t)written >= out_path_size) { // LS:29297
+    out_path[0] = '\0'; // LS:29298
+    return 0; // LS:29299
+  } // LS:29300
+  return 1; // LS:29301
+} // LS:29302
+static int samp_asset_read_exact_compat(int handle, void *buffer, uint32_t bytes) { // LS:29464 ADAPT HANDLE -> fd
+  uint32_t total = 0u; // LS:29465
+  if (handle < 0 || buffer == NULL) { // LS:29467
+    return 0; // LS:29468
+  } // LS:29469
+  while (total < bytes) { // LS:29470
+    ssize_t got = read(handle, (uint8_t *)buffer + total, bytes - total); // LS:29472-29473 ADAPT read_file -> read(2)
+    if (got <= 0) { // LS:29474-29475
+      return 0; // LS:29476
+    } // LS:29477
+    total += (uint32_t)got; // LS:29478
+  } // LS:29479
+  return 1; // LS:29480
+} // LS:29481
+static int samp_asset_open_read_compat(const char *label, const char *relative_path, int *out_handle, char *out_path, size_t out_path_size) { // LS:29483
+  char path[1024]; // LS:29485 ADAPT MAX_PATH
+  int handle = -1; // LS:29486
+  if (out_handle == NULL) { // LS:29488
+    return 0; // LS:29489
+  } // LS:29490
+  *out_handle = -1; // LS:29491
+  if (label == NULL || relative_path == NULL || !samp_asset_build_path_compat(relative_path, path, sizeof(path))) { // LS:29492-29495
+    return 0; // LS:29496
+  } // LS:29497
+  handle = open(path, O_RDONLY); // LS:29499 ADAPT create_file_a(GENERIC_READ, OPEN_EXISTING) -> open(2)
+  if (handle < 0) { // LS:29500
+    return 0; // LS:29501 runtime_tracef 29501-29503 NOT COPIED
+  } // LS:29504
+  if (out_path != NULL && out_path_size != 0u) { // LS:29507
+    snprintf(out_path, out_path_size, "%s", path); // LS:29508
+  } // LS:29509
+  *out_handle = handle; // LS:29510
+  return 1; // LS:29511
+} // LS:29512
+static int samp_asset_read_text_file_compat(const char *label, const char *relative_path, uint8_t **out_data, uint32_t *out_size) { // LS:29513
+  char path[1024]; // LS:29515 ADAPT MAX_PATH
+  int handle = -1; // LS:29516
+  struct stat st; // LS:29517-29518 ADAPT size_high/size_low -> fstat
+  uint32_t size_low = 0u; // LS:29518
+  uint8_t *buffer = NULL; // LS:29519
+  if (out_data == NULL || out_size == NULL) { // LS:29521
+    return 0; // LS:29522
+  } // LS:29523
+  *out_data = NULL; // LS:29524
+  *out_size = 0u; // LS:29525
+  if (!samp_asset_open_read_compat(label, relative_path, &handle, path, sizeof(path))) { // LS:29526
+    return 0; // LS:29527
+  } // LS:29528
+  if (fstat(handle, &st) != 0 || st.st_size < 0 || (unsigned long long)st.st_size > (unsigned long long)SAMP_ASSET_IDE_FILE_MAX) { // LS:29535-29536 ADAPT GetFileSize error/high/limit -> fstat, 1 MB limit kept
+    close(handle); // LS:29540 ADAPT close_handle (text skipped log 29537-29539 NOT COPIED)
+    return 0; // LS:29541
+  } // LS:29542
+  size_low = (uint32_t)st.st_size; // LS:29534
+  buffer = (uint8_t *)calloc((size_t)size_low + 1u, 1u); // LS:29544 ADAPT HeapAlloc(HEAP_ZERO_MEMORY) -> calloc
+  if (buffer == NULL) { // LS:29545
+    close(handle); // LS:29547
+    return 0; // LS:29548
+  } // LS:29549
+  if (size_low != 0u && !samp_asset_read_exact_compat(handle, buffer, size_low)) { // LS:29551
+    free(buffer); // LS:29555 ADAPT HeapFree (read failed log 29552-29554 NOT COPIED)
+    close(handle); // LS:29556
+    return 0; // LS:29557
+  } // LS:29558
+  close(handle); // LS:29560
+  buffer[size_low] = '\0'; // LS:29561
+  *out_data = buffer; // LS:29562
+  *out_size = size_low; // LS:29563
+  return 1; // LS:29564
+} // LS:29563
+static void samp_asset_strip_comment_compat(char *line) { // LS:29565
+  char *hash = NULL; // LS:29566
+  char *slash = NULL; // LS:29567
+  char *comment = NULL; // LS:29568
+  if (line == NULL) { // LS:29570
+    return; // LS:29571
+  } // LS:29572
+  hash = strchr(line, '#'); // LS:29573
+  slash = strstr(line, "//"); // LS:29574
+  if (hash != NULL && slash != NULL) { // LS:29575
+    comment = hash < slash ? hash : slash; // LS:29576
+  } else { // LS:29577
+    comment = hash != NULL ? hash : slash; // LS:29578
+  } // LS:29579
+  if (comment != NULL) { // LS:29580
+    *comment = '\0'; // LS:29581
+  } // LS:29582
+} // LS:29583
+static int samp_asset_next_csv_token_compat(char **cursor, char *out, size_t out_size) { // LS:29585
+  char *start = NULL; // LS:29586
+  char *end = NULL; // LS:29587
+  char *trimmed = NULL; // LS:29588
+  if (cursor == NULL || *cursor == NULL || out == NULL || out_size == 0u) { // LS:29590
+    return 0; // LS:29591
+  } // LS:29592
+  start = *cursor; // LS:29593
+  if (*start == '\0') { // LS:29594
+    return 0; // LS:29595
+  } // LS:29596
+  end = strchr(start, ','); // LS:29597
+  if (end != NULL) { // LS:29598
+    *end = '\0'; // LS:29599
+    *cursor = end + 1; // LS:29600
+  } else { // LS:29601
+    *cursor = start + strlen(start); // LS:29602
+  } // LS:29603
+  trimmed = samp_asset_trim_inplace_compat(start); // LS:29605
+  snprintf(out, out_size, "%s", trimmed != NULL ? trimmed : ""); // LS:29606
+  return 1; // LS:29607
+} // LS:29608
+static void samp_asset_register_ide_line_compat(const char *label, uint8_t source, uint8_t section, char *line) { // LS:29610
+  char *cursor = line; // LS:29611
+  char id_token[32]; // LS:29612
+  char model_token[128]; // LS:29613
+  char txd_token[128]; // LS:29614
+  char anim_token[128]; // LS:29615
+  char draw_token[32]; // LS:29616
+  char flags_token[32]; // LS:29617
+  char *endptr = NULL; // LS:29618
+  long model_id = 0; // LS:29619
+  double draw_distance = 0.0; // LS:29620
+  unsigned long flags = 0ul; // LS:29621
+  samp_asset_model_entry_compat *entry = NULL; // LS:29622
+  int was_present = 0; // LS:29623
+  (void)label; // PORT-ONLY label was only used by the NOT COPIED trace logs
+  if (line == NULL || section == SAMP_ASSET_IDE_SECTION_UNKNOWN) { // LS:29625
+    return; // LS:29626
+  } // LS:29627
+  if (!samp_asset_next_csv_token_compat(&cursor, id_token, sizeof(id_token)) || // LS:29628
+      !samp_asset_next_csv_token_compat(&cursor, model_token, sizeof(model_token)) || // LS:29629
+      !samp_asset_next_csv_token_compat(&cursor, txd_token, sizeof(txd_token))) { // LS:29630
+    return; // LS:29631
+  } // LS:29632
+  endptr = NULL; // LS:29634
+  model_id = strtol(id_token, &endptr, 10); // LS:29635
+  if (endptr == id_token || model_id < 0 || model_id >= (long)SAMP_GTA_MODEL_INFO_COUNT) { // LS:29636
+    return; // LS:29637
+  } // LS:29638
+  anim_token[0] = '\0'; // LS:29640
+  if (section == SAMP_ASSET_IDE_SECTION_ANIM && // LS:29641
+      !samp_asset_next_csv_token_compat(&cursor, anim_token, sizeof(anim_token))) { // LS:29642
+    return; // LS:29643
+  } // LS:29644
+  if (section == SAMP_ASSET_IDE_SECTION_OBJS || section == SAMP_ASSET_IDE_SECTION_ANIM) { // LS:29645
+    if (samp_asset_next_csv_token_compat(&cursor, draw_token, sizeof(draw_token))) { // LS:29646
+      endptr = NULL; // LS:29647
+      draw_distance = strtod(draw_token, &endptr); // LS:29648
+      if (endptr == draw_token || !isfinite(draw_distance) || draw_distance < 0.0) { // LS:29649
+        draw_distance = 0.0; // LS:29650
+      } // LS:29651
+    } // LS:29652
+    if (samp_asset_next_csv_token_compat(&cursor, flags_token, sizeof(flags_token))) { // LS:29653
+      endptr = NULL; // LS:29654
+      flags = strtoul(flags_token, &endptr, 0); // LS:29655
+      if (endptr == flags_token) { // LS:29656
+        flags = 0ul; // LS:29657
+      } // LS:29658
+    } // LS:29659
+  } // LS:29660
+  entry = &g_sampAssetModels[model_id]; // LS:29662 ADAPT g_runtime.samp_asset_models -> static array
+  was_present = entry->present != 0u; // LS:29663
+  memset(entry, 0, sizeof(*entry)); // LS:29664
+  entry->present = 1u; // LS:29665
+  entry->source = source; // LS:29666
+  entry->section = section; // LS:29667
+  entry->model_id = (int32_t)model_id; // LS:29668
+  entry->draw_distance = (float)draw_distance; // LS:29669
+  entry->flags = (uint32_t)flags; // LS:29670
+  samp_asset_copy_name_compat(entry->model_name, sizeof(entry->model_name), model_token); // LS:29671
+  samp_asset_copy_name_compat(entry->txd_name, sizeof(entry->txd_name), txd_token); // LS:29672
+  samp_asset_copy_name_compat(entry->anim_name, sizeof(entry->anim_name), anim_token); // LS:29673
+  if (!was_present) { // LS:29675
+    int32_t order_index = g_sampAssetModelOrderCount; // LS:29676
+    if (order_index >= 0 && order_index < (int32_t)SAMP_GTA_MODEL_INFO_COUNT) { // LS:29678
+      g_sampAssetModelOrder[order_index] = (int32_t)model_id; // LS:29679
+      g_sampAssetModelOrderCount = order_index + 1; // LS:29680
+    } // LS:29681 else-branch order_overflow log 29682-29686 NOT COPIED
+    ++g_sampAssetModelCount; // LS:29687
+    if (object_compat_model_plausible((int32_t)model_id)) { // LS:29688
+      ++g_sampAssetCustomModelCount; // LS:29689
+    } // LS:29690
+  } // LS:29691 empty model_name log 29692-29694 NOT COPIED
+} // LS:29696
+static void samp_asset_parse_ide_compat(const char *label, const char *relative_path, uint8_t source) { // LS:29698
+  uint8_t *data = NULL; // LS:29699
+  uint32_t size = 0u; // LS:29700
+  char *cursor = NULL; // LS:29701
+  uint8_t section = SAMP_ASSET_IDE_SECTION_UNKNOWN; // LS:29702
+  if (!samp_asset_read_text_file_compat(label, relative_path, &data, &size)) { // LS:29706
+    return; // LS:29707
+  } // LS:29708
+  cursor = (char *)data; // LS:29710
+  while (cursor != NULL && *cursor != '\0') { // LS:29711
+    char *line = cursor; // LS:29712
+    char *next = strchr(cursor, '\n'); // LS:29713
+    char *trimmed = NULL; // LS:29714
+    char lower[32]; // LS:29715
+    if (next != NULL) { // LS:29717
+      *next = '\0'; // LS:29718
+      cursor = next + 1; // LS:29719
+    } else { // LS:29720
+      cursor = NULL; // LS:29721
+    } // LS:29722
+    samp_asset_strip_comment_compat(line); // LS:29724
+    trimmed = samp_asset_trim_inplace_compat(line); // LS:29725
+    if (trimmed == NULL || *trimmed == '\0') { // LS:29726
+      continue; // LS:29727
+    } // LS:29728
+    samp_asset_copy_name_compat(lower, sizeof(lower), trimmed); // LS:29730
+    if (strcmp(lower, "objs") == 0) { // LS:29731
+      section = SAMP_ASSET_IDE_SECTION_OBJS; // LS:29732
+      continue; // LS:29733
+    } // LS:29734
+    if (strcmp(lower, "tobj") == 0) { // LS:29735
+      section = SAMP_ASSET_IDE_SECTION_TOBJ; // LS:29736
+      continue; // LS:29737
+    } // LS:29738
+    if (strcmp(lower, "anim") == 0) { // LS:29739
+      section = SAMP_ASSET_IDE_SECTION_ANIM; // LS:29740
+      continue; // LS:29741
+    } // LS:29742
+    if (strcmp(lower, "end") == 0) { // LS:29743
+      section = SAMP_ASSET_IDE_SECTION_UNKNOWN; // LS:29744
+      continue; // LS:29745
+    } // LS:29746
+    if (section == SAMP_ASSET_IDE_SECTION_OBJS || section == SAMP_ASSET_IDE_SECTION_TOBJ || // LS:29747
+        section == SAMP_ASSET_IDE_SECTION_ANIM) { // LS:29748
+      samp_asset_register_ide_line_compat(label, source, section, trimmed); // LS:29749
+    } // LS:29750
+  } // LS:29751 summary log 29753-29757 NOT COPIED, line_count/parsed_before only fed that log
+  free(data); // LS:29758 ADAPT HeapFree
+} // LS:29759
+static const samp_asset_model_entry_compat *samp_asset_model_lookup_compat(int32_t model) { // LS:29850
+  if (model < 0 || model >= (int32_t)SAMP_GTA_MODEL_INFO_COUNT) { // LS:29851
+    return NULL; // LS:29852
+  } // LS:29853
+  if (g_sampAssetModels[model].present == 0u) { // LS:29854
+    return NULL; // LS:29855
+  } // LS:29856
+  return &g_sampAssetModels[model]; // LS:29857
+} // LS:29858
+static void samp_asset_index_build_compat(void) { // LS:32078 ADAPT IDE half only, IMG parse 32098-32100 NOT COPIED
+  if (g_sampAssetIndexBuilt != 0) { // LS:32079 ADAPT InterlockedCompareExchange -> plain variable
+    return; // LS:32080
+  } // LS:32081
+  g_sampAssetIndexBuilt = 1; // LS:32079
+  memset(g_sampAssetModels, 0, sizeof(g_sampAssetModels)); // LS:32089
+  memset(g_sampAssetModelOrder, 0, sizeof(g_sampAssetModelOrder)); // LS:32090
+  g_sampAssetModelCount = 0; // LS:32093
+  g_sampAssetModelOrderCount = 0; // LS:32094
+  g_sampAssetCustomModelCount = 0; // LS:32095
+  samp_asset_parse_ide_compat("samp_ide", "SAMP/SAMP.ide", SAMP_ASSET_IDE_SOURCE_SAMP); // LS:32097 ADAPT path "SAMP\\samp.IDE" -> on-disk name under the game data folder
+  samp_asset_parse_ide_compat("custom_ide", "SAMP/CUSTOM.ide", SAMP_ASSET_IDE_SOURCE_CUSTOM); // LS:32098 ADAPT path "SAMP\\custom.IDE" -> on-disk name
+} // LS:32111 summary log and samp_asset_log_* calls 32104-32110 NOT COPIED
+static int samp_asset_model_is_indexed_compat(int32_t model) { // LS:29882
+  if (!object_compat_model_plausible(model)) { // LS:29883
+    return 0; // LS:29884
+  } // LS:29885
+  if (g_sampAssetIndexBuilt == 0) { // LS:29886 ADAPT InterlockedCompareExchange -> plain read
+    samp_asset_index_build_compat(); // LS:29887
+  } // LS:29888
+  return samp_asset_model_lookup_compat(model) != NULL; // LS:29889
+} // LS:29890
+static int object_compat_is_samp_custom_range_model(int32_t model) { // LS:7528
+  return model >= SAMP_OBJECT_COMPAT_SAMP_MODEL_MIN && model < (int32_t)SAMP_GTA_MODEL_INFO_COUNT; // LS:7529
+} // LS:7530
+static int object_compat_is_samp_custom_model(int32_t model) { // LS:7536
+  if (!object_compat_model_plausible(model)) { // LS:7537
+    return 0; // LS:7538
+  } // LS:7539
+  if (object_compat_is_samp_custom_range_model(model)) { // LS:7540
+    return 1; // LS:7541
+  } // LS:7542
+  return samp_asset_model_is_indexed_compat(model); // LS:7548 comment 7543-7547 (PROBE_TRACE + OBSERVED_037 + TODO_VERIFY) reported in the MAP
+} // LS:7549
+static int object_compat_model_available(int32_t model) { // LS:7740
+  CBaseModelInfo *model_info = (CBaseModelInfo *)object_compat_model_info_ptr(model); // LS:7741 ADAPT uintptr_t -> engine pointer (object_compat_model_info_ptr returns the accessor value)
+  if (model_info == NULL) { // LS:7744
+    return 0; // LS:7745
+  } // LS:7746
+  if (!object_compat_is_samp_custom_model(model)) { // LS:7747
+    return 1; // LS:7748
+  } // LS:7749
+  return model_info->GetHashKey() != 0u; // LS:7750-7754 ADAPT memory_is_readable_compat probe (VirtualQuery) SKIPPED; memcpy at offset 4 -> GetHashKey() BaseModelInfo.h:76
+} // LS:7755
 static void gta_streaming_request_model_compat(int32_t model_id, int32_t flags) { // LS:38873
   typedef void(*gta_streaming_request_model_fn)(int32_t, int32_t); // LS:38874 ADAPT:src/Game/Renderer/Streaming.h:177
   gta_streaming_request_model_fn request_model = // LS:38875
@@ -3695,7 +4064,7 @@ void SampNetTick()
         if (on && !g_sampPed[i])
         {
             int m = skin;
-            if (!(m >= 0 && m <= 311 && CModelInfo::GetModelInfo(m))) continue; // LS:17976,15899 ADAPT:src/Game/ModelInfo/ModelInfo.h:100
+            if (!(m >= 0 && m <= 311 && object_compat_model_available(m))) continue; // LS:17976,15899 ADAPT:src/Game/ModelInfo/ModelInfo.h:100 SAMPIDX_V1 gate = LS:7740-7755 (custom-model key check, index from SAMP.ide)
             CStreaming::RequestModel(m, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); // LS:17991,1087 ADAPT:src/Game/Renderer/streaming.cpp:778 flags 0x06=Streaming.h:19-20
             CStreaming::LoadAllRequestedModels(false); // LS:17992 ADAPT:src/Game/Renderer/streaming.cpp:1638
             { char cb[64]; snprintf(cb, sizeof(cb), "addped begin p=%d m=%d s=%d", i, m, skin); SampCrumb(cb); }

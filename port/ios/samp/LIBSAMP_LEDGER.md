@@ -156,9 +156,9 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 7471 | textdraw_compat_update_from_snapshot | TODO |
 | 7520 | object_compat_id_valid | TODO |
 | 7524 | object_compat_model_plausible | TODO |
-| 7528 | object_compat_is_samp_custom_range_model | TODO |
+| 7528 | object_compat_is_samp_custom_range_model | COPIED (awaiting test), SAMPIDX_V1, SAME |
 | 7532 | object_compat_is_samp_custom_low_range_model | TODO |
-| 7536 | object_compat_is_samp_custom_model | TODO |
+| 7536 | object_compat_is_samp_custom_model | COPIED (awaiting test), SAMPIDX_V1; comment 7543-7547 (PROBE_TRACE + OBSERVED_037 + TODO_VERIFY) reported, not copied |
 | 7551 | object_compat_model_info_ptr | TODO |
 | 7567 | object_compat_streaming_load_state_name | TODO |
 | 7584 | object_compat_read_streaming_info_snapshot | TODO |
@@ -166,7 +166,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 7668 | object_compat_model_info_storage_name | TODO |
 | 7683 | object_compat_log_model_streaming_snapshot | TODO |
 | 7732 | object_compat_model_stream_ready | TODO |
-| 7740 | object_compat_model_available | TODO |
+| 7740 | object_compat_model_available | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: 7750-7752 VirtualQuery probe SKIPPED, 7753-7754 raw read at offset 4 -> GetHashKey() (BaseModelInfo.h:76); m_hashKey offset 4 and skin hash keys non-zero NOT CHECKED |
 | 7757 | object_compat_model_col_model_ptr | TODO |
 | 7769 | object_compat_model_col_model_available | TODO |
 | 7781 | object_compat_decrement_pending_count | TODO |
@@ -440,7 +440,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 17699 | remote_player_compat_destroy_gta_player | TODO |
 | 17778 | remote_player_compat_create_gta_player | TODO |
 | 17881 | remote_player_compat_destroy_slot | TODO |
-| 17953 | remote_player_compat_create_slot | TESTED, REMOTEINT_V1 interior link only (18017-18018); SKINCREATE_V1 ADAPTED (awaiting test): 17976-17982 skin gate (15899) -> GetModelInfo (ModelInfo.h:100), 17991 request flags 0x06 (1087) -> RequestModel (streaming.cpp:778), 17992 -> LoadAllRequestedModels(false) (streaming.cpp:1638); PORT-ONLY skin swap to 7, ped/IMG gate, 3 s fallback and skin upgrade removed; open: gates 17960-17975 and 17983-17989 NOT COPIED, 17976 return 0 is a continue in the port loop (DIFFERENT), 17977-17980 blocked log NOT COPIED, object_compat_model_available custom-model key check (7747-7754) NOT CHECKED, 17994+ NOT MAPPED, interior source/gate DIFFERENT, 0173 heading DIFFERENT, other creation paths NOT CHECKED; see ledger_maps |
+| 17953 | remote_player_compat_create_slot | TESTED, REMOTEINT_V1 interior link only (18017-18018); SKINCREATE_V1 ADAPTED (awaiting test): 17976-17982 skin gate (15899) -> GetModelInfo (ModelInfo.h:100), 17991 request flags 0x06 (1087) -> RequestModel (streaming.cpp:778), 17992 -> LoadAllRequestedModels(false) (streaming.cpp:1638); PORT-ONLY skin swap to 7, ped/IMG gate, 3 s fallback and skin upgrade removed; open: gates 17960-17975 and 17983-17989 NOT COPIED, 17976 return 0 is a continue in the port loop (DIFFERENT), 17977-17980 blocked log NOT COPIED, object_compat_model_available key check 7747-7754 COPIED as SAMPIDX_V1 (gate on SampGame.inc uses it; awaiting test), 17994+ NOT MAPPED, interior source/gate DIFFERENT, 0173 heading DIFFERENT, other creation paths NOT CHECKED; see ledger_maps |
 | 18073 | remote_player_compat_queue_add | TODO |
 | 18114 | remote_player_compat_apply_event | TODO |
 | 18128 | remote_player_compat_clamp_speed_component | TODO |
@@ -692,22 +692,22 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 29369 | samp_asset_archive_label_compat | TODO |
 | 29382 | samp_asset_ide_source_label_compat | TODO |
 | 29393 | samp_asset_section_label_compat | TODO |
-| 29406 | samp_asset_trim_inplace_compat | TODO |
-| 29423 | samp_asset_copy_name_compat | TODO |
+| 29406 | samp_asset_trim_inplace_compat | COPIED (awaiting test), SAMPIDX_V1 |
+| 29423 | samp_asset_copy_name_compat | COPIED (awaiting test), SAMPIDX_V1 |
 | 29445 | samp_asset_name_equal_compat | TODO |
-| 29464 | samp_asset_read_exact_compat | TODO |
-| 29482 | samp_asset_open_read_compat | TODO |
-| 29513 | samp_asset_read_text_file_compat | TODO |
-| 29565 | samp_asset_strip_comment_compat | TODO |
-| 29585 | samp_asset_next_csv_token_compat | TODO |
-| 29610 | samp_asset_register_ide_line_compat | TODO |
-| 29698 | samp_asset_parse_ide_compat | TODO |
+| 29464 | samp_asset_read_exact_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: read_file -> read(2) |
+| 29482 | samp_asset_open_read_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: create_file_a -> open(2), path from CFileMgr root, error trace 29501-29503 NOT COPIED |
+| 29513 | samp_asset_read_text_file_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: GetFileSize -> fstat, HeapAlloc/HeapFree -> calloc/free, 1 MB limit kept, 3 trace logs NOT COPIED |
+| 29565 | samp_asset_strip_comment_compat | COPIED (awaiting test), SAMPIDX_V1 |
+| 29585 | samp_asset_next_csv_token_compat | COPIED (awaiting test), SAMPIDX_V1 |
+| 29610 | samp_asset_register_ide_line_compat | COPIED (awaiting test), SAMPIDX_V1, 3 trace logs NOT COPIED |
+| 29698 | samp_asset_parse_ide_compat | COPIED (awaiting test), SAMPIDX_V1, summary log and line/new-model counters for it NOT COPIED |
 | 29761 | samp_asset_register_img_entry_compat | TODO |
 | 29785 | samp_asset_parse_img_compat | TODO |
-| 29850 | samp_asset_model_lookup_compat | TODO |
+| 29850 | samp_asset_model_lookup_compat | COPIED (awaiting test), SAMPIDX_V1 |
 | 29860 | samp_asset_registration_model_blocked_compat | TODO |
 | 29867 | samp_asset_registration_block_model_compat | TODO |
-| 29882 | samp_asset_model_is_indexed_compat | TODO |
+| 29882 | samp_asset_model_is_indexed_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: Interlocked -> plain variable, no lock |
 | 29892 | samp_asset_find_img_entry_compat | TODO |
 | 29911 | samp_asset_make_ext_name_compat | TODO |
 | 29926 | samp_asset_describe_file_compat | TODO |
@@ -761,7 +761,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 31982 | samp_asset_model_describe_compat | TODO |
 | 32017 | samp_asset_log_interesting_models_compat | TODO |
 | 32030 | samp_asset_log_custom_model_gate_compat | TODO |
-| 32078 | samp_asset_index_build_compat | TODO |
+| 32078 | samp_asset_index_build_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: IDE half only (IMG parse 32098-32100, summary log, samp_asset_log_* NOT COPIED), SAMP/SAMP.ide and SAMP/CUSTOM.ide under CFileMgr root |
 | 32113 | resolve_module_proc | TODO |
 | 32142 | copy_cmd_token | TODO |
 | 32164 | parse_u16 | TODO |

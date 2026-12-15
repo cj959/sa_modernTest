@@ -926,7 +926,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 38774 | gta_script_command_va_compat | TODO |
 | 38853 | gta_script_command_compat | TODO |
 | 38863 | gta_script_command_condition_compat | TODO |
-| 38873 | gta_streaming_request_model_compat | TODO |
+| 38873 | gta_streaming_request_model_compat | COPIED (awaiting test): STREAMREQ_V1 ADAPTED (user approved 2026-12-14, items A+B): 38882 via helpers 7524-7526 and 7551-7565 -> CModelInfo::GetModelInfo (ModelInfo.h:102; ms_modelInfoPtrs is private), 38874-38876 and 38889 -> CStreaming::RequestModel (streaming.cpp:778). DIFFERENT: __cdecl dropped, 7552 pointer local and 7563-7564 merged into one return, trace 38884-38886 not copied (no port logger approved). Wrapper has no callers yet (callers are separate rows). NOT CHECKED: that 0x4087E0 is CStreaming::RequestModel, compile, runtime |
 | 38892 | gta_streaming_request_resource_compat | TODO |
 | 38909 | gta_streaming_load_all_requested_compat | TODO |
 | 38917 | gta_prepare_scene_at_compat | TODO: mapped, no code change; 38952 04E4 at SampGame.inc:2830; skin and LoadAll arms (38918-38948) MISSING, unreachable (all callers pass -1); traces MISSING; preconnect caller NOT FOUND; see ledger_maps |

@@ -3248,6 +3248,30 @@ static int gta_entity_teleport_compat(CPed *entity, float x, float y, float z) /
     } // LS:40677
     return (method_called || direct_ok) ? 1 : 0; // LS:40678
 } // LS:40679
+#define SAMP_GTA_MODEL_INFO_COUNT 20000u // LS:1183 ADAPT:src/Game/ModelInfo/ModelInfo.h:32
+static int object_compat_model_plausible(int32_t model) { // LS:7524
+  return model >= 0 && model < (int32_t)SAMP_GTA_MODEL_INFO_COUNT; // LS:7525
+} // LS:7526
+static uintptr_t object_compat_model_info_ptr(int32_t model) { // LS:7551
+  if (!object_compat_model_plausible(model)) { // LS:7554
+    return 0u; // LS:7555
+  } // LS:7556
+  return (uintptr_t)CModelInfo::GetModelInfo(model); // LS:7563 LS:7564 ADAPT:src/Game/ModelInfo/ModelInfo.h:102
+} // LS:7565
+static void gta_streaming_request_model_compat(int32_t model_id, int32_t flags) { // LS:38873
+  typedef void(*gta_streaming_request_model_fn)(int32_t, int32_t); // LS:38874 ADAPT:src/Game/Renderer/Streaming.h:177
+  gta_streaming_request_model_fn request_model = // LS:38875
+      (gta_streaming_request_model_fn)CStreaming::RequestModel; // LS:38876 ADAPT:src/Game/Renderer/streaming.cpp:778
+  uintptr_t model_info = 0u; // LS:38877
+  if (model_id < 0) { // LS:38879
+    return; // LS:38880
+  } // LS:38881
+  model_info = object_compat_model_info_ptr(model_id); // LS:38882
+  if (model_info == 0u) { // LS:38883
+    return; // LS:38887
+  } // LS:38888
+  request_model(model_id, flags); // LS:38889
+} // LS:38890
 #include "../IOP/cdstream/CdStream.h" // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 #include "../ModelInfo/ModelInfo.h" // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 #include "../Buildings/Building.h" // PORT-ONLY WORLDDIAG_V1 POOLINC_V1 ENGINE:src/Game/Templates/Pool.h:27

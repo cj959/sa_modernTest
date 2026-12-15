@@ -754,7 +754,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 31684 | samp_asset_process_pending_registrations_compat | TODO |
 | 31826 | samp_asset_warm_custom_assets_compat | TODO |
 | 31857 | samp_asset_custom_proxy_enabled_compat | TODO |
-| 31874 | local_spawn_skin_apply_enabled_compat | TODO |
+| 31874 | local_spawn_skin_apply_enabled_compat | TODO: mapped in ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md (SKINMAP_V1), port has no env gate and behaves as the libsamp default (enabled); no code change |
 | 31891 | class_selection_skin_apply_enabled_compat | TODO |
 | 31908 | samp_asset_custom_proxy_model_compat | TODO |
 | 31964 | samp_asset_custom_model_skip_reason_compat | TODO |
@@ -883,7 +883,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 35978 | gta_player_ped_trace_atomic_cb_compat | TODO |
 | 36016 | gta_player_ped_trace_render_clump_compat | TODO |
 | 36070 | gta_player_ped_set_initial_state_compat | TODO |
-| 36147 | gta_player_ped_set_loaded_model_direct_compat | TODO (SKINVOICE_V1: only 36328-36329 copied, see row 39583; SKINANIM_V1 PORT-ONLY in PlayerPed.cpp ProcessAnimGroups, skin anims for non-CJ local player, no libsamp source found; rest not mapped); SKINANIM_V2 PORT-ONLY (approved, awaiting test): non-CJ skin also uses model group for 2-handed weapons; SKINSPEED_V1 PORT-ONLY (approved 2026-12-13, awaiting test): non-CJ local skin walk/run/sprint/start-walk animation speed = CJ root speed / skin root speed (end keyframe Y / total time), SetRealMoveAnim in PlayerPed.cpp; NOT CHECKED: compile, runtime, X-extracting clips, remote players; SKINSPEED_V2 PORT-ONLY (user chose option 1 on 2026-12-13, TESTED: user said it works and looks clean): V1 animation-speed block removed (looked sped up), the ratio now scales m_vecCurrentVelocity in CPed::CalculateNewVelocity (Ped.cpp) for the local player only, PED_IDLE/PED_ATTACK, walk/run/sprint move state; NOT CHECKED: compile, runtime, foot slide, shooting while moving |
+| 36147 | gta_player_ped_set_loaded_model_direct_compat | TODO (SKINMAP_V1: MAP stored ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md, port applies the skin through SampApplyLocalLook SampGame.inc:2671-2736; S1 follow task NOT FOUND, S2 x86 clothes guard NOT CHECKED, S3 model write redundant per Entity.cpp:149, none patched; SKINVOICE_V1: only 36328-36329 copied, see row 39583; SKINANIM_V1 PORT-ONLY in PlayerPed.cpp ProcessAnimGroups, skin anims for non-CJ local player, no libsamp source found; rest not mapped); SKINANIM_V2 PORT-ONLY (approved, awaiting test): non-CJ skin also uses model group for 2-handed weapons; SKINSPEED_V1 PORT-ONLY (approved 2026-12-13, awaiting test): non-CJ local skin walk/run/sprint/start-walk animation speed = CJ root speed / skin root speed (end keyframe Y / total time), SetRealMoveAnim in PlayerPed.cpp; NOT CHECKED: compile, runtime, X-extracting clips, remote players; SKINSPEED_V2 PORT-ONLY (user chose option 1 on 2026-12-13, TESTED: user said it works and looks clean): V1 animation-speed block removed (looked sped up), the ratio now scales m_vecCurrentVelocity in CPed::CalculateNewVelocity (Ped.cpp) for the local player only, PED_IDLE/PED_ATTACK, walk/run/sprint move state; NOT CHECKED: compile, runtime, foot slide, shooting while moving |
 | 36356 | gta_local_set_skin_compat | TODO |
 | 36372 | gta_remote_player_set_skin_compat | TODO |
 | 36477 | rpc_target_is_local_compat | TODO |

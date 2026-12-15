@@ -761,7 +761,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 31982 | samp_asset_model_describe_compat | TODO |
 | 32017 | samp_asset_log_interesting_models_compat | TODO |
 | 32030 | samp_asset_log_custom_model_gate_compat | TODO |
-| 32078 | samp_asset_index_build_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: IDE half only (IMG parse 32098-32100, summary log, samp_asset_log_* NOT COPIED), SAMP/SAMP.ide and SAMP/CUSTOM.ide under CFileMgr root |
+| 32078 | samp_asset_index_build_compat | COPIED (awaiting test), SAMPIDX_V1 + SAMPIMG_V1 ADAPTED: IDE and IMG parse (true lines 32098-32102; the old note said 32098-32100), counters and img memset reset 32090, 32095-32096; paths SAMP/SAMP.ide, CUSTOM.ide, SAMP.img, custom.img, SAMPCOL.img (on-disk spelling) under CFileMgr root; 32091 blocked-models memset (array not in port, row 29860), summary 32104-32108 and samp_asset_log_* 32109-32110 NOT COPIED; LS tags of 7 existing lines corrected by one number; libsamp comment 32083-32087 says this index does not register models with the game; MAP ledger_maps/samp_asset_index_build_compat.md |
 | 32113 | resolve_module_proc | TODO |
 | 32142 | copy_cmd_token | TODO |
 | 32164 | parse_u16 | TODO |

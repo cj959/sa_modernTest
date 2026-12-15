@@ -702,7 +702,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 29585 | samp_asset_next_csv_token_compat | COPIED (awaiting test), SAMPIDX_V1 |
 | 29610 | samp_asset_register_ide_line_compat | COPIED (awaiting test), SAMPIDX_V1, 3 trace logs NOT COPIED |
 | 29698 | samp_asset_parse_ide_compat | COPIED (awaiting test), SAMPIDX_V1, summary log and line/new-model counters for it NOT COPIED |
-| 29761 | samp_asset_register_img_entry_compat | TODO |
+| 29761 | samp_asset_register_img_entry_compat | COPIED (awaiting test), SAMPIMG_V1 ADAPTED: 29763, 29769, 29772, 29779, 29781 g_runtime members -> static g_sampAssetImg* (LONG -> int32_t), 44 B x 8192 = 352 KB not measured; no caller until samp_asset_parse_img_compat (29785); counter reset in 32078+ NOT COPIED; MAP ledger_maps/samp_asset_register_img_entry_compat.md |
 | 29785 | samp_asset_parse_img_compat | TODO |
 | 29850 | samp_asset_model_lookup_compat | COPIED (awaiting test), SAMPIDX_V1 |
 | 29860 | samp_asset_registration_model_blocked_compat | TODO |

@@ -2867,7 +2867,7 @@ extern "C" void samp_ios_tick()
     if (g_step == 1 && g_ui_cmd) { int uc = g_ui_cmd; g_ui_cmd = 0; if (uc == 1) samp_raknet_client_request_class_delta(g_c, -1); else if (uc == 2) samp_raknet_client_request_class_delta(g_c, 1); else if (uc == 3) { int rc = samp_raknet_client_request_spawn(g_c); if (rc == 0) spawnAsked = 1; char cb[48]; snprintf(cb, sizeof(cb), "spawn request rc=%d", rc); samp_ios_crumb(cb); } }
     if (g_snap && samp_raknet_client_get_rpc_probe_snapshot(g_c, g_snap) == 0)
     {
-        if (g_step == 1 && spawnAsked && (g_snap->flags & SAMP_RAKNET_RPC_FLAG_REQUEST_SPAWN_REPLY) && (g_snap->request_spawn_outcome == 1 || g_snap->request_spawn_outcome == 2))
+        if (g_step == 1 && (g_snap->flags & SAMP_RAKNET_RPC_FLAG_REQUEST_SPAWN_REPLY) && (g_snap->request_spawn_outcome == 1 || g_snap->request_spawn_outcome == 2)) // LS:45858 LS:45859 SPAWNASK_V1 (removes the PORT-ONLY spawnAsked gate; g_step == 1 stays PORT-ONLY)
         {
             spawnAsked = 0;
             g_step = 3;

@@ -3678,7 +3678,6 @@ void SampNetTick()
         int on = samp_ios_remote(i, pos, &rot, &skin);
         if (g_sampNoPeds) on = 0;
         static int pedModel[1000];
-        static int pedWant[1000]; static signed char skOk[312]; static double upAt[1000]; // SKINUPGRADE
         static unsigned pedGen[1000]; // LIFECYCLE
         if (g_sampPed[i] && !SampPedAlive(g_sampPed[i], pedModel[i]))
         {
@@ -3693,51 +3692,12 @@ void SampNetTick()
             delete g_sampPed[i];
             g_sampPed[i] = NULL;
         }
-        // SKINUPGRADE: ped spawned with fallback skin; swap to the real skin once it streams in (non-blocking)
-        if (on && g_sampPed[i] && pedWant[i] > 0 && pedWant[i] != pedModel[i])
-        {
-            if (CStreaming::HasModelLoaded(pedWant[i]))
-            {
-                SampCrumb("skin upgrade");
-                CWorld::Remove(g_sampPed[i]);
-                delete g_sampPed[i];
-                g_sampPed[i] = NULL;
-                pedWant[i] = 0;
-            }
-            else
-            {
-                double upNow = SampClock();
-                if (upNow - upAt[i] > 1.0) { upAt[i] = upNow; CStreaming::RequestModel(pedWant[i], STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); }
-            }
-        }
         if (on && !g_sampPed[i])
         {
             int m = skin;
-            if (m <= 0 || m > 311 || m == 74 || (m >= 290 && m <= 299 && !SampSpecialSkin(m))) m = 7;
-            int mWant = m;
-            if (!CStreaming::HasModelLoaded(m))
-            {
-                static double reqAt[312];
-                double nowR = SampClock() + 1.0;
-                if (reqAt[m] == 0.0)
-                {
-                    reqAt[m] = nowR;
-                    { char cb[64]; snprintf(cb, sizeof(cb), "skin load begin p=%d m=%d", i, m); SampCrumb(cb); }
-                    // SKINCHECK: only request a ped model that has model info and is in the IMG
-                    CBaseModelInfo *smi = CModelInfo::GetModelInfo(m);
-                    int sped = smi && smi->GetModelType() == MI_TYPE_PED;
-                    int scd = CStreaming::IsObjectInCdImage(m) ? 1 : 0;
-                    { char cb[96]; snprintf(cb, sizeof(cb), "skin check m=%d ped=%d cd=%d txd=%d anim=%d", m, sped, scd, smi ? (int)smi->GetTexDictionary() : -1, smi ? (int)smi->GetAnimFileIndex() : -1); SampCrumb(cb); }
-                    // SKINGATE (libsamp remote_player_compat_skin_valid): 0..311, not 74, ped type, in IMG
-                    if (sped && scd && m >= 0 && m <= 311 && m != 74) { skOk[m] = 1; CStreaming::RequestModel(m, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); }
-                    else { skOk[m] = 2; reqAt[m] = 0.0; m = 0; SampCrumb("skin gate: not streamable, fallback 0 now"); }
-                    // SKINASYNC: no blocking load here, normal streaming loads the model
-                    SampCrumb("skin requested");
-                }
-                if (nowR - reqAt[m] < 3.0 || !CStreaming::HasModelLoaded(0)) continue;
-                reqAt[m] = 0.0;
-                m = 0; SampCrumb("skin fallback");
-            }
+            if (!(m >= 0 && m <= 311 && CModelInfo::GetModelInfo(m))) continue; // LS:17976,15899 ADAPT:src/Game/ModelInfo/ModelInfo.h:100
+            CStreaming::RequestModel(m, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); // LS:17991,1087 ADAPT:src/Game/Renderer/streaming.cpp:778 flags 0x06=Streaming.h:19-20
+            CStreaming::LoadAllRequestedModels(false); // LS:17992 ADAPT:src/Game/Renderer/streaming.cpp:1638
             { char cb[64]; snprintf(cb, sizeof(cb), "addped begin p=%d m=%d s=%d", i, m, skin); SampCrumb(cb); }
             g_sampPed[i] = CPopulation::AddPed(PEDTYPE_CIVMALE, m, CVector(pos[0], pos[1], pos[2]), false);
             if (g_sampPed[i])
@@ -3746,7 +3706,6 @@ void SampNetTick()
                 int ri = samp_ios_interior(); // LS:18017
                 if (ri > 0) g_sampPed[i]->SetAreaCode(ri); // LS:18017-18018 REMOTEINT_V1 (0860 = script11.cpp:976-979)
                 pedModel[i] = m;
-                pedWant[i] = (m != mWant && skOk[mWant] == 1) ? mWant : 0;
                 pedGen[i] = samp_ios_remote_gen(i);
             }
             SampCrumb("addped done");

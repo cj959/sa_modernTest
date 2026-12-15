@@ -97,6 +97,7 @@ static uint32_t g_tagSeq = 0;
 static uint32_t g_ev_seq = 0, g_mv_seq = 0, g_pos_seq = 0;
 static uint32_t g_face_seq = 0; static float g_face_ang = 0.0f; static int g_face_dirty = 0; // LS:46648-46651 FACING_V1
 static int g_spawned = 0, g_lp_dirty = 0;
+static int g_spawnfin = 0; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
 static float g_lp[4];
 static float g_tgt[4];
 static int g_tgt_on = 0, g_world = 0;
@@ -965,6 +966,9 @@ static void SampProcessRemote()
         g_lp[2] += 1.0f;
         g_lp[3] = s->spawn_rotation;
         g_lp_dirty = 1;
+        g_spawnfin = 1; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+        g_pos_seq = s->player_pos_seq; // LS:46513-46514
+        g_face_seq = s->player_facing_seq; // LS:46515-46516
     }
 }
 
@@ -2007,6 +2011,14 @@ extern "C" int samp_ios_spawn_point(float *out)
     out[3] = g_snap->spawn_rotation;
     return 1;
 }
+extern "C" int samp_ios_spawnfin_take(float *out) // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+{ // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+    int r = g_spawnfin; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+    g_spawnfin = 0; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+    memcpy(out, g_snap->spawn_pos, 12); // LS:45886
+    out[3] = g_snap->spawn_rotation; // LS:45887
+    return r; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+} // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
 extern "C" void samp_ios_send_respawn()
 {
     if (!g_c || g_step < 3 || !samp_raknet_client_is_connected(g_c)) return;

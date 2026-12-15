@@ -3326,6 +3326,44 @@ static void samp_asset_copy_name_compat(char *out, size_t out_size, const char *
   } // LS:29441
   out[i] = '\0'; // LS:29442
 } // LS:29443
+#define SAMP_ASSET_IMG_INDEX_MAX 8192u // LS:1199
+#define SAMP_ASSET_ARCHIVE_UNKNOWN 0u // LS:1206
+#define SAMP_ASSET_ARCHIVE_SAMP_IMG 1u // LS:1207
+#define SAMP_ASSET_ARCHIVE_CUSTOM_IMG 2u // LS:1208
+#define SAMP_ASSET_ARCHIVE_SAMPCOL_IMG 3u // LS:1209
+typedef struct samp_asset_img_entry_compat { // LS:1981
+  uint8_t present; // LS:1982
+  uint8_t archive; // LS:1983
+  uint16_t reserved; // LS:1984
+  uint32_t offset_sectors; // LS:1985
+  uint32_t size_sectors; // LS:1986
+  char name[SAMP_ASSET_NAME_BYTES]; // LS:1987
+} samp_asset_img_entry_compat; // LS:1988
+static int32_t g_sampAssetImgEntryCount; // LS:3075 ADAPT:static storage replaces g_runtime member (LONG -> int32_t), no engine file
+static int32_t g_sampAssetColEntryCount; // LS:3076 ADAPT:static storage replaces g_runtime member (LONG -> int32_t), no engine file
+static samp_asset_img_entry_compat g_sampAssetImgEntries[SAMP_ASSET_IMG_INDEX_MAX]; // LS:3223 ADAPT:static storage replaces g_runtime member, 44 bytes x 8192 = 352 KB, no engine file
+static void samp_asset_register_img_entry_compat(uint8_t archive, uint32_t offset_sectors, uint32_t size_sectors, // LS:29761
+                                                 const char *name) { // LS:29762
+  int32_t index = g_sampAssetImgEntryCount; // LS:29763 ADAPT:g_runtime member -> static, LONG -> int32_t, no engine file
+  samp_asset_img_entry_compat *entry = NULL; // LS:29764
+  if (name == NULL || *name == '\0') { // LS:29766
+    return; // LS:29767
+  } // LS:29768
+  if (index < 0 || index >= (int32_t)SAMP_ASSET_IMG_INDEX_MAX) { // LS:29769 ADAPT:LONG -> int32_t cast, no engine file
+    return; // LS:29770
+  } // LS:29771
+  entry = &g_sampAssetImgEntries[index]; // LS:29772 ADAPT:g_runtime member -> static, no engine file
+  memset(entry, 0, sizeof(*entry)); // LS:29773
+  entry->present = 1u; // LS:29774
+  entry->archive = archive; // LS:29775
+  entry->offset_sectors = offset_sectors; // LS:29776
+  entry->size_sectors = size_sectors; // LS:29777
+  samp_asset_copy_name_compat(entry->name, sizeof(entry->name), name); // LS:29778
+  ++g_sampAssetImgEntryCount; // LS:29779 ADAPT:g_runtime member -> static, no engine file
+  if (archive == SAMP_ASSET_ARCHIVE_SAMPCOL_IMG) { // LS:29780
+    ++g_sampAssetColEntryCount; // LS:29781 ADAPT:g_runtime member -> static, no engine file
+  } // LS:29782
+} // LS:29783
 static int samp_asset_build_path_compat(const char *relative_path, char *out_path, size_t out_path_size) { // PORT-ONLY replaces build_module_relative_path LS:29286-29302
   const char *root = CFileMgr::GetRootDirectory(); // ENGINE:src/Game/Core/FileMgr.h:51 (getcwd at start + trailing backslash, FileMgr.cpp:26-30)
   size_t len = 0u;

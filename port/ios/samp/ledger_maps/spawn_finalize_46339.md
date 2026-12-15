@@ -8,13 +8,13 @@ Flag: PORT-ONLY SPAWNFIN (g_spawnfin samp_net_ios.cpp:100, set samp_net_ios.cpp:
 | libsamp line | statement (verbatim) | status | port line / reason |
 |---|---|---|---|
 | 46339 | `if (ped != 0u && spawn_ready && has_spawn_info && spawn_info_seq != 0 && spawn_info_seq != finalized_spawn_seq) {` | DIFFERENT | port gate samp_net_ios.cpp:960 `if (!g_spawned && g_step >= 3)`; equivalence to libsamp gate NOT CHECKED, not substituted |
-| 46340 | `const uint8_t no_fade_patch[3] = {0xC2u, 0x08u, 0x00u};` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
-| 46341 | `float health = 100.0f;` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
-| 46342 | `int32_t spawn_skin = g_runtime.raknet_spawn_skin;` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
-| 46343 | `uintptr_t spawn_skin_model_info = object_compat_model_info_ptr(spawn_skin);` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
-| 46344 | `int spawn_skin_apply = spawn_skin >= 0 && spawn_skin_model_info != 0u &&` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
-| 46345 | `local_spawn_skin_apply_enabled_compat();` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
-| 46346 | `int spawn_skin_applied = 0;` | MISSING | skin (item I) and no_fade patch (item G, x86 bytes, SKIPPED rule 6) locals |
+| 46340 | `const uint8_t no_fade_patch[3] = {0xC2u, 0x08u, 0x00u};` | SKIPPED | item G no_fade patch, x86 bytes (rule 6) |
+| 46341 | `float health = 100.0f;` | MISSING | health local, only used by 46380 |
+| 46342 | `int32_t spawn_skin = g_runtime.raknet_spawn_skin;` | DIFFERENT | spawn skin: port queues it at samp_net_ios.cpp:1638-1661 (limits 0..311, not 74 at :1651), applied by SampApplyLocalLook SampGame.inc:2671-2736; model-info and env gate 31874 see ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md |
+| 46343 | `uintptr_t spawn_skin_model_info = object_compat_model_info_ptr(spawn_skin);` | DIFFERENT | spawn skin: port queues it at samp_net_ios.cpp:1638-1661 (limits 0..311, not 74 at :1651), applied by SampApplyLocalLook SampGame.inc:2671-2736; model-info and env gate 31874 see ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md |
+| 46344 | `int spawn_skin_apply = spawn_skin >= 0 && spawn_skin_model_info != 0u &&` | DIFFERENT | spawn skin: port queues it at samp_net_ios.cpp:1638-1661 (limits 0..311, not 74 at :1651), applied by SampApplyLocalLook SampGame.inc:2671-2736; model-info and env gate 31874 see ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md |
+| 46345 | `local_spawn_skin_apply_enabled_compat();` | DIFFERENT | spawn skin: port queues it at samp_net_ios.cpp:1638-1661 (limits 0..311, not 74 at :1651), applied by SampApplyLocalLook SampGame.inc:2671-2736; model-info and env gate 31874 see ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md |
+| 46346 | `int spawn_skin_applied = 0;` | DIFFERENT | spawn skin: port queues it at samp_net_ios.cpp:1638-1661 (limits 0..311, not 74 at :1651), applied by SampApplyLocalLook SampGame.inc:2671-2736; model-info and env gate 31874 see ledger_maps/gta_player_ped_set_loaded_model_direct_compat.md |
 | 46353 | `g_runtime.object_create_hold_until_tick = GetTickCount() + SAMP_OBJECT_COMPAT_POST_SPAWN_HOLD_MS;` | MISSING | item E, object hold and scene flags, no port mechanism |
 | 46354 | `InterlockedExchange(&g_runtime.mp_session_class_scene_player_pos_seq, 0);` | MISSING | item E, object hold and scene flags, no port mechanism |
 | 46355 | `InterlockedExchange(&g_runtime.mp_session_scene_loaded, 0);` | MISSING | item E, object hold and scene flags, no port mechanism |
@@ -66,11 +66,11 @@ Flag: PORT-ONLY SPAWNFIN (g_spawnfin samp_net_ios.cpp:100, set samp_net_ios.cpp:
 | 46427 | `(double)target_angle);` | SKIPPED | trace log |
 | 46428 | `(void)gta_refresh_streaming_at_compat("spawn", target_pos[0], target_pos[1]);` | DIFFERENT | port RefreshStreamingAt equivalent exists (RequestCollision, SampGame.inc:3594); line by line NOT CHECKED |
 | 46429 | `(void)gta_restart_if_wasted_at_compat("spawn", target_pos[0], target_pos[1], target_pos[2], target_angle);` | DIFFERENT (ADAPTED) | 0x016C is index 364 COMMAND_ADD_HOSPITAL_RESTART (commands.h:373); body script2.cpp:257-265 copied at SampGame.inc:3599-3607 (helper 38982-38992 line 38983); args from samp_net_ios.cpp:2020-2021 via take, NOT target_pos; trace 38989 SKIPPED |
-| 46430 | `if (spawn_skin_apply) {` | MISSING | item I spawn skin |
-| 46431 | `spawn_skin_applied =` | MISSING | item I spawn skin |
-| 46432 | `gta_player_ped_set_loaded_model_direct_compat(` | MISSING | item I spawn skin |
-| 46433 | `ped, spawn_skin, "spawn_skin");` | MISSING | item I spawn skin |
-| 46434 | `}` | MISSING | item I spawn skin |
+| 46430 | `if (spawn_skin_apply) {` | DIFFERENT | corrected 2026-12-14: port applies the spawn skin through SampApplyLocalLook SampGame.inc:2695-2733 (request, wait, DeleteRwObject, SetModelIndex), not at finalize time; order vs A/B/C NOT CHECKED; see skin MAP |
+| 46431 | `spawn_skin_applied =` | DIFFERENT | corrected 2026-12-14: port applies the spawn skin through SampApplyLocalLook SampGame.inc:2695-2733 (request, wait, DeleteRwObject, SetModelIndex), not at finalize time; order vs A/B/C NOT CHECKED; see skin MAP |
+| 46432 | `gta_player_ped_set_loaded_model_direct_compat(` | DIFFERENT | corrected 2026-12-14: port applies the spawn skin through SampApplyLocalLook SampGame.inc:2695-2733 (request, wait, DeleteRwObject, SetModelIndex), not at finalize time; order vs A/B/C NOT CHECKED; see skin MAP |
+| 46433 | `ped, spawn_skin, "spawn_skin");` | DIFFERENT | corrected 2026-12-14: port applies the spawn skin through SampApplyLocalLook SampGame.inc:2695-2733 (request, wait, DeleteRwObject, SetModelIndex), not at finalize time; order vs A/B/C NOT CHECKED; see skin MAP |
+| 46434 | `}` | DIFFERENT | corrected 2026-12-14: port applies the spawn skin through SampApplyLocalLook SampGame.inc:2695-2733 (request, wait, DeleteRwObject, SetModelIndex), not at finalize time; order vs A/B/C NOT CHECKED; see skin MAP |
 | 46435 | `runtime_tracef("mp_session_bridge: spawn_stream_end seq=%ld", (long)spawn_info_seq);` | SKIPPED | trace log / brace |
 | 46436 | `}` | SKIPPED | trace log / brace |
 | 46438 | `if (!patch_copy(SAMP_ADDR_CAMERA_FADE_PATCH, no_fade_patch, sizeof(no_fade_patch))) {` | SKIPPED | item G, writes x86 bytes (rule 6) |
@@ -91,16 +91,16 @@ Flag: PORT-ONLY SPAWNFIN (g_spawnfin samp_net_ios.cpp:100, set samp_net_ios.cpp:
 | 46453 | `if (!gta_script_command_compat(0x04D7u, "ii", SAMP_GTA_ACTOR_LOCAL_ID, 0)) {` | DIFFERENT | 01B4/04D7: port SampGame.inc:3526-3543 runs on server controllable only, not tied to spawn; NOT CHECKED |
 | 46454 | `mp_bridge_record_script_failure("unlock_actor_spawn", 0x04D7u);` | DIFFERENT | 01B4/04D7: port SampGame.inc:3526-3543 runs on server controllable only, not tied to spawn; NOT CHECKED |
 | 46455 | `}` | DIFFERENT | 01B4/04D7: port SampGame.inc:3526-3543 runs on server controllable only, not tied to spawn; NOT CHECKED |
-| 46456 | `if (has_spawn_info && spawn_skin >= 0 && !spawn_skin_applied) {` | MISSING | item I deferred skin trace |
-| 46457 | `runtime_tracef(` | MISSING | item I deferred skin trace |
-| 46458 | `"mp_session_bridge: defer_spawn_skin seq=%ld skin=%ld "` | MISSING | item I deferred skin trace |
-| 46459 | `"model_info=0x%08lx enabled=%d "` | MISSING | item I deferred skin trace |
-| 46460 | `"reason=model_not_ready_or_direct_apply_rejected env=%s "` | MISSING | item I deferred skin trace |
-| 46461 | `"evidence=STATIC_037:samp.dll+0x9EF50,+0xAFF50,PROBE_TRACE,TODO_VERIFY",` | MISSING | item I deferred skin trace |
-| 46462 | `(long)spawn_info_seq, (long)spawn_skin,` | MISSING | item I deferred skin trace |
-| 46463 | `(unsigned long)spawn_skin_model_info, spawn_skin_apply,` | MISSING | item I deferred skin trace |
-| 46464 | `SAMP_LOCAL_SPAWN_SKIN_APPLY_ENV);` | MISSING | item I deferred skin trace |
-| 46465 | `}` | MISSING | item I deferred skin trace |
+| 46456 | `if (has_spawn_info && spawn_skin >= 0 && !spawn_skin_applied) {` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46457 | `runtime_tracef(` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46458 | `"mp_session_bridge: defer_spawn_skin seq=%ld skin=%ld "` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46459 | `"model_info=0x%08lx enabled=%d "` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46460 | `"reason=model_not_ready_or_direct_apply_rejected env=%s "` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46461 | `"evidence=STATIC_037:samp.dll+0x9EF50,+0xAFF50,PROBE_TRACE,TODO_VERIFY",` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46462 | `(long)spawn_info_seq, (long)spawn_skin,` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46463 | `(unsigned long)spawn_skin_model_info, spawn_skin_apply,` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46464 | `SAMP_LOCAL_SPAWN_SKIN_APPLY_ENV);` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
+| 46465 | `}` | DIFFERENT | corrected 2026-12-14: no defer_spawn_skin trace; port requests the model SampGame.inc:2712 and logs skin_apply: requested (2715); see skin MAP |
 | 46466 | `if (has_spawn_info) {` | DIFFERENT | port SampSpawnWeapons("first_spawn") samp_net_ios.cpp:963, order and conditions NOT CHECKED |
 | 46467 | `int i = 0;` | DIFFERENT | port SampSpawnWeapons("first_spawn") samp_net_ios.cpp:963, order and conditions NOT CHECKED |
 | 46468 | `for (i = 2; i >= 0; --i) {` | DIFFERENT | port SampSpawnWeapons("first_spawn") samp_net_ios.cpp:963, order and conditions NOT CHECKED |

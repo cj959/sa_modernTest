@@ -3614,6 +3614,59 @@ static void samp_asset_parse_ide_compat(const char *label, const char *relative_
   } // LS:29751 summary log 29753-29757 NOT COPIED, line_count/parsed_before only fed that log
   free(data); // LS:29758 ADAPT HeapFree
 } // LS:29759
+#define SAMP_ASSET_IMG_DIR_ENTRY_BYTES 32u // LS:1201
+#define SAMP_ASSET_IMG_NAME_BYTES 24u // LS:1202
+static uint32_t samp_asset_read_le32_compat(const uint8_t *data) { // LS:29361
+  if (data == NULL) { // LS:29362
+    return 0u; // LS:29363
+  } // LS:29364
+  return (uint32_t)data[0] | ((uint32_t)data[1] << 8) | ((uint32_t)data[2] << 16) | // LS:29365
+         ((uint32_t)data[3] << 24); // LS:29366
+} // LS:29367
+static void samp_asset_parse_img_compat(const char *label, const char *relative_path, uint8_t archive) { // LS:29785
+  char path[1024]; // LS:29786 ADAPT:MAX_PATH -> 1024 as in samp_asset_open_read_compat, no engine file
+  int handle = -1; // LS:29787 ADAPT:HANDLE/INVALID_HANDLE_VALUE -> int fd/-1, no engine file
+  uint8_t header[8]; // LS:29788
+  uint32_t entry_count = 0u; // LS:29789
+  uint32_t i = 0u; // LS:29790
+  uint32_t added = 0u; // LS:29791
+  int truncated = 0; // LS:29792
+  if (!samp_asset_open_read_compat(label, relative_path, &handle, path, sizeof(path))) { // LS:29794
+    return; // LS:29795
+  } // LS:29796
+  if (!samp_asset_read_exact_compat(handle, header, sizeof(header)) || memcmp(header, "VER2", 4u) != 0) { // LS:29800
+    close(handle); // LS:29803 ADAPT:close_handle shim -> close(2), no engine file (trace 29801-29802 NOT COPIED)
+    return; // LS:29804
+  } // LS:29805
+  entry_count = samp_asset_read_le32_compat(header + 4u); // LS:29807
+  if (entry_count > 65536u) { // LS:29808
+    close(handle); // LS:29811 ADAPT:close_handle shim -> close(2), no engine file (trace 29809-29810 NOT COPIED)
+    return; // LS:29812
+  } // LS:29813
+  for (i = 0u; i < entry_count; ++i) { // LS:29815
+    uint8_t raw[SAMP_ASSET_IMG_DIR_ENTRY_BYTES]; // LS:29816
+    char raw_name[SAMP_ASSET_IMG_NAME_BYTES + 1u]; // LS:29817
+    uint32_t before = (uint32_t)g_sampAssetImgEntryCount; // LS:29818 ADAPT:g_runtime member -> static, no engine file
+    uint32_t offset_sectors = 0u; // LS:29819
+    uint32_t size_sectors = 0u; // LS:29820
+    if (!samp_asset_read_exact_compat(handle, raw, sizeof(raw))) { // LS:29822 (trace 29823-29824 NOT COPIED)
+      break; // LS:29825
+    } // LS:29826
+    memcpy(raw_name, raw + 8u, SAMP_ASSET_IMG_NAME_BYTES); // LS:29827
+    raw_name[SAMP_ASSET_IMG_NAME_BYTES] = '\0'; // LS:29828
+    offset_sectors = samp_asset_read_le32_compat(raw); // LS:29829
+    size_sectors = samp_asset_read_le32_compat(raw + 4u); // LS:29832
+    if (g_sampAssetImgEntryCount < (int32_t)SAMP_ASSET_IMG_INDEX_MAX) { // LS:29833 ADAPT:g_runtime member -> static, LONG -> int32_t, no engine file
+      samp_asset_register_img_entry_compat(archive, offset_sectors, size_sectors, raw_name); // LS:29834
+      if ((uint32_t)g_sampAssetImgEntryCount != before) { // LS:29835 ADAPT:g_runtime member -> static, no engine file
+        ++added; // LS:29836
+      } // LS:29837
+    } else { // LS:29838
+      truncated = 1; // LS:29839
+    } // LS:29840
+  } // LS:29841
+  close(handle); // LS:29847 ADAPT:close_handle shim -> close(2), no engine file (trace 29843-29846 NOT COPIED)
+} // LS:29848
 static const samp_asset_model_entry_compat *samp_asset_model_lookup_compat(int32_t model) { // LS:29850
   if (model < 0 || model >= (int32_t)SAMP_GTA_MODEL_INFO_COUNT) { // LS:29851
     return NULL; // LS:29852

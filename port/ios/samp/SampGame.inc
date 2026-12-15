@@ -2527,6 +2527,7 @@ static void SampApplyTimeWeather()
         g_twERejected = -1;
         return;
     }
+    if (weather == 9u) weather = 0u; // PORT-ONLY WEATHERTEST_V1 ENGINE:src/Game/Renderer/weather.h:14
     char b[200];
     // weather. libsamp writes the id as given; the target indexes tables of WEATHER_LAST entries with it (Windyness[], weather.cpp), so an id past the
     // table is refused and logged, not mapped to another weather

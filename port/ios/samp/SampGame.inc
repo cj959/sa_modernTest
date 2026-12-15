@@ -66,6 +66,7 @@ extern "C" void samp_ios_send_damage(int target, float damage, int weapon, int b
 extern "C" void samp_ios_send_death(int reason, int killer);
 extern "C" void samp_ios_send_respawn();
 extern "C" int samp_ios_spawn_point(float *out);
+extern "C" int samp_ios_spawnfin_take(float *out); // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
 #include "../Control/restart.h"
 extern "C" int samp_ios_weapon_cycle_take();
 
@@ -3592,8 +3593,23 @@ void SampNetTick()
         // SETPOS_NOHOLD_V1: libsamp runtime_bridge.c:46620-46622 = scene prep, teleport, 0373. No freeze/hold.
         // scene prep is only 04E4(x,y): libsamp runtime_bridge.c:38952, engine handler script7.cpp:471
         CColStore::RequestCollision(CVector(holdPos.x, holdPos.y, 0.0f), CGame::currArea);
+        float sp[4]; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+        int spawnfin = samp_ios_spawnfin_take(sp); // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+        if (spawnfin) // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+        { // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
+            float NewX = sp[0]; // LS:46429 ADAPT:script2.cpp:258
+            float NewY = sp[1]; // LS:46429 ADAPT:script2.cpp:259
+            float NewZ = sp[2]; // LS:46429 ADAPT:script2.cpp:260
+            float NewHeading = sp[3]; // LS:46429 ADAPT:script2.cpp:261
+            int ActualIndex = 0; // LS:38983 ADAPT:script2.cpp:262
+            if (NewZ <= SCRIPT_FIND_GROUND_Z) // LS:46429 ADAPT:script2.cpp:263
+                NewZ = CWorld::FindGroundZForCoord(NewX, NewY); // LS:46429 ADAPT:script2.cpp:264
+            CRestart::AddHospitalRestartPoint(CVector(NewX, NewY, NewZ), NewHeading, ActualIndex); // LS:38983 ADAPT:script2.cpp:265
+            TheCamera.Restore(); // LS:46441 ADAPT:script2.cpp:171
+        } // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
         int teleported = 0; // LS:46612
         teleported = gta_entity_teleport_compat(me, holdPos.x, holdPos.y, holdPos.z); // LS:46621
+        if (spawnfin) me->m_PedSpeechAudioEntity.Initialise(me); // LS:46488 ADAPT:AEPedSpeechAudioEntity.cpp:792 (helper 39583-39617, offset 660 = Ped.h:313 0x294) // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
         float hd = lp[3] * 0.0174533f;
         me->m_fCurrentHeading = hd;
         me->m_fDesiredHeading = hd;

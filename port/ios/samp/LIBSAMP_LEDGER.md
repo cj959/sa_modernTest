@@ -703,7 +703,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 29610 | samp_asset_register_ide_line_compat | COPIED (awaiting test), SAMPIDX_V1, 3 trace logs NOT COPIED |
 | 29698 | samp_asset_parse_ide_compat | COPIED (awaiting test), SAMPIDX_V1, summary log and line/new-model counters for it NOT COPIED |
 | 29761 | samp_asset_register_img_entry_compat | COPIED (awaiting test), SAMPIMG_V1 ADAPTED: 29763, 29769, 29772, 29779, 29781 g_runtime members -> static g_sampAssetImg* (LONG -> int32_t), 44 B x 8192 = 352 KB not measured; no caller until samp_asset_parse_img_compat (29785); counter reset in 32078+ NOT COPIED; MAP ledger_maps/samp_asset_register_img_entry_compat.md |
-| 29785 | samp_asset_parse_img_compat | TODO |
+| 29785 | samp_asset_parse_img_compat | COPIED (awaiting test), SAMPIMG_V1 ADAPTED: HANDLE -> int fd, close_handle shim -> close(2), MAX_PATH -> 1024, g_runtime members -> static g_sampAssetImg*; shim gate 29797-29799 SKIPPED; runtime_tracef 29801-29802, 29809-29810, 29823-29824, 29843-29846 NOT COPIED; also copies read_le32 (29361); VER2 layout (PROBE_TRACE, TODO_VERIFY) NOT CHECKED; no caller until index_build 32098-32100 is copied; MAP ledger_maps/samp_asset_parse_img_compat.md |
 | 29850 | samp_asset_model_lookup_compat | COPIED (awaiting test), SAMPIDX_V1 |
 | 29860 | samp_asset_registration_model_blocked_compat | TODO |
 | 29867 | samp_asset_registration_block_model_compat | TODO |

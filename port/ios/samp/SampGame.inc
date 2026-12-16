@@ -4200,7 +4200,7 @@ void SampNetTick()
         {
             int m = skin;
             if (!(m >= 0 && m <= 311 && object_compat_model_available(m))) continue; // LS:17976,15899 ADAPT:src/Game/ModelInfo/ModelInfo.h:100 SAMPIDX_V1 gate = LS:7740-7755 (custom-model key check, index from SAMP.ide)
-            if (!CStreaming::IsObjectInCdImage(m)) continue; // PORT-ONLY REMOTESKIN_CD ENGINE:src/Game/Renderer/streaming.cpp:772
+            if (!(CModelInfo::GetModelInfo(m)->GetModelType() == MI_TYPE_PED && CStreaming::IsObjectInCdImage(m))) continue; // PORT-ONLY REMOTESKIN_CD ENGINE:src/Game/Peds/Ped.cpp:528-529 ENGINE:src/Game/Renderer/streaming.cpp:772 ENGINE:src/Game/ModelInfo/BaseModelInfo.h:75
             CStreaming::RequestModel(m, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); // LS:17991,1087 ADAPT:src/Game/Renderer/streaming.cpp:778 flags 0x06=Streaming.h:19-20
             CStreaming::LoadAllRequestedModels(false); // LS:17992 ADAPT:src/Game/Renderer/streaming.cpp:1638
             { char cb[64]; snprintf(cb, sizeof(cb), "addped begin p=%d m=%d s=%d", i, m, skin); SampCrumb(cb); }

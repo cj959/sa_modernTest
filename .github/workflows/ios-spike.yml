@@ -210,6 +210,13 @@ jobs:
           assert _cc.count(_co) == 1, "client check anchor missing"  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
           open(p, "w").write(_cc.replace(_co, "  if (type == 0x02U) return 0x01U; // PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a" + chr(10) + _co))  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
           print("client check pc test patched")  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
+          _fm = open(p).read()  # PORT-ONLY FARMARK
+          _fa = "    if (packet_id == kPacketPlayerSync && packet->data != nullptr && packet->length > 0U) {" + chr(10)  # PORT-ONLY FARMARK
+          assert _fm.count(_fa) == 1, "far marker anchor missing"  # PORT-ONLY FARMARK
+          _fm = _fm.replace(_fa, "    if (packet_id == 208U && packet->data != nullptr) samp_ios_markers_packet(packet->data, packet->length); // OMP:Shared/NetCode/core.hpp:1856" + chr(10) + _fa)  # PORT-ONLY FARMARK
+          _fd = 'extern "C" void samp_ios_markers_packet(const unsigned char *data, unsigned int len); // PORT-ONLY FARMARK'  # PORT-ONLY FARMARK
+          open(p, "w").write(_fd + chr(10) + _fm)  # PORT-ONLY FARMARK
+          print("far marker hook patched")  # PORT-ONLY FARMARK
           import glob as _g
           _NL = chr(10)
           _DEF = """#include <stdio.h>

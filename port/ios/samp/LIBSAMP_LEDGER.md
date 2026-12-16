@@ -694,7 +694,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 29393 | samp_asset_section_label_compat | TODO |
 | 29406 | samp_asset_trim_inplace_compat | COPIED (awaiting test), SAMPIDX_V1 |
 | 29423 | samp_asset_copy_name_compat | COPIED (awaiting test), SAMPIDX_V1 |
-| 29445 | samp_asset_name_equal_compat | TODO |
+| 29445 | samp_asset_name_equal_compat | COPIED (awaiting test), SAMPIMG_V1 all lines SAME; MAP ledger_maps/samp_asset_name_equal_compat.md |
 | 29464 | samp_asset_read_exact_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: read_file -> read(2) |
 | 29482 | samp_asset_open_read_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: create_file_a -> open(2), path from CFileMgr root, error trace 29501-29503 NOT COPIED |
 | 29513 | samp_asset_read_text_file_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: GetFileSize -> fstat, HeapAlloc/HeapFree -> calloc/free, 1 MB limit kept, 3 trace logs NOT COPIED |
@@ -708,7 +708,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 29860 | samp_asset_registration_model_blocked_compat | TODO |
 | 29867 | samp_asset_registration_block_model_compat | TODO |
 | 29882 | samp_asset_model_is_indexed_compat | COPIED (awaiting test), SAMPIDX_V1 ADAPTED: Interlocked -> plain variable, no lock |
-| 29892 | samp_asset_find_img_entry_compat | TODO |
+| 29892 | samp_asset_find_img_entry_compat | COPIED (awaiting test), SAMPIMG_V1 ADAPTED: g_runtime members -> statics, LONG -> int32_t (29893-29894, 29899-29900, 29903); libsamp callers 29937 onward not in the port yet; MAP ledger_maps/samp_asset_find_img_entry_compat.md |
 | 29911 | samp_asset_make_ext_name_compat | TODO |
 | 29926 | samp_asset_describe_file_compat | TODO |
 | 29946 | samp_asset_custom_model_files_ready_compat | TODO |

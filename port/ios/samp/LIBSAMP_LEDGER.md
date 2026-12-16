@@ -487,7 +487,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 20289 | vehicle_compat_apply_trailer_sync | TODO |
 | 20615 | remote_player_compat_apply_sync | TODO |
 | 20721 | remote_player_compat_process_vehicle_targets | TODO |
-| 20841 | remote_player_compat_update_marker | TODO |
+| 20841 | remote_player_compat_update_marker | TODO: no stored MAP; note FARMARK (awaiting test), packet 208 from open.mp 2b4a69d core.hpp:1856-1910, not from libsamp; NOT CHECKED: send rate, PC drawing |
 | 20872 | remote_player_compat_process_markers | TODO |
 | 20880 | remote_player_compat_apply_name_tag_event | TODO |
 | 20894 | remote_player_compat_update_name_tags_from_snapshot | TODO |

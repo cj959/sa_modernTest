@@ -3326,6 +3326,23 @@ static void samp_asset_copy_name_compat(char *out, size_t out_size, const char *
   } // LS:29441
   out[i] = '\0'; // LS:29442
 } // LS:29443
+static int samp_asset_name_equal_compat(const char *a, const char *b) { // LS:29445
+  unsigned char ca = 0u; // LS:29446
+  unsigned char cb = 0u; // LS:29447
+  if (a == NULL || b == NULL) { // LS:29449
+    return 0; // LS:29450
+  } // LS:29451
+  while (*a != '\0' && *b != '\0') { // LS:29452
+    ca = (unsigned char)tolower((unsigned char)*a); // LS:29453
+    cb = (unsigned char)tolower((unsigned char)*b); // LS:29454
+    if (ca != cb) { // LS:29455
+      return 0; // LS:29456
+    } // LS:29457
+    ++a; // LS:29458
+    ++b; // LS:29459
+  } // LS:29460
+  return *a == '\0' && *b == '\0'; // LS:29461
+} // LS:29462
 #define SAMP_ASSET_IMG_INDEX_MAX 8192u // LS:1199
 #define SAMP_ASSET_ARCHIVE_UNKNOWN 0u // LS:1206
 #define SAMP_ASSET_ARCHIVE_SAMP_IMG 1u // LS:1207
@@ -3704,6 +3721,23 @@ static int samp_asset_model_is_indexed_compat(int32_t model) { // LS:29882
   } // LS:29888
   return samp_asset_model_lookup_compat(model) != NULL; // LS:29889
 } // LS:29890
+static const samp_asset_img_entry_compat *samp_asset_find_img_entry_compat(const char *name) { // LS:29892
+  int32_t count = g_sampAssetImgEntryCount; // LS:29893 ADAPT:LONG -> int32_t, g_runtime member -> static, no engine file
+  int32_t i = 0; // LS:29894 ADAPT:LONG -> int32_t
+  if (name == NULL || *name == '\0' || count <= 0) { // LS:29896
+    return NULL; // LS:29897
+  } // LS:29898
+  if (count > (int32_t)SAMP_ASSET_IMG_INDEX_MAX) { // LS:29899 ADAPT:LONG -> int32_t (cast)
+    count = (int32_t)SAMP_ASSET_IMG_INDEX_MAX; // LS:29900 ADAPT:LONG -> int32_t (cast)
+  } // LS:29901
+  for (i = 0; i < count; ++i) { // LS:29902
+    const samp_asset_img_entry_compat *entry = &g_sampAssetImgEntries[i]; // LS:29903 ADAPT:g_runtime member -> static, no engine file
+    if (entry->present != 0u && samp_asset_name_equal_compat(entry->name, name)) { // LS:29904
+      return entry; // LS:29905
+    } // LS:29906
+  } // LS:29907
+  return NULL; // LS:29908
+} // LS:29909
 static int object_compat_is_samp_custom_range_model(int32_t model) { // LS:7528
   return model >= SAMP_OBJECT_COMPAT_SAMP_MODEL_MIN && model < (int32_t)SAMP_GTA_MODEL_INFO_COUNT; // LS:7529
 } // LS:7530

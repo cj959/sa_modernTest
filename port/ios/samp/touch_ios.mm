@@ -1184,9 +1184,11 @@ static PadPanel *gPadPanel; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_i
     return names.count ? [names componentsJoinedByString:@", "] : @"-"; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 
+static NSString *kBuiltIn[17] = { @"-", @"-", @"Space (foot, built in)", @"Shift (foot, built in)", @"F (built in)", @"-", @"-", @"-", @"-", @"-", @"-", @"2 (car, built in)", @"-", @"-", @"Y (built in)", @"H (built in)", @"N (built in)" }; // PORT-ONLY KEY2 ENGINE:src/Game/Core/Pad.cpp:1653-1683
+
 - (NSString *)keyOn:(int)b // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
-    return gPcKey[b] ? [NSString stringWithFormat:@"%s (%@)", gPcName[b], gPcMode[b] == 1 ? @"Replace" : @"Add"] : @"-"; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
+    return gPcKey[b] ? [NSString stringWithFormat:@"%s (%@)", gPcName[b], gPcMode[b] == 1 ? @"Replace" : @"Add"] : kBuiltIn[b]; // PORT-ONLY KEY2 ENGINE:src/Game/Core/Pad.cpp:1653-1683
 } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)ip // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737

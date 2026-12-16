@@ -3909,6 +3909,29 @@ static void SampStreamDiag(CPed *me) // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/R
         } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
     SampCrumb(b); // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
 } // PORT-ONLY WORLDDIAG_V1 ENGINE:src/Game/Renderer/Streaming.h:315-346
+static void gta_prepare_scene_at_compat(const char *reason, float x, float y, float z, int32_t skin_model) // LS:38917
+{ // LS:38917
+    char tb[220]; // LS:38935
+    snprintf(tb, sizeof(tb), "scene_prepare_step: reason=%s step=DirectSceneLoads action=skip " // LS:38935
+             "pos=(%.3f,%.3f,%.3f) " // LS:38936
+             "evidence=STATIC_037:samp.dll(no_refs_0x40ED80,0x40EB70),PROBE_TRACE", // LS:38937
+             reason != NULL ? reason : "unknown", (double)x, (double)y, // LS:38938
+             (double)z); // LS:38939
+    SampCrumb(tb); // LS:38935
+    snprintf(tb, sizeof(tb), "scene_prepare_step: reason=%s step=04E4 phase=begin " // LS:38949
+             "evidence=PROBE_TRACE,GTA_REVERSED_REF", // LS:38950
+             reason != NULL ? reason : "unknown"); // LS:38951
+    SampCrumb(tb); // LS:38949
+    CColStore::RequestCollision(CVector(x, y, 0.0f), CGame::currArea); // LS:38952
+    snprintf(tb, sizeof(tb), "scene_prepare_step: reason=%s step=04E4 phase=end " // LS:38953
+             "evidence=PROBE_TRACE,GTA_REVERSED_REF", // LS:38954
+             reason != NULL ? reason : "unknown"); // LS:38955
+    SampCrumb(tb); // LS:38953
+    snprintf(tb, sizeof(tb), "scene_prepare: reason=%s pos=(%.3f,%.3f,%.3f) skin=%ld", // LS:38957
+             reason != NULL ? reason : "unknown", (double)x, (double)y, (double)z, (long)skin_model); // LS:38958
+    SampCrumb(tb); // LS:38957
+} // LS:38960
+
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -4091,8 +4114,7 @@ void SampNetTick()
     {
         CVector holdPos(lp[0], lp[1], lp[2]);
         // SETPOS_NOHOLD_V1: libsamp runtime_bridge.c:46620-46622 = scene prep, teleport, 0373. No freeze/hold.
-        // scene prep is only 04E4(x,y): libsamp runtime_bridge.c:38952, engine handler script7.cpp:471
-        CColStore::RequestCollision(CVector(holdPos.x, holdPos.y, 0.0f), CGame::currArea);
+        gta_prepare_scene_at_compat("server_player_pos", holdPos.x, holdPos.y, holdPos.z, -1); // LS:46620
         float sp[4]; // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
         int spawnfin = samp_ios_spawnfin_take(sp); // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960
         if (spawnfin) // PORT-ONLY SPAWNFIN ENGINE:samp_net_ios.cpp:960

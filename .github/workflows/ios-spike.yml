@@ -205,6 +205,11 @@ jobs:
           _ra = _ra.replace(_rr, "  if (samp_raknet_knogle_auth_response(challenge) == nullptr) return samp_resa_auth_response(challenge); // PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a" + chr(10) + _rr)  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
           open(p, "w").write(_ra)  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
           print("resa auth fallback patched")  # PORT-ONLY AUTH_TABLE_RESA_V1 ENGINE:n/a
+          _cc = open(p).read()  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
+          _co = "  return 0U;" + chr(10) + "}" + chr(10) + chr(10) + "bool send_client_check_response("  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
+          assert _cc.count(_co) == 1, "client check anchor missing"  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
+          open(p, "w").write(_cc.replace(_co, "  if (type == 0x02U) return 0x01U; // PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a" + chr(10) + _co))  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
+          print("client check pc test patched")  # PORT-ONLY CLIENTCHECK_PC_V1 ENGINE:n/a
           import glob as _g
           _NL = chr(10)
           _DEF = """#include <stdio.h>

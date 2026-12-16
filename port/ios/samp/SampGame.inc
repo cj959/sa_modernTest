@@ -1633,6 +1633,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (pad->GetExitVehicle()) keys |= 16; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:404 OMP:omp_player.inc:361-372
     if (pad->GetLookRight()) keys |= 64; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:392 OMP:omp_player.inc:361-372
     if (pad->GetLookLeft()) keys |= 256; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:391 OMP:omp_player.inc:361-372
+    if (pad->NewState.ShockButtonR) keys |= 512; // PORT-ONLY KEY2 ENGINE:src/Game/Core/Pad.h:428 OMP:omp_player.inc:371
     if (cv->pDriver == me)
     {
         lastPass = 0;

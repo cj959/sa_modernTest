@@ -2678,6 +2678,35 @@ extern "C" void IOSHudEnsure();
 extern "C" int IOSHudTakeInput(char *, int);
 static char g_names[1000][32];
 static unsigned g_colors[1000];
+static bool g_farOn[1000]; // PORT-ONLY FARMARK
+static float g_farPos[1000][3]; // PORT-ONLY FARMARK
+extern "C" void samp_ios_markers_packet(const unsigned char *data, unsigned int len) // OMP:Shared/NetCode/core.hpp:1872
+{ // PORT-ONLY FARMARK
+    RakNet::BitStream bs(const_cast<unsigned char *>(data), len, false); // PORT-ONLY FARMARK
+    unsigned char packetId = 0; // OMP:Shared/NetCode/core.hpp:1877
+    unsigned int count = 0; // OMP:Shared/NetCode/core.hpp:1881
+    if (!bs.Read(packetId) || packetId != 208 || !bs.Read(count) || count > 1000) return; // OMP:Shared/NetCode/core.hpp:1856,1877,1881
+    memset(g_farOn, 0, sizeof(g_farOn)); // PORT-ONLY FARMARK
+    for (unsigned int n = 0; n < count; n++) // OMP:Shared/NetCode/core.hpp:1882
+    { // PORT-ONLY FARMARK
+        unsigned short id = 0; // OMP:Shared/NetCode/core.hpp:1901
+        bool streamMarker = false; // OMP:Shared/NetCode/core.hpp:1902
+        short x = 0, y = 0, z = 0; // OMP:Shared/NetCode/core.hpp:1905-1907
+        if (!bs.Read(id) || !bs.Read(streamMarker)) return; // OMP:Shared/NetCode/core.hpp:1901-1902
+        if (!streamMarker) continue; // OMP:Shared/NetCode/core.hpp:1903
+        if (!bs.Read(x) || !bs.Read(y) || !bs.Read(z)) return; // OMP:Shared/NetCode/core.hpp:1905-1907
+        if (id >= 1000) continue; // PORT-ONLY FARMARK
+        g_farOn[id] = true; // PORT-ONLY FARMARK
+        g_farPos[id][0] = x; g_farPos[id][1] = y; g_farPos[id][2] = z; // OMP:Shared/NetCode/core.hpp:1905-1907
+    } // PORT-ONLY FARMARK
+} // PORT-ONLY FARMARK
+extern "C" int samp_ios_far_marker(int id, float *pos, unsigned *color) // PORT-ONLY FARMARK
+{ // PORT-ONLY FARMARK
+    if (id < 0 || id >= 1000 || !g_farOn[id]) return 0; // PORT-ONLY FARMARK
+    memcpy(pos, g_farPos[id], sizeof(g_farPos[id])); // PORT-ONLY FARMARK
+    *color = g_colors[id] ? g_colors[id] : 0xFFFFFFFFu; // PORT-ONLY FARMARK
+    return 1; // PORT-ONLY FARMARK
+} // PORT-ONLY FARMARK
 // libsamp remote_player_compat_draw_name_tags_d3dx_overlay: label name(id) or player(id), player colour (white when none), health, armour
 extern "C" int samp_ios_tag_info(int id, char *name, int cap, unsigned *color, int *health, int *armour)
 {
@@ -2776,6 +2805,7 @@ static void SampUi()
     {
         memset(g_names, 0, sizeof(g_names));
         memset(g_colors, 0, sizeof(g_colors));
+        memset(g_farOn, 0, sizeof(g_farOn)); // PORT-ONLY FARMARK
         memset(g_killOn, 0, sizeof(g_killOn));
         memset(g_vehPlate, 0, sizeof(g_vehPlate));
         SampChatAdd(0xECECECu, "{FF6060}Disconnected from server.");

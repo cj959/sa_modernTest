@@ -4164,6 +4164,9 @@ void SampNetTick()
             CStreaming::AddModelsToRequestList(p, 0); // PORT-ONLY WORLDREQ_PLAYER ENGINE:src/Game/Renderer/streaming.cpp:553 ENGINE:src/Game/Renderer/streaming.cpp:406
         }
     }
+    CStreaming::LoadRequestedModels(); // PORT-ONLY LOADSPEED_V1 ENGINE:src/Game/Renderer/streaming.cpp:1612
+    CStreaming::LoadRequestedModels(); // PORT-ONLY LOADSPEED_V1 ENGINE:src/Game/Renderer/streaming.cpp:1612
+    CStreaming::LoadRequestedModels(); // PORT-ONLY LOADSPEED_V1 ENGINE:src/Game/Renderer/streaming.cpp:1612
     SampFireWatch();
     SampPhase("vehicles");
     SampForcedMove(me);

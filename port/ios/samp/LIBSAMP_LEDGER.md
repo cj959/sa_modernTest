@@ -985,7 +985,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 40484 | local_damage_find_remote_target_compat | TODO |
 | 40491 | process_local_damage_compat | TODO |
 | 40552 | gta_local_stream_entity_compat | TODO |
-| 40568 | refresh_local_streaming_from_entity_compat | TODO |
+| 40568 | refresh_local_streaming_from_entity_compat | TODO; PORT-ONLY WORLDREQ_PLAYER (awaiting test, effect unknown until tested): AddModelsToRequestList(player pos, 0) added after the RequestCollision call of the port refresh block (SampGame.inc); libsamp 40606-40614 uses 04E4 only and says no direct scene loads, so this is not a libsamp copy; NOT CHECKED: whether the camera mode after spawn is the cause, effect on load time and memory |
 | 40629 | samp_absf_compat | TODO |
 | 40633 | gta_entity_teleport_compat | COPIED (awaiting test): TELEPORT_V1; entity range, vtable and code pointer checks SKIPPED; x86 gate and vtable call DIFFERENT (engine virtual Teleport); callers 36663, 36740, 40690 not mapped here; see ledger_maps |
 | 40681 | gta_preconnect_position_local_player_compat | TODO |

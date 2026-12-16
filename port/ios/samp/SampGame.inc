@@ -717,7 +717,7 @@ static void SampFarMarker(int i, bool loaded) // PORT-ONLY FARMARK
     at[i] = CVector(pos[0], pos[1], pos[2]); // PORT-ONLY FARMARK
     int b = CRadar::SetCoordBlip(BLIPTYPE_COORDS, at[i], BLIP_COLOUR_DESTINATION, BLIPDISPLAY_BLIPONLY, NULL); // PORT-ONLY FARMARK
     if (b == -1) return; // PORT-ONLY FARMARK
-    CRadar::ChangeBlipColour(b, (UInt32)color); // PORT-ONLY FARMARK
+    CRadar::ChangeBlipColour(b, (color & 0xFF) == 0 ? BLIP_COLOUR_YELLOW : (UInt32)color); // PORT-ONLY FARMARK_YELLOW_T ENGINE:src/Game/FrontEnd/Radar.cpp:836-842,1121-1160 src/Game/FrontEnd/Radar.h:128
     CRadar::ChangeBlipScale(b, BLIP_SCALE_SCRIPT); // PORT-ONLY FARMARK
     blip[i] = b; // PORT-ONLY FARMARK
     col[i] = color; // PORT-ONLY FARMARK

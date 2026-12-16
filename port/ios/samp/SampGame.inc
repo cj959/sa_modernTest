@@ -4221,6 +4221,8 @@ void SampNetTick()
         if (on && !g_sampPed[i])
         {
             int m = skin;
+            if (m >= 290 && m <= 299) SampSpecialSkin(m); // PORT-ONLY REMOTEFALLBACK ENGINE:src/Game/Renderer/streaming.cpp:2729
+            if (!(m >= 0 && m <= 311 && CModelInfo::GetModelInfo(m) && CModelInfo::GetModelInfo(m)->GetModelType() == MI_TYPE_PED && CStreaming::IsObjectInCdImage(m))) m = 7; // PORT-ONLY REMOTEFALLBACK ENGINE:src/Game/Renderer/streaming.cpp:772
             if (!(m >= 0 && m <= 311 && object_compat_model_available(m))) continue; // LS:17976,15899 ADAPT:src/Game/ModelInfo/ModelInfo.h:100 SAMPIDX_V1 gate = LS:7740-7755 (custom-model key check, index from SAMP.ide)
             if (!(CModelInfo::GetModelInfo(m)->GetModelType() == MI_TYPE_PED && CStreaming::IsObjectInCdImage(m))) continue; // PORT-ONLY REMOTESKIN_CD ENGINE:src/Game/Peds/Ped.cpp:528-529 ENGINE:src/Game/Renderer/streaming.cpp:772 ENGINE:src/Game/ModelInfo/BaseModelInfo.h:75
             CStreaming::RequestModel(m, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); // LS:17991,1087 ADAPT:src/Game/Renderer/streaming.cpp:778 flags 0x06=Streaming.h:19-20

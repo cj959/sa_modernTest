@@ -4161,6 +4161,7 @@ void SampNetTick()
             refAt = now;
             refPos = p;
             CColStore::RequestCollision(p, CGame::currArea);
+            CStreaming::AddModelsToRequestList(p, 0); // PORT-ONLY WORLDREQ_PLAYER ENGINE:src/Game/Renderer/streaming.cpp:553 ENGINE:src/Game/Renderer/streaming.cpp:406
         }
     }
     SampFireWatch();

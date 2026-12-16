@@ -697,6 +697,34 @@ static void SampPedMarker(int i, CPed *ped)
         SampCrumb(cb);
     }
 }
+extern "C" int samp_ios_far_marker(int id, float *pos, unsigned *color); // PORT-ONLY FARMARK
+static void SampFarMarker(int i, bool loaded) // PORT-ONLY FARMARK
+{ // PORT-ONLY FARMARK
+    static bool on[1000]; // PORT-ONLY FARMARK
+    static int blip[1000]; // PORT-ONLY FARMARK
+    static CVector at[1000]; // PORT-ONLY FARMARK
+    static unsigned col[1000]; // PORT-ONLY FARMARK
+    float pos[3]; // PORT-ONLY FARMARK
+    unsigned color = 0; // PORT-ONLY FARMARK
+    bool want = !loaded && samp_ios_far_marker(i, pos, &color); // PORT-ONLY FARMARK
+    if (on[i] && CRadar::GetActualBlipArrayIndex(blip[i]) == -1) on[i] = false; // PORT-ONLY FARMARK
+    if (on[i] && (!want || at[i].x != pos[0] || at[i].y != pos[1] || at[i].z != pos[2] || col[i] != color)) // PORT-ONLY FARMARK
+    { // PORT-ONLY FARMARK
+        CRadar::ClearBlip(blip[i]); // PORT-ONLY FARMARK
+        on[i] = false; // PORT-ONLY FARMARK
+    } // PORT-ONLY FARMARK
+    if (!want || on[i]) return; // PORT-ONLY FARMARK
+    at[i] = CVector(pos[0], pos[1], pos[2]); // PORT-ONLY FARMARK
+    int b = CRadar::SetCoordBlip(BLIPTYPE_COORDS, at[i], BLIP_COLOUR_DESTINATION, BLIPDISPLAY_BLIPONLY, NULL); // PORT-ONLY FARMARK
+    if (b == -1) return; // PORT-ONLY FARMARK
+    CRadar::ChangeBlipColour(b, (UInt32)color); // PORT-ONLY FARMARK
+    CRadar::ChangeBlipScale(b, BLIP_SCALE_SCRIPT); // PORT-ONLY FARMARK
+    blip[i] = b; // PORT-ONLY FARMARK
+    col[i] = color; // PORT-ONLY FARMARK
+    on[i] = true; // PORT-ONLY FARMARK
+    static int logN = 0; // PORT-ONLY FARMARK
+    if (logN++ < 20) { char cb[96]; snprintf(cb, sizeof(cb), "radar: far blip p=%d x=%.0f y=%.0f color=0x%08x", i, pos[0], pos[1], color); SampCrumb(cb); } // PORT-ONLY FARMARK
+} // PORT-ONLY FARMARK
 // STEP_VEH_STATE: libsamp vehicle_compat_apply_script_event and _apply_created_state, as engine calls.
 // Departs from libsamp in two places (the user's choice): doors locked uses the door lock, not FREEZE_CAR_POSITION (0x0519),
 // and lights 1 forces them on (libsamp hands 1 to FORCE_CAR_LIGHTS, where 1 means off).
@@ -4276,6 +4304,7 @@ void SampNetTick()
             }
         }
         SampPedMarker(i, (on && g_sampPed[i]) ? g_sampPed[i] : NULL);
+        SampFarMarker(i, on && g_sampPed[i]); // PORT-ONLY FARMARK
         if (on && g_sampPed[i]) SampPedVehicle(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampApplyFightStyle(g_sampPed[i], samp_ios_fight_style(i), i);
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);

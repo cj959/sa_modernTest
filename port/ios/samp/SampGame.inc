@@ -1012,6 +1012,8 @@ static void SampVehicles(CPed *me)
             wreckSeen[i] = 0;
             invState[i] = 0;
             v->m_nVehicleFlags.bIsLocked = false;
+            v->m_eDoorLockState = (eCarLockState)0u; // LS:10077 ADAPT:src/Game/Vehicles/Vehicle.h:402
+            v->nBodyDirtLevel = 0.0f; // LS:10078-10079 ADAPT:src/Game/Vehicles/Vehicle.h:383
             { char cb[64]; snprintf(cb, sizeof(cb), "veh created v=%d m=%d", i, model); SampCrumb(cb); }
             SampLogVehPool("created", i, model);
             continue;

@@ -14,6 +14,7 @@ extern "C" int samp_ios_remote_weapon(int id, int *weapon, int *keys, unsigned *
 #include "../Task/TaskCar.h" // PORT-ONLY DRIVEBY_V1 CAR_DRIVE_GANG_DRIVEBY_* macros (TaskCar.h:52-53)
 extern "C" int samp_ios_remote_health(int id);
 extern "C" int samp_ios_remote_armour(int id); // LS:18179 ADAPT:samp_net_ios.cpp:775 g_rp[].armour
+extern "C" unsigned samp_ios_remote_onfoot(int id, float *move_speed); // LS:20664,20676
 extern "C" int samp_ios_tag_info(int id, char *name, int cap, unsigned *color, int *health, int *armour);
 extern "C" int samp_ios_tags_cfg(float *dist);
 extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios_remote_why(int id);
@@ -3964,6 +3965,75 @@ static void gta_prepare_scene_at_compat(const char *reason, float x, float y, fl
     SampCrumb(tb); // LS:38957
 } // LS:38960
 
+static float SampClampSpeedComponent(float value) { // LS:18128 ADAPT:src/Game/Core/Physical.h:82
+    if (!__builtin_isfinite(value)) return 0.0f; // LS:18129-18131
+    if (value > 1.5f) return 1.5f; // LS:18132-18133,1095
+    if (value < -1.5f) return -1.5f; // LS:18135-18136,1095
+    return value; // LS:18138
+} // LS:18139
+// opcode 0362 = COMMAND_WARP_CHAR_FROM_CAR_TO_COORD, handler copied // LS:18519 ADAPT:src/Game/Control/script4.cpp:851-863
+static void SampWarpCharToCoord(CPed *pPed, const float pos[3]) { // LS:18519 ADAPT:src/Game/Control/script4.cpp:853-856
+    float NewX = pos[0], NewY = pos[1], NewZ = pos[2]; // LS:18519-18519 ADAPT:src/Game/Control/script4.cpp:854-856
+    if (NewZ <= SCRIPT_FIND_GROUND_Z) // LS:18519 ADAPT:src/Game/Control/script4.cpp:857
+        NewZ = CWorld::FindGroundZForCoord(NewX, NewY); // LS:18519 ADAPT:src/Game/Control/script4.cpp:858
+    pPed->GetPedIntelligence()->FlushImmediately(true); // LS:18519 ADAPT:src/Game/Control/script4.cpp:859
+    NewZ += pPed->GetDistanceFromCentreOfMassToBaseOfModel(); // LS:18519 ADAPT:src/Game/Control/script4.cpp:860
+    pPed->Teleport(CVector(NewX, NewY, NewZ), false); // LS:18519 ADAPT:src/Game/Control/script4.cpp:861
+    CTheScripts::ClearSpaceForMissionEntity(CVector(NewX, NewY, NewZ), pPed); // LS:18519 ADAPT:src/Game/Control/script4.cpp:862
+} // LS:18519 ADAPT:src/Game/Control/script4.cpp:863
+static void SampOnfootTarget(CPed *ped, const float pos[3], const float move_speed[3]) { // LS:18505
+    float current_pos[3] = {0.0f, 0.0f, 0.0f}; // LS:18507
+    float current_speed[3] = {0.0f, 0.0f, 0.0f}; // LS:18508
+    float next_speed[3] = {0.0f, 0.0f, 0.0f}; // LS:18509
+    float delta[3] = {0.0f, 0.0f, 0.0f}; // LS:18510
+    int read_speed = 0; // LS:18511
+    CVector cp = ped->GetPosition(); // LS:18518,39882-39885 ADAPT:src/Game/Core/Placeable.h:60
+    current_pos[0] = cp.x; current_pos[1] = cp.y; current_pos[2] = cp.z; // LS:39883-39885
+    if (!__builtin_isfinite(current_pos[0]) || !__builtin_isfinite(current_pos[1]) || !__builtin_isfinite(current_pos[2])) { // LS:18518,39886
+        SampWarpCharToCoord(ped, pos); return; // LS:18519-18521
+    } // LS:18521
+    delta[0] = pos[0] - current_pos[0]; // LS:18523
+    delta[1] = pos[1] - current_pos[1]; // LS:18524
+    delta[2] = pos[2] - current_pos[2]; // LS:18525
+    if (fabsf(delta[0]) <= 0.025f && // LS:18527,1091
+        fabsf(delta[1]) <= 0.025f && // LS:18528,1091
+        fabsf(delta[2]) <= 0.025f) { // LS:18529,1091
+        return; // LS:18530
+    } // LS:18531
+    if (fabsf(delta[0]) > 8.0f || // LS:18533,1092
+        fabsf(delta[1]) > 8.0f || // LS:18534,1092
+        fabsf(delta[2]) > 8.0f) { // LS:18535,1092
+        if (ped->m_pMat) { // LS:18536,39662-39665 ADAPT:src/Game/Core/Placeable.h:60
+            ped->m_pMat->tx = pos[0]; ped->m_pMat->ty = pos[1]; ped->m_pMat->tz = pos[2]; // LS:39667-39669 ADAPT:src/Game/Core/Physical.cpp:407-409
+            ped->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f); // LS:39670-39672 ADAPT:src/Game/Core/Physical.h:82
+            if (__builtin_isfinite(move_speed[0]) && __builtin_isfinite(move_speed[1]) && __builtin_isfinite(move_speed[2])) // LS:18537,39891
+                ped->m_vecMoveSpeed = CVector(move_speed[0], move_speed[1], move_speed[2]); // LS:39897 ADAPT:src/Game/Core/Physical.h:82
+            return; // LS:18538
+        } // LS:18539
+        SampWarpCharToCoord(ped, pos); return; // LS:18540-18541
+    } // LS:18542
+    current_speed[0] = ped->m_vecMoveSpeed.x; current_speed[1] = ped->m_vecMoveSpeed.y; current_speed[2] = ped->m_vecMoveSpeed.z; // LS:18544,40142 ADAPT:src/Game/Core/Physical.h:82
+    read_speed = 1; // LS:18544,40149
+    if (!__builtin_isfinite(current_speed[0]) || !__builtin_isfinite(current_speed[1]) || !__builtin_isfinite(current_speed[2])) { // LS:40143
+        current_speed[0] = 0.0f; current_speed[1] = 0.0f; current_speed[2] = 0.0f; // LS:40144-40146
+        read_speed = 0; // LS:40147
+    } // LS:40148
+    if (!read_speed) { // LS:18545
+        memcpy(current_speed, move_speed, sizeof(current_speed)); // LS:18546
+    } // LS:18547
+    next_speed[0] = current_speed[0] + (delta[0] * 0.08f); // LS:18549,1093
+    next_speed[1] = current_speed[1] + (delta[1] * 0.08f); // LS:18550,1093
+    next_speed[2] = current_speed[2] + (delta[2] * 0.03f); // LS:18551,1094
+    next_speed[0] = SampClampSpeedComponent(next_speed[0]); // LS:18552
+    next_speed[1] = SampClampSpeedComponent(next_speed[1]); // LS:18553
+    next_speed[2] = SampClampSpeedComponent(next_speed[2]); // LS:18554
+    if (!__builtin_isfinite(next_speed[0]) || !__builtin_isfinite(next_speed[1]) || !__builtin_isfinite(next_speed[2])) { // LS:18556,39891
+        SampWarpCharToCoord(ped, pos); return; // LS:18557-18558
+    } // LS:18559
+    ped->m_vecMoveSpeed = CVector(next_speed[0], next_speed[1], next_speed[2]); // LS:39897 ADAPT:src/Game/Core/Physical.h:82
+    ped->ApplyMoveSpeed(); // LS:18560,40041-40046 ADAPT:src/Game/Core/Physical.cpp:399
+} // LS:18562
+
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -4322,7 +4392,13 @@ void SampNetTick()
         if (on && g_sampPed[i] && !g_sampPed[i]->m_nPedFlags.bInVehicle)
         {
             float hd = rot * 0.0174533f;
-            g_sampPed[i]->SetPosition(CVector(pos[0], pos[1], pos[2]));
+            static unsigned lastSeq[1000]; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+            float move_speed[3]; // LS:20676
+            unsigned seq = samp_ios_remote_onfoot(i, move_speed); // LS:20664
+            if (seq != lastSeq[i]) { // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+                lastSeq[i] = seq; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+                SampOnfootTarget(g_sampPed[i], pos, move_speed); // LS:20700
+            } // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
             g_sampPed[i]->m_fCurrentHeading = hd;
             g_sampPed[i]->m_fDesiredHeading = hd;
             g_sampPed[i]->SetHeading(hd);

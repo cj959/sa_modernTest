@@ -2179,6 +2179,7 @@ extern "C" int samp_ios_remote(int id, float *pos, float *rot, int *skin)
 }
 extern "C" unsigned samp_ios_remote_gen(int id) { return (id >= 0 && id < 1000) ? g_rpGen[id] : 0u; }
 extern "C" int samp_ios_remote_health(int id) { return (id >= 0 && id < 1000) ? g_rp[id].health : 0; }
+extern "C" int samp_ios_remote_armour(int id) { return (id >= 0 && id < 1000) ? g_rp[id].armour : 0; } // LS:18179 ADAPT:samp_net_ios.cpp:775
 extern "C" const char *samp_ios_remote_why(int id) { return (id >= 0 && id < 1000 && g_rpWhy[id]) ? g_rpWhy[id] : "unknown"; }
 
 extern "C" int samp_ios_veh(int id, int *model, float *pos, float *rot, float *health, int *c1, int *c2, float *q, int *driven, float *spd)

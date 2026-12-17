@@ -77,6 +77,7 @@ static CPed *g_sampPed[1000];
 extern "C" int samp_ios_veh(int id, int *model, float *pos, float *rot, float *health, int *c1, int *c2, float *q, int *driven, float *spd);
 extern "C" unsigned samp_ios_veh_gen(int id);
 extern "C" int samp_ios_veh_dirty(int id);
+extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_sync(int id, unsigned *seq, int *siren); // PORT-ONLY VEH_LATCH LS:19468,19599
 extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat);
 extern "C" int samp_ios_remote_driveby(int pid); // PORT-ONLY DRIVEBY_V2
@@ -1366,6 +1367,20 @@ static void SampVehicles(CPed *me)
                       SampVehWriteQuaternion(v, next_quaternion)) { // LS:20788 ADAPT:SampGame.inc:SampVehWriteQuaternion
                   } // LS:20810 (body 20789-20809 trace SKIPPED)
                 } // LS:20811
+                if (v->pDriver && !SampRemoteVehicleIsTrain(v) && v->GetVehicleType() != VEHICLE_TYPE_HELI && v->GetVehicleType() != VEHICLE_TYPE_PLANE && v->GetVehicleType() != VEHICLE_TYPE_BOAT) // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                { // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    int klr = 0, kk = 0; samp_ios_veh_keys(i, &klr, &kk); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    float fwd = ((kk & 8) ? 1.0f : 0.0f) - ((kk & 32) ? 1.0f : 0.0f); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    float along = DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward()); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    float gas = fwd, brake = 0.0f; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    if (along >= 0.01f && fwd < 0.0f) { gas = 0.0f; brake = -fwd; } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    else if (along <= -0.01f && fwd > 0.0f) { gas = 0.0f; brake = fwd; } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    float steer = -klr / 128.0f; steer = steer > 1.0f ? 1.0f : (steer < -1.0f ? -1.0f : steer); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    v->SetGasPedal(gas); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    v->SetBrakePedal(brake); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    v->SetSteerAngle((steer >= 0.0f ? steer * steer : -(steer * steer)) * DEGTORAD(v->pHandling->fSteeringLock)); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                    v->SetIsHandbrakeOn((kk & 128) != 0); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
                 if (me->m_pGroundPhysical == v) // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1429
                 { // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1429
                     me->m_vecMoveSpeed.x = v->GetSpeed(me->m_vecGroundOffset).x; // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1450,1453
@@ -1377,6 +1392,9 @@ static void SampVehicles(CPed *me)
             {
                 wasDriven[i] = 0;
                 v->SetStatus(STATUS_ABANDONED);
+                v->SetGasPedal(0.0f); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                v->SetBrakePedal(0.0f); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                v->SetSteerAngle(0.0f); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
             }
         }
     }

@@ -116,6 +116,8 @@ static unsigned g_rpGen[1000]; static const char *g_rpWhy[1000]; static int g_rp
 // STEP4 vehicle pool (libsamp vehicle_events ring, remote driver and passenger syncs)
 struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; unsigned seq; int wsiren; }; // PORT-ONLY VEH_LATCH LS:19468,19599
 static SampVeh g_veh[2000];
+static unsigned short g_vehKeys[2000][3]; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys) { if (id < 0 || id >= 2000) return; *lr = (short)g_vehKeys[id][0]; *keys = g_vehKeys[id][2]; } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 // STEP_VEH_STATE: server vehicle state; SampGame.inc applies it. -1 = the server has not set it.
 struct SampVehState
 {
@@ -736,6 +738,8 @@ static void SampProcessRemote()
                 v.at = Now();
                 v.seq = d.seq; // PORT-ONLY VEH_LATCH LS:19468
                 v.wsiren = d.siren; // LS:19599
+                g_vehKeys[d.vehicle_id][0] = d.left_right_keys; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+                g_vehKeys[d.vehicle_id][2] = d.keys; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
                 if (d.player_id < 1000)
                 {
                     g_rpVeh[d.player_id] = d.vehicle_id + 1;

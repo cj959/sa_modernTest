@@ -4034,6 +4034,9 @@ static void SampOnfootTarget(CPed *ped, const float pos[3], const float move_spe
     ped->ApplyMoveSpeed(); // LS:18560,40041-40046 ADAPT:src/Game/Core/Physical.cpp:399
 } // LS:18562
 
+extern "C" int samp_ios_use_cj_walk(); // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
+extern bool g_sampUseCjWalk; // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
+
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -4053,6 +4056,8 @@ void SampNetTick()
     if (nowTick - lastFlush >= 1.0) { fflush(NULL); lastFlush = nowTick; }
     samp_ios_tick();
     SampPhase("net-done");
+    g_sampUseCjWalk = samp_ios_use_cj_walk() != 0; // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
+    { static int l = -1; if (l != (int)g_sampUseCjWalk) { l = (int)g_sampUseCjWalk; SampCrumb(l ? "cjwalk: server=CJ anims" : "cjwalk: server=skin anims"); } } // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165 crumb
     { static double lastGate = 0.0; if (nowTick - lastGate >= 1.0) { lastGate = nowTick; char gb[160]; snprintf(gb, sizeof(gb), "stream_gate: disabled=%d loadprio=%d outsideTunnels=%d area=%d requested=%d", (int)CStreaming::IsStreamingDisabled(), (int)CRenderer::IsLoadingPriority(), (int)CRenderer::ms_bRenderOutsideTunnels, (int)CGame::currArea, (int)CStreaming::GetNumberModelsRequested()); SampCrumb(gb); } } // PORT-ONLY STREAMGATE_CRUMB ENGINE:src/Game/Renderer/Streaming.h:153,157 src/Game/Core/Renderer.h:27,53 src/Game/Renderer/streaming.cpp:401
     CPed *me = FindPlayerPed();
     if (!me) return;

@@ -414,7 +414,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 15958 | remote_player_compat_marker_color | TODO |
 | 15973 | remote_player_compat_markers_enabled | TODO |
 | 15983 | remote_player_compat_bootstrap_from_sync | TODO |
-| 16037 | remote_player_compat_configure_actor | TODO |
+| 16037 | remote_player_compat_configure_actor | TODO: PROOFS_V1 ADAPTED (user approved): 16051 0x02AB (1,1,1,1,1) -> five m_nPhysicalFlags assignments (script3.cpp:668-685 true branches), COPIED (awaiting test), added after the health pin in SampGame.inc; port writes every tick, libsamp once at creation (and 22792); if/else on literal 1 reduced to the true branch DIFFERENT; 16050 0x087E, 16052 0x0446, 16053-16056 0x060B, 16057 0x03FE, 16058-16060 0x07FE, 16062-16065 failure trace NOT MAPPED (engine handlers not read); comment 16044-16049 (TODO_VERIFY) reported not copied; NOT CHECKED: whether the flags stop weapon drop; see ledger_maps |
 | 16068 | remote_player_compat_aim_task_abi_guard | TODO |
 | 16177 | remote_player_compat_aim_task_context | TODO |
 | 16248 | remote_player_compat_release_unowned_aim_task | TODO |

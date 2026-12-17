@@ -1363,6 +1363,11 @@ static void SampVehicles(CPed *me)
                       SampVehWriteQuaternion(v, next_quaternion)) { // LS:20788 ADAPT:SampGame.inc:SampVehWriteQuaternion
                   } // LS:20810 (body 20789-20809 trace SKIPPED)
                 } // LS:20811
+                if (me->m_pGroundPhysical == v) // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1429
+                { // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1429
+                    me->m_vecMoveSpeed.x = v->GetSpeed(me->m_vecGroundOffset).x; // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1450,1453
+                    me->m_vecMoveSpeed.y = v->GetSpeed(me->m_vecGroundOffset).y; // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1450,1454
+                } // PORT-ONLY SURF ENGINE:src/Game/Peds/Ped.cpp:1429
                 v->UpdateRwFrame();
             }
             else if (wasDriven[i])

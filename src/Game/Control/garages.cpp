@@ -502,7 +502,7 @@ void CGarage::Update(Int32 MyIndex)
 
                 if (IsStaticPlayerCarEntirelyInside())
                 {
-                    if (CGarages::IsCarSprayable(FindPlayerVehicle()))
+                    if (true) // LS:35487-35488 ADAPT:src/Game/Control/garages.cpp:505 call at SAMP_ADDR_ALLOW_ALL_VEHICLES_SPRAYED -> return_true_patch LS:35389
                     {
                         if (CWorld::Players[CWorld::PlayerInFocus].Score >= RESPRAY_COST || CGarages::RespraysAreFree)
                         {

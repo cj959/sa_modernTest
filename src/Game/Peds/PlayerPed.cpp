@@ -715,9 +715,11 @@ static float SkinAnimRatio(AssocGroupId group, AnimationId anim) // PORT-ONLY SK
     return (cj > 0.0f && skin > 0.0f) ? cj / skin : 0.0f; // PORT-ONLY SKINSPEED_V1
 } // PORT-ONLY SKINSPEED_V1
 
+bool g_sampUseCjWalk = false; // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165 server setting, written by SampNetTick
 float SkinMoveRatio(CPed *ped) // PORT-ONLY SKINSPEED_V2
 { // PORT-ONLY SKINSPEED_V2
     if (ped != FindPlayerPed() || ped->m_motionAnimGroup == ANIM_PLAYER_PED) return 1.0f; // PORT-ONLY SKINSPEED_V2
+    if (g_sampUseCjWalk) return 1.0f; // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
     if (ped->GetPedState() != PED_IDLE && ped->GetPedState() != PED_ATTACK) return 1.0f; // PORT-ONLY SKINSPEED_V2
     static AssocGroupId cGroup = (AssocGroupId)-1; // PORT-ONLY SKINSPEED_V2
     static float cWalk = 0.0f, cRun = 0.0f, cSprint = 0.0f; // PORT-ONLY SKINSPEED_V2
@@ -1343,7 +1345,7 @@ void CPlayerPed::ProcessAnimGroups()
             requiredMotionGroup = ANIM_PLAYER_PED;
     }
 
-    if ((requiredMotionGroup == ANIM_PLAYER_PED || (requiredMotionGroup == ANIM_PLAYER_2ARMED_PED && GetModelIndex() != 0)) && (GetPedType() == PEDTYPE_PLAYER2 || GetModelIndex() != 0) && // PORT-ONLY SKINANIM_V2
+    if (!g_sampUseCjWalk && (requiredMotionGroup == ANIM_PLAYER_PED || (requiredMotionGroup == ANIM_PLAYER_2ARMED_PED && GetModelIndex() != 0)) && (GetPedType() == PEDTYPE_PLAYER2 || GetModelIndex() != 0) && // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
         ((CPedModelInfo *)CModelInfo::GetModelInfo(GetModelIndex()))->GetMotionAnimGroup() != ANIM_PLAYER_PED)
     {
         requiredMotionGroup = ((CPedModelInfo *)CModelInfo::GetModelInfo(GetModelIndex()))->GetMotionAnimGroup();

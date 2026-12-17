@@ -1011,6 +1011,7 @@ SampRemoteVehiclePositionR5( // LS:19370
   } // LS:19424
   return SAMP_REMOTE_VEHICLE_POSITION_CORRECT; // LS:19425
 } // LS:19426
+#define SAMP_PORT_VEH_LEAD_TICKS 6.0f // PORT-ONLY VEHLEAD ENGINE:src/Game/Core/Physical.cpp:407
 #define SAMP_REMOTE_VEHICLE_TURN_SPEED_LIMIT 0.02f // LS:remote_vehicle_playback_compat.h:14
 #define SAMP_REMOTE_VEHICLE_QUATERNION_SLERP 0.75f // LS:remote_vehicle_playback_compat.h:15
 static inline int samp_gta_quaternion_slerp_wxyz( // LS:gta_quaternion_compat.h:70
@@ -1335,6 +1336,8 @@ static void SampVehicles(CPed *me)
                                 ? SAMP_REMOTE_VEHICLE_POSITION_TRAIN // LS:19579
                                 : SAMP_REMOTE_VEHICLE_POSITION_FAILED; // LS:19580
                     } else { // LS:19581
+                        pos[0] += spd[0] * SAMP_PORT_VEH_LEAD_TICKS; // PORT-ONLY VEHLEAD ENGINE:src/Game/Core/Physical.cpp:407
+                        pos[1] += spd[1] * SAMP_PORT_VEH_LEAD_TICKS; // PORT-ONLY VEHLEAD ENGINE:src/Game/Core/Physical.cpp:408
                         position_mode = SampRemoteVehiclePositionR5(v, pos, spd, position_delta); // LS:19582-19583 ADAPT:SampGame.inc:SampRemoteVehiclePositionR5
                     } // LS:19584
                     v->m_nHealth = health; // LS:19585 ADAPT:src/Game/Vehicles/Vehicle.h:m_nHealth

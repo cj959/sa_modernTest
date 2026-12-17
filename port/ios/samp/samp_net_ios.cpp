@@ -2184,6 +2184,7 @@ extern "C" int samp_ios_remote(int id, float *pos, float *rot, int *skin)
 extern "C" unsigned samp_ios_remote_gen(int id) { return (id >= 0 && id < 1000) ? g_rpGen[id] : 0u; }
 extern "C" int samp_ios_remote_health(int id) { return (id >= 0 && id < 1000) ? g_rp[id].health : 0; }
 extern "C" int samp_ios_remote_armour(int id) { return (id >= 0 && id < 1000) ? g_rp[id].armour : 0; } // LS:18179 ADAPT:samp_net_ios.cpp:775
+extern "C" int samp_ios_use_cj_walk() { return g_snap && g_snap->init_use_cj_walk; } // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
 extern "C" unsigned samp_ios_remote_onfoot(int id, float *move_speed) { if (id < 0 || id >= 1000) return 0u; memcpy(move_speed, g_rpMoveSpeed[id], sizeof(g_rpMoveSpeed[0])); return g_rpSyncSeq[id]; } // LS:20664,20676
 extern "C" const char *samp_ios_remote_why(int id) { return (id >= 0 && id < 1000 && g_rpWhy[id]) ? g_rpWhy[id] : "unknown"; }
 

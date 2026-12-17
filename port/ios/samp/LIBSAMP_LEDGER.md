@@ -486,7 +486,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 20271 | vehicle_compat_is_trailer_model_compat | TODO |
 | 20289 | vehicle_compat_apply_trailer_sync | TODO |
 | 20615 | remote_player_compat_apply_sync | TODO |
-| 20721 | remote_player_compat_process_vehicle_targets | TODO |
+| 20721 | remote_player_compat_process_vehicle_targets | TODO; QUAT_SLERP COPIED (awaiting test, user approved): 20732-20734, 20736, 20771-20788, 20810-20811 ADAPTED (slerp 0.75 toward packet quaternion, turn speed clamp 0.02, train skip); replaces the port SampVehSetQuat(v, q) call; NOT DONE: gate 20739-20760 DIFFERENT (port gates on driven + pDriver != me, equivalence NOT SHOWN), control keys and horn 20819-20837 MISSING, trace 20789-20809 SKIPPED; kept: UpdateRwFrame; NOT CHECKED: engine physics overwriting turn speed or orientation, trains lose the port quaternion write (libsamp skips them at 20771), compile in engine, SampVehSetQuat now unused, boat/plane/heli; see ledger_maps/remote_player_compat_process_vehicle_targets.md |
 | 20841 | remote_player_compat_update_marker | TODO: no stored MAP; note FARMARK (user reported far squares show), packet 208 from open.mp 2b4a69d core.hpp:1856-1910, not from libsamp; FARMARK_YELLOW_T (user reported yellow works) replaced by PORT-ONLY FARMARK_WHITE_T (awaiting test): alpha 0 colour drawn BLIP_COLOUR_WHITE; NOT CHECKED: white shade on screen, pause map; NOT CHECKED: send rate, PC drawing |
 | 20872 | remote_player_compat_process_markers | TODO |
 | 20880 | remote_player_compat_apply_name_tag_event | TODO |

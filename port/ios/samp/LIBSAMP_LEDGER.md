@@ -245,7 +245,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 9828 | vehicle_compat_apply_tyre_status | TODO |
 | 9887 | vehicle_compat_apply_damage | TODO |
 | 9945 | vehicle_compat_apply_created_state | TODO |
-| 9989 | vehicle_compat_apply_pending_slot | TODO |
+| 9989 | vehicle_compat_apply_pending_slot | TODO: CTORFIELDS_V1 ADAPTED (user approved): 10076-10079 door lock + dirt -> m_eDoorLockState (Vehicle.h:402) and nBodyDirtLevel (Vehicle.h:383), COPIED (awaiting test), added after bIsLocked = false in SampGame.inc; 10076 constructor_fields_ok flag and 10080-10085 trace NOT COPIED (rule 17); position/order vs 10090+ DIFFERENT; rest of function NOT MAPPED; NOT CHECKED: CreateCarForScript runs the CAutomobile ctor lock (Automobile.cpp:431-435), later code resetting the lock, default dirt level; see ledger_maps |
 | 10167 | vehicle_compat_set_health | TODO |
 | 10202 | vehicle_compat_put_local_player | TODO |
 | 10312 | vehicle_compat_defer_local_player_put | TODO |
@@ -866,7 +866,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 35301 | install_scripts_process_hook_compat | TODO |
 | 35322 | uninstall_scripts_process_hook_compat | TODO |
 | 35334 | apply_pregame_compat_patches_once | TODO |
-| 35384 | apply_ingame_compat_patches_once | TODO |
+| 35384 | apply_ingame_compat_patches_once | TODO: SPRAY_V1 ADAPTED (user approved): 35487-35488 patch of 0x44AC75 (bytes 35389 = mov al,1) -> garages.cpp:505 call CGarages::IsCarSprayable(FindPlayerVehicle()) replaced by true, COPIED (awaiting test); effect: every vehicle sprayable (BMX, fire truck, ambulance, bus, coach too); NOT CHECKED: 0x44AC75 = garages.cpp:505 (only one caller, web posts agree, address not shown by reading), libsamp applies it only in MP session (gate NOT COPIED), engine file edited outside port/ios/samp; all other patches in the function NOT MAPPED; see ledger_maps |
 | 35547 | clamp_launch_startgame_flags | TODO |
 | 35569 | apply_time_passing_patch_compat | TODO |
 | 35599 | restore_time_passing_patch_compat | TODO |

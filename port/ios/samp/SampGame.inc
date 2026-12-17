@@ -4313,6 +4313,12 @@ void SampNetTick()
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2
         if (on && g_sampPed[i]) { g_sampPed[i]->m_nHealth = 100.0f; g_sampPed[i]->m_nArmour = (float)samp_ios_remote_armour(i); } // LS:18178-18181,1096 ADAPT:src/Game/Peds/Ped.h:350,352
+        if (on && g_sampPed[i]) { // LS:16051 ADAPT:src/Game/Control/script3.cpp:665-667 SET_CHAR_PROOFS, actor = g_sampPed[i]
+            g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByBullets = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:668-669 param 1
+            g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByFlames = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:672-673 param 1
+            g_sampPed[i]->m_nPhysicalFlags.bIgnoresExplosions = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:676-677 param 1
+            g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByCollisions = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:680-681 param 1
+            g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByMelee = true; } // LS:16051 ADAPT:src/Game/Control/script3.cpp:684-685 param 1, closes block
         if (on && g_sampPed[i] && !g_sampPed[i]->m_nPedFlags.bInVehicle)
         {
             float hd = rot * 0.0174533f;

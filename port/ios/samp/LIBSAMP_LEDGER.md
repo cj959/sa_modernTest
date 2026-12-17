@@ -445,7 +445,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 18114 | remote_player_compat_apply_event | TODO |
 | 18128 | remote_player_compat_clamp_speed_component | TODO |
 | 18141 | remote_player_compat_resolve_ped | TODO |
-| 18158 | remote_player_compat_apply_health_state | TODO |
+| 18158 | remote_player_compat_apply_health_state | COPIED (awaiting test), HEALTHPIN_V1 ADAPTED (user approved): 18178-18181 pin remote ped health 100.0 (1096) and armour -> CPed::m_nHealth/m_nArmour (Ped.h:350,352), armour from samp_ios_remote_armour (samp_net_ios.cpp:775 g_rp[].armour, equivalence to slot->armour NOT CHECKED); callers 18027/19683/19904/20693 DIFFERENT: port writes every game tick for every active remote ped (SampGame.inc after SampRemoteDriveBy); guards 18163-18172 -> g_sampPed[i] check; 18174-18177 comment (TODO_VERIFY) reported not copied; a fall or hit over 100 in one frame can still kill (libsamp same); fall-death cause is the missing 02AB collision proof, see PROOFS notice; NOT CHECKED: SampGame.inc:1738 (rp->m_nHealth <= 0 now never true), death event path 18114; see ledger_maps |
 | 18184 | remote_player_compat_apply_weapon_state | TODO |
 | 18255 | remote_player_compat_is_dance_action | TODO |
 | 18259 | remote_player_compat_ensure_animation_loaded | TODO |

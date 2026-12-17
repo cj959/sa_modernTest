@@ -13,6 +13,7 @@ extern "C" int samp_ios_remote_weapon(int id, int *weapon, int *keys, unsigned *
 #include "../Task/TaskAttack.h"
 #include "../Task/TaskCar.h" // PORT-ONLY DRIVEBY_V1 CAR_DRIVE_GANG_DRIVEBY_* macros (TaskCar.h:52-53)
 extern "C" int samp_ios_remote_health(int id);
+extern "C" int samp_ios_remote_armour(int id); // LS:18179 ADAPT:samp_net_ios.cpp:775 g_rp[].armour
 extern "C" int samp_ios_tag_info(int id, char *name, int cap, unsigned *color, int *health, int *armour);
 extern "C" int samp_ios_tags_cfg(float *dist);
 extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios_remote_why(int id);
@@ -4311,6 +4312,7 @@ void SampNetTick()
         if (on && g_sampPed[i]) SampApplyFightStyle(g_sampPed[i], samp_ios_fight_style(i), i);
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2
+        if (on && g_sampPed[i]) { g_sampPed[i]->m_nHealth = 100.0f; g_sampPed[i]->m_nArmour = (float)samp_ios_remote_armour(i); } // LS:18178-18181,1096 ADAPT:src/Game/Peds/Ped.h:350,352
         if (on && g_sampPed[i] && !g_sampPed[i]->m_nPedFlags.bInVehicle)
         {
             float hd = rot * 0.0174533f;

@@ -89,6 +89,8 @@ static void Start()
 
 struct SampRP { int active; int skin; float pos[3]; float rot; int health; int armour; };
 static SampRP g_rp[1000];
+static float g_rpMoveSpeed[1000][3]; // LS:20676
+static unsigned g_rpSyncSeq[1000]; // LS:20664
 static int g_rpWeapon[1000], g_rpKeys[1000];
 static int g_rpDriveBy[1000]; // PORT-ONLY DRIVEBY_V2
 static samp_raknet_remote_aim_sync g_rpAim[1000];
@@ -773,6 +775,8 @@ static void SampProcessRemote()
         g_rp[f.player_id].rot = f.rotation;
         g_rp[f.player_id].health = f.health;  // libsamp: slot->health = sync->health
         g_rp[f.player_id].armour = f.armour;  // libsamp: slot->armour = sync->armour
+        g_rpSyncSeq[f.player_id] = f.seq; // LS:20664
+        memcpy(g_rpMoveSpeed[f.player_id], f.move_speed, sizeof(g_rpMoveSpeed[0])); // LS:20676
         g_rpWeapon[f.player_id] = f.current_weapon;
         g_rpKeys[f.player_id] = f.keys;
     }
@@ -2180,6 +2184,7 @@ extern "C" int samp_ios_remote(int id, float *pos, float *rot, int *skin)
 extern "C" unsigned samp_ios_remote_gen(int id) { return (id >= 0 && id < 1000) ? g_rpGen[id] : 0u; }
 extern "C" int samp_ios_remote_health(int id) { return (id >= 0 && id < 1000) ? g_rp[id].health : 0; }
 extern "C" int samp_ios_remote_armour(int id) { return (id >= 0 && id < 1000) ? g_rp[id].armour : 0; } // LS:18179 ADAPT:samp_net_ios.cpp:775
+extern "C" unsigned samp_ios_remote_onfoot(int id, float *move_speed) { if (id < 0 || id >= 1000) return 0u; memcpy(move_speed, g_rpMoveSpeed[id], sizeof(g_rpMoveSpeed[0])); return g_rpSyncSeq[id]; } // LS:20664,20676
 extern "C" const char *samp_ios_remote_why(int id) { return (id >= 0 && id < 1000 && g_rpWhy[id]) ? g_rpWhy[id] : "unknown"; }
 
 extern "C" int samp_ios_veh(int id, int *model, float *pos, float *rot, float *health, int *c1, int *c2, float *q, int *driven, float *spd)

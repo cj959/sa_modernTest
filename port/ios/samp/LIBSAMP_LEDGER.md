@@ -454,7 +454,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 18360 | gta_ped_stop_jetpack_compat | TODO |
 | 18386 | gta_ped_start_jetpack_compat | TODO |
 | 18437 | remote_player_compat_apply_special_action_state | TODO |
-| 18505 | remote_player_compat_apply_onfoot_target | TODO |
+| 18505 | remote_player_compat_apply_onfoot_target | COPIED (awaiting test): ONFOOT_TARGET ADAPTED (user approved), 0362 = script4.cpp:851-863, port SetPosition per tick removed; PORT-ONLY ONFOOT_LATCH (approved) applies once per new seq, only the newest packet per tick DIFFERENT; NOT CHECKED: engine anim overwriting move speed, ApplyMoveSpeed TODO_VERIFY mark (40037), in-vehicle gate; see ledger_maps |
 | 18564 | remote_player_compat_vehicle_yaw | TODO |
 | 18572 | remote_player_compat_bootstrap_from_vehicle_sync | TODO |
 | 18596 | remote_player_compat_apply_aim_weapon_state | TODO |

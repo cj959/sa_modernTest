@@ -1011,6 +1011,142 @@ SampRemoteVehiclePositionR5( // LS:19370
   } // LS:19424
   return SAMP_REMOTE_VEHICLE_POSITION_CORRECT; // LS:19425
 } // LS:19426
+#define SAMP_REMOTE_VEHICLE_TURN_SPEED_LIMIT 0.02f // LS:remote_vehicle_playback_compat.h:14
+#define SAMP_REMOTE_VEHICLE_QUATERNION_SLERP 0.75f // LS:remote_vehicle_playback_compat.h:15
+static inline int samp_gta_quaternion_slerp_wxyz( // LS:gta_quaternion_compat.h:70
+    const float current[4], const float target[4], float amount, // LS:gta_quaternion_compat.h:71
+    float output[4]) { // LS:gta_quaternion_compat.h:72
+  float normalized_current[4]; // LS:gta_quaternion_compat.h:73
+  float normalized_target[4]; // LS:gta_quaternion_compat.h:74
+  float adjusted_target[4]; // LS:gta_quaternion_compat.h:75
+  float dot = 0.0f; // LS:gta_quaternion_compat.h:76
+  float theta = 0.0f; // LS:gta_quaternion_compat.h:77
+  float sin_theta = 0.0f; // LS:gta_quaternion_compat.h:78
+  float current_weight = 0.0f; // LS:gta_quaternion_compat.h:79
+  float target_weight = 0.0f; // LS:gta_quaternion_compat.h:80
+  unsigned int i = 0u; // LS:gta_quaternion_compat.h:81
+  if (!isfinite(amount) || amount < 0.0f || amount > 1.0f || // LS:gta_quaternion_compat.h:83
+      !samp_gta_quaternion_normalize_wxyz( // LS:gta_quaternion_compat.h:84
+          current, normalized_current) || // LS:gta_quaternion_compat.h:85
+      !samp_gta_quaternion_normalize_wxyz( // LS:gta_quaternion_compat.h:86
+          target, normalized_target)) { // LS:gta_quaternion_compat.h:87
+    return 0; // LS:gta_quaternion_compat.h:88
+  } // LS:gta_quaternion_compat.h:89
+  for (i = 0u; i < 4u; ++i) { // LS:gta_quaternion_compat.h:90
+    dot += normalized_current[i] * normalized_target[i]; // LS:gta_quaternion_compat.h:91
+  } // LS:gta_quaternion_compat.h:92
+  if (dot < 0.0f) { // LS:gta_quaternion_compat.h:93
+    dot = -dot; // LS:gta_quaternion_compat.h:94
+    for (i = 0u; i < 4u; ++i) { // LS:gta_quaternion_compat.h:95
+      adjusted_target[i] = -normalized_target[i]; // LS:gta_quaternion_compat.h:96
+    } // LS:gta_quaternion_compat.h:97
+  } else { // LS:gta_quaternion_compat.h:98
+    memcpy(adjusted_target, normalized_target, sizeof(adjusted_target)); // LS:gta_quaternion_compat.h:99
+  } // LS:gta_quaternion_compat.h:100
+  if (dot > 1.0f) { // LS:gta_quaternion_compat.h:101
+    dot = 1.0f; // LS:gta_quaternion_compat.h:102
+  } // LS:gta_quaternion_compat.h:103
+  if (dot > 0.9995f) { // LS:gta_quaternion_compat.h:105
+    for (i = 0u; i < 4u; ++i) { // LS:gta_quaternion_compat.h:106
+      output[i] = normalized_current[i] + // LS:gta_quaternion_compat.h:107
+                  amount * (adjusted_target[i] - normalized_current[i]); // LS:gta_quaternion_compat.h:108
+    } // LS:gta_quaternion_compat.h:109
+    return samp_gta_quaternion_normalize_wxyz(output, output); // LS:gta_quaternion_compat.h:110
+  } // LS:gta_quaternion_compat.h:111
+  theta = acosf(dot); // LS:gta_quaternion_compat.h:113
+  sin_theta = sinf(theta); // LS:gta_quaternion_compat.h:114
+  if (!isfinite(theta) || !isfinite(sin_theta) || // LS:gta_quaternion_compat.h:115
+      fabsf(sin_theta) <= 0.000001f) { // LS:gta_quaternion_compat.h:116
+    return 0; // LS:gta_quaternion_compat.h:117
+  } // LS:gta_quaternion_compat.h:118
+  current_weight = sinf((1.0f - amount) * theta) / sin_theta; // LS:gta_quaternion_compat.h:119
+  target_weight = sinf(amount * theta) / sin_theta; // LS:gta_quaternion_compat.h:120
+  for (i = 0u; i < 4u; ++i) { // LS:gta_quaternion_compat.h:121
+    output[i] = current_weight * normalized_current[i] + // LS:gta_quaternion_compat.h:122
+                target_weight * adjusted_target[i]; // LS:gta_quaternion_compat.h:123
+  } // LS:gta_quaternion_compat.h:124
+  return samp_gta_quaternion_normalize_wxyz(output, output); // LS:gta_quaternion_compat.h:125
+} // LS:gta_quaternion_compat.h:126
+static int remote_vehicle_slerp_quaternion_compat( // LS:19299
+    const float current[4], const float target[4], float amount, // LS:19300
+    float output[4]) { // LS:19301
+  return samp_gta_quaternion_slerp_wxyz( // LS:19302
+      current, target, amount, output); // LS:19303
+} // LS:19304
+static int SampVehWriteTurnSpeed(CVehicle *entity, const float speed[3]) { // LS:39901-39902 ADAPT:src/Game/Core/Physical.h:85
+  if (speed == NULL || entity == NULL || // LS:39903 ADAPT:src/Game/Core/Physical.h:85 null test replaces range 39903 and writability 39905-39907 (Windows)
+      !isfinite(speed[0]) || !isfinite(speed[1]) || !isfinite(speed[2])) { // LS:39904
+    return 0; // LS:39908
+  } // LS:39909
+  entity->m_vecTurnSpeed = CVector(speed[0], speed[1], speed[2]); // LS:39910-39911 ADAPT:src/Game/Core/Physical.h:85
+  return 1; // LS:39912
+} // LS:39913
+static int SampVehReadTurnSpeed(CVehicle *entity, float out_speed[3]) { // LS:40152-40153 ADAPT:src/Game/Core/Physical.h:85
+  if (out_speed == NULL || entity == NULL) { // LS:40154 ADAPT:src/Game/Core/Physical.h:85 null test replaces range 40154 and readability 40155-40157 (Windows)
+    return 0; // LS:40158
+  } // LS:40159
+  out_speed[0] = entity->m_vecTurnSpeed.x; // LS:40161-40162 ADAPT:src/Game/Core/Physical.h:85
+  out_speed[1] = entity->m_vecTurnSpeed.y; // LS:40161-40162 ADAPT:src/Game/Core/Physical.h:85
+  out_speed[2] = entity->m_vecTurnSpeed.z; // LS:40161-40162 ADAPT:src/Game/Core/Physical.h:85
+  if (!isfinite(out_speed[0]) || !isfinite(out_speed[1]) || // LS:40163
+      !isfinite(out_speed[2])) { // LS:40164
+    out_speed[0] = 0.0f; // LS:40165
+    out_speed[1] = 0.0f; // LS:40166
+    out_speed[2] = 0.0f; // LS:40167
+    return 0; // LS:40168
+  } // LS:40169
+  return 1; // LS:40170
+} // LS:40171
+static int SampVehWriteQuaternion(CVehicle *entity, const float quaternion[4]) { // LS:39956-39957 ADAPT:entity is CVehicle * (uintptr_t 39957)
+  float q[4]; // LS:39959
+  float right[3]; // LS:39960
+  float forward[3]; // LS:39961
+  float up[3]; // LS:39962
+  float length_sq = 0.0f; // LS:39963
+  float inverse_length = 0.0f; // LS:39964
+  float w = 0.0f; // LS:39965
+  float x = 0.0f; // LS:39966
+  float y = 0.0f; // LS:39967
+  float z = 0.0f; // LS:39968
+  unsigned int i = 0u; // LS:39969
+  if (quaternion == NULL || entity == NULL) { // LS:39971 ADAPT:null test replaces range 39971 and readability 39972-39973 (Windows)
+    return 0; // LS:39974
+  } // LS:39975
+  for (i = 0u; i < 4u; ++i) { // LS:39976
+    if (!isfinite(quaternion[i])) { // LS:39977
+      return 0; // LS:39978
+    } // LS:39979
+    length_sq += quaternion[i] * quaternion[i]; // LS:39980
+  } // LS:39981
+  if (length_sq < 0.000001f) { // LS:39982
+    return 0; // LS:39983
+  } // LS:39984
+  inverse_length = 1.0f / sqrtf(length_sq); // LS:39985
+  for (i = 0u; i < 4u; ++i) { // LS:39986
+    q[i] = quaternion[i] * inverse_length; // LS:39987
+  } // LS:39988
+  w = q[0]; // LS:39989
+  x = q[1]; // LS:39990
+  y = q[2]; // LS:39991
+  z = q[3]; // LS:39992
+  right[0] = 1.0f - 2.0f * (z * z + y * y); // LS:40001
+  right[1] = 2.0f * (x * y - z * w); // LS:40002
+  right[2] = 2.0f * (x * z + y * w); // LS:40003
+  forward[0] = 2.0f * (x * y + z * w); // LS:40004
+  forward[1] = 1.0f - 2.0f * (z * z + x * x); // LS:40005
+  forward[2] = 2.0f * (y * z - x * w); // LS:40006
+  up[0] = 2.0f * (x * z - y * w); // LS:40007
+  up[1] = 2.0f * (y * z + x * w); // LS:40008
+  up[2] = 1.0f - 2.0f * (y * y + x * x); // LS:40009
+  CMatrix &matrix = entity->GetMatrix(); // LS:40011-40012 ADAPT:src/Game/Core/Placeable.h:116 (replaces uintptr_t matrix 39958, range and writability checks 40013-40021 SKIPPED Windows)
+  CVector &mright = matrix.GetRight(); // LS:40023 ADAPT:src/Game/Core/Placeable.h:116 (same accessors as SampGame.inc:429)
+  CVector &mforward = matrix.GetForward(); // LS:40024 ADAPT:src/Game/Core/Placeable.h:116
+  CVector &mup = matrix.GetUp(); // LS:40026 ADAPT:src/Game/Core/Placeable.h:116
+  mright.x = right[0]; mright.y = right[1]; mright.z = right[2]; // LS:40023 ADAPT:src/Game/Core/Placeable.h:116 memcpy of right (SAMP_MATRIX_OFFSET_RIGHT)
+  mforward.x = forward[0]; mforward.y = forward[1]; mforward.z = forward[2]; // LS:40024-40025 ADAPT:src/Game/Core/Placeable.h:116 memcpy of forward
+  mup.x = up[0]; mup.y = up[1]; mup.z = up[2]; // LS:40026 ADAPT:src/Game/Core/Placeable.h:116 memcpy of up
+  return 1; // LS:40027
+} // LS:40028
 static void SampVehicles(CPed *me)
 {
     // SAMP cars use STATUS_PLAYER_REMOTE; the engine's ProcessAI then calls CRemote::TakeRemoteControlledCarFromPlayer, which reads
@@ -1185,7 +1321,6 @@ static void SampVehicles(CPed *me)
             if (driven)
             {
                 if (!wasDriven[i]) { wasDriven[i] = 1; v->SetStatus(STATUS_PLAYER_REMOTE); SampCrumb("veh remote driven"); }
-                SampVehSetQuat(v, q);
                 unsigned vseq = 0u; int vsiren = 0; samp_ios_veh_sync(i, &vseq, &vsiren); // PORT-ONLY VEH_LATCH LS:19468,19599
                 if (vseq != lastVehSeq[i]) // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
                 { // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
@@ -1205,6 +1340,29 @@ static void SampVehicles(CPed *me)
                     v->m_nHealth = health; // LS:19585 ADAPT:src/Game/Vehicles/Vehicle.h:m_nHealth
                     v->m_nVehicleFlags.bSirenOrAlarm = (vsiren & 1u) != 0; // LS:19597-19601 ADAPT:src/Game/Vehicles/Vehicle.h:327,341
                 } // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+                float turn_speed[3] = {0.0f, 0.0f, 0.0f}; // LS:20732
+                float current_quaternion[4] = {1.0f, 0.0f, 0.0f, 0.0f}; // LS:20733
+                float next_quaternion[4] = {1.0f, 0.0f, 0.0f, 0.0f}; // LS:20734
+                unsigned int component = 0u; // LS:20736
+                if (!SampRemoteVehicleIsTrain(v) && // LS:20771 ADAPT:SampGame.inc:SampRemoteVehicleIsTrain (vehicle_slot arg 20771 dropped)
+                    SampVehReadTurnSpeed(v, turn_speed)) { // LS:20772 ADAPT:SampGame.inc:SampVehReadTurnSpeed
+                  for (component = 0u; component < 3u; ++component) { // LS:20773
+                    if (turn_speed[component] > // LS:20774
+                        SAMP_REMOTE_VEHICLE_TURN_SPEED_LIMIT) { // LS:20775
+                      turn_speed[component] = SAMP_REMOTE_VEHICLE_TURN_SPEED_LIMIT; // LS:20776
+                    } else if (turn_speed[component] < // LS:20777
+                               -SAMP_REMOTE_VEHICLE_TURN_SPEED_LIMIT) { // LS:20778
+                      turn_speed[component] = -SAMP_REMOTE_VEHICLE_TURN_SPEED_LIMIT; // LS:20779
+                    } // LS:20780
+                  } // LS:20781
+                  if (SampVehWriteTurnSpeed(v, turn_speed) && // LS:20782 ADAPT:SampGame.inc:SampVehWriteTurnSpeed
+                      gta_entity_read_full_quaternion_compat(v, current_quaternion) && // LS:20783-20784 ADAPT:SampGame.inc:gta_entity_read_full_quaternion_compat (3rd arg 0.0f 20784 dropped, port has no fallback param)
+                      remote_vehicle_slerp_quaternion_compat( // LS:20785
+                          current_quaternion, q, // LS:20786 ADAPT:q is the packet quaternion from samp_ios_veh (slot->vehicle_target_quaternion)
+                          SAMP_REMOTE_VEHICLE_QUATERNION_SLERP, next_quaternion) && // LS:20787
+                      SampVehWriteQuaternion(v, next_quaternion)) { // LS:20788 ADAPT:SampGame.inc:SampVehWriteQuaternion
+                  } // LS:20810 (body 20789-20809 trace SKIPPED)
+                } // LS:20811
                 v->UpdateRwFrame();
             }
             else if (wasDriven[i])

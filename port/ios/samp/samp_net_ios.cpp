@@ -2393,6 +2393,8 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
       o.quaternion[1] = 0.0f; // LS:40088
       o.quaternion[2] = 0.0f; // LS:40089
       o.quaternion[3] = sinf(angle_rad * -0.5f); // LS:40090
+      memcpy(g_veh[vid].pos, pos, sizeof(g_veh[vid].pos)); // PORT-ONLY OWNPOS ENGINE:port/ios/samp/SampGame.inc:1333
+      g_veh[vid].rot = angle_rad / 0.01745329251994329577f; // PORT-ONLY OWNPOS ENGINE:port/ios/samp/SampGame.inc:1333
     } // LS:40091-40092 end of quaternion block
     memcpy(o.position, pos, 12);
     memcpy(o.move_speed, spd, 12);

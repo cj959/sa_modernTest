@@ -4757,6 +4757,19 @@ void SampNetTick()
                 lastSeq[i] = seq; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
                 SampOnfootTarget(g_sampPed[i], pos, move_speed); // LS:20700
             } // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+            { // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                CVector sc = g_sampPed[i]->GetPosition(); // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                float ex = pos[0] - sc.x, ey = pos[1] - sc.y, ez = pos[2] - sc.z; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                float err = sqrtf(ex * ex + ey * ey); // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                static double errAt[1000]; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                if (err > 0.5f && SampClock() - errAt[i] > 2.0) { errAt[i] = SampClock(); char eb[96]; snprintf(eb, sizeof(eb), "onfoot_err: p=%d behind=%.2f dz=%.2f", i, err, ez); SampCrumb(eb); } // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                if (g_sampPed[i]->m_pMat && err > 0.15f && err <= 8.0f && fabsf(ez) <= 8.0f) // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                { // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                    g_sampPed[i]->m_pMat->tx += ex * 0.35f; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                    g_sampPed[i]->m_pMat->ty += ey * 0.35f; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                    if (fabsf(ez) > 1.0f) g_sampPed[i]->m_pMat->tz += ez * 0.35f; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                } // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+            } // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
             g_sampPed[i]->m_fCurrentHeading = hd;
             g_sampPed[i]->m_fDesiredHeading = hd;
             g_sampPed[i]->SetHeading(hd);

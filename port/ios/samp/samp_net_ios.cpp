@@ -2404,6 +2404,7 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
         float sq = o.move_speed[0] * o.move_speed[0] + o.move_speed[1] * o.move_speed[1] + o.move_speed[2] * o.move_speed[2];
         if (!__builtin_isfinite(sq) || sq > 10000.0f) o.move_speed[0] = o.move_speed[1] = o.move_speed[2] = 0.0f;
     }
+    if (q && __builtin_isfinite(q[0]) && __builtin_isfinite(q[1]) && __builtin_isfinite(q[2]) && __builtin_isfinite(q[3]) && (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) > 0.000001f) memcpy(o.quaternion, q, sizeof(o.quaternion)); // PORT-ONLY INCARQUAT_V1 ENGINE:port/ios/samp/SampGame.inc:516
     // INCAR_FIELDS_V1: libsamp send_incar_sync_compat health fallback (live, slot, 1000), weapon byte and siren
     float vh = vhealth;
     if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = g_veh[vid].health;

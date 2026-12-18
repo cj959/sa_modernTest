@@ -2366,7 +2366,7 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
     double ms = 250.0;
     if (g_snap) { int rr = g_snap->init_send_rates[2]; if (rr >= 10 && rr <= 1000) ms = (double)rr; }
     { static double lastMs = -1.0; if (ms != lastMs) { lastMs = ms; char ib[64]; snprintf(ib, sizeof(ib), "incar_interval: %.0f ms", ms); samp_ios_crumb(ib); } }
-    if (ms > 33.0) ms = 33.0; // PORT-ONLY SENDRATE_V1 ENGINE:n/a
+    if (ms > 15.0) ms = 15.0; // PORT-ONLY SENDRATE_V1 ENGINE:n/a
     if (last != 0 && (t - last) * 1000.0 < ms) return;
     last = t;
     // libsamp send_incar_sync_compat: valid_world_position_compat, not sent when invalid
@@ -2609,7 +2609,7 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     double ms = 250.0;
     if (g_snap) { int rr = g_snap->init_send_rates[0]; if (rr >= 10 && rr <= 1000) ms = (double)rr; }
     { static double lastMs = -1.0; if (ms != lastMs) { lastMs = ms; char ib[64]; snprintf(ib, sizeof(ib), "onfoot_interval: %.0f ms", ms); samp_ios_crumb(ib); } }
-    if (ms > 33.0) ms = 33.0; // PORT-ONLY SENDRATE_V1 ENGINE:n/a
+    if (ms > 15.0) ms = 15.0; // PORT-ONLY SENDRATE_V1 ENGINE:n/a
     if (last != 0 && (t - last) * 1000.0 < ms) return;
     if (g_respPend != 0) return;  // libsamp: no sync while respawn pending
     unsigned long actual_interval_ms = last != 0 ? (unsigned long)((t - last) * 1000.0) : 0ul; // LS:45672

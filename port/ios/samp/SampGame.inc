@@ -2104,7 +2104,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     {
         lastPass = 0;
         float q[4];
-        SampVehGetQuat(cv, q);
+        if (!gta_entity_read_full_quaternion_compat(cv, q)) SampVehGetQuat(cv, q); // PORT-ONLY INCARQUAT_V1 ENGINE:port/ios/samp/SampGame.inc:516
         { const CVector &qr = cv->GetMatrix().GetRight(); samp_ios_set_incar_right(qr.x, qr.y); } // LS:40070-40071 INCAR_QUAT_V1 matrix right x,y
         CVector vp = cv->GetPosition();
         float vpos[3] = { vp.x, vp.y, vp.z };

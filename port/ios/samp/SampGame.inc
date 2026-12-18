@@ -4727,6 +4727,22 @@ void SampNetTick()
     CStreaming::LoadRequestedModels(); // PORT-ONLY LOADSPEED_V1 ENGINE:src/Game/Renderer/streaming.cpp:1612
     CStreaming::LoadRequestedModels(); // PORT-ONLY LOADSPEED_V1 ENGINE:src/Game/Renderer/streaming.cpp:1612
     CStreaming::LoadRequestedModels(); // PORT-ONLY LOADSPEED_V1 ENGINE:src/Game/Renderer/streaming.cpp:1612
+    { // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        static double logAt = 0.0; // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        double t0 = SampClock(); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        int before = CStreaming::GetNumberModelsRequested(); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        for (int n = 0; n < 64 && CStreaming::GetNumberModelsRequested() > 8 && SampClock() - t0 < 0.010; n++) // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        { // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+            CdStreamSync(0); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+            CdStreamSync(1); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+            CStreaming::LoadRequestedModels(); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        } // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        if (before > 50 && t0 - logAt > 1.0) // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        { // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+            logAt = t0; // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+            char lb[96]; snprintf(lb, sizeof(lb), "loadbudget: queued %d -> %d in %.1f ms", before, (int)CStreaming::GetNumberModelsRequested(), (SampClock() - t0) * 1000.0); SampCrumb(lb); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+        } // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+    } // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
     SampFireWatch();
     SampPhase("vehicles");
     SampForcedMove(me);

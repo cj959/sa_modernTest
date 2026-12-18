@@ -1900,6 +1900,38 @@ static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Pe
     me->m_vecMoveSpeed = v->m_vecMoveSpeed; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     last = n; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+extern "C" int samp_ios_take_vehshot(int *shooter, int *vid, int *weapon, float *off); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+static void SampVehShots(CPed *me) // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+{ // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    int pid = 0, vid = 0, w = 0; float o[3]; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    for (int n = 0; n < 32 && samp_ios_take_vehshot(&pid, &vid, &w, o); n++) // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    { // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (vid < 0 || vid >= 2000 || pid < 0 || pid >= 1000 || w < 22 || w > 38) continue; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        CVehicle *v = g_sampVeh[vid]; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (!v || v->pDriver != me) continue; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (!__builtin_isfinite(o[0]) || !__builtin_isfinite(o[1]) || !__builtin_isfinite(o[2]) || fabsf(o[0]) > 20.0f || fabsf(o[1]) > 20.0f || fabsf(o[2]) > 20.0f) continue; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo((eWeaponType)w, WEAPONSKILL_STD); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (!wi) continue; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        CMatrix &m = v->GetMatrix(); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        CVector at = v->GetPosition() + m.GetRight() * o[0] + m.GetForward() * o[1] + m.GetUp() * o[2]; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        int piece = -1; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(v->m_nModelIndex); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (v->GetVehicleType() == VEHICLE_TYPE_CAR) // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        { // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+            static const int pc[4] = { COLPOINT_PIECETYPE_FRONTLEFTWHEEL, COLPOINT_PIECETYPE_REARLEFTWHEEL, COLPOINT_PIECETYPE_FRONTRIGHTWHEEL, COLPOINT_PIECETYPE_REARRIGHTWHEEL }; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+            for (int k = 0; k < 4; k++) // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+            { // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+                CVector wp; mi->GetWheelPosn(k, wp, false); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+                float r = mi->GetWheelScale(k == 0 || k == 2) * 0.6f; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+                float dy = o[1] - wp.y, dz = o[2] - wp.z; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+                if (o[0] * wp.x > 0.0f && dy * dy + dz * dz < r * r) piece = pc[k]; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+            } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (piece >= 0) v->BurstTyre((uint8)piece, true); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        else v->InflictDamage(g_sampPed[pid], (eWeaponType)w, (float)wi->GetWeaponDamage(), at); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        char b[96]; snprintf(b, sizeof(b), "vehshot: from=%d v=%d w=%d piece=%d health=%.1f", pid, vid, w, piece, (double)v->m_nHealth); SampCrumb(b); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+} // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
 static void SampSurf(CPed *me, const CVector &pp)
 {
     static int last = -2;
@@ -4824,6 +4856,7 @@ void SampNetTick()
         }
     }
     SampPhase("remote-done");
+    SampVehShots(me); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
     SampStick(me, CPad::GetPad(0)); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     CVector pp = me->GetPosition();
     snprintf(g_sampDbg, sizeof(g_sampDbg), "me %.0f %.0f %.0f  moved %d", pp.x, pp.y, pp.z, g_sampN);

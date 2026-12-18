@@ -114,7 +114,7 @@ extern "C" void samp_ios_crumb(const char *);
 static unsigned g_rpGen[1000]; static const char *g_rpWhy[1000]; static int g_rpMiss;
 
 // STEP4 vehicle pool (libsamp vehicle_events ring, remote driver and passenger syncs)
-struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; unsigned seq; int wsiren; }; // PORT-ONLY VEH_LATCH LS:19468,19599
+struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; unsigned seq; int wsiren; int drv; }; // PORT-ONLY VEH_LATCH LS:19468,19599 PORT-ONLY VEHLEAD_V2 ENGINE:n/a (adds drv)
 static SampVeh g_veh[2000];
 static unsigned short g_vehKeys[2000][3]; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys) { if (id < 0 || id >= 2000) return; *lr = (short)g_vehKeys[id][0]; *keys = g_vehKeys[id][2]; } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
@@ -738,6 +738,7 @@ static void SampProcessRemote()
                 v.at = Now();
                 v.seq = d.seq; // PORT-ONLY VEH_LATCH LS:19468
                 v.wsiren = d.siren; // LS:19599
+                v.drv = d.player_id + 1; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
                 g_vehKeys[d.vehicle_id][0] = d.left_right_keys; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
                 g_vehKeys[d.vehicle_id][2] = d.keys; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
                 if (d.player_id < 1000)
@@ -2917,6 +2918,7 @@ extern "C" void samp_ios_tick()
         }
         sumAt = Now();
     }
+    { static double pingAt = 0.0; if (g_c && g_step >= 3 && samp_raknet_client_is_connected(g_c) && Now() - pingAt >= 2.0) { pingAt = Now(); RakNet::BitStream pb; static_cast<RakNet::RakClientInterface *>(g_c)->RPC(static_cast<RakNet::RPCID>(155u), &pb, RakNet::HIGH_PRIORITY, RakNet::RELIABLE_ORDERED, 0, false, RakNet::UNASSIGNED_NETWORK_ID, nullptr); } } // OMP:Shared/NetCode/core.hpp:1127-1145 // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
     int conn = 0, joined = 0, last = 0;
     samp_raknet_client_drain_packets_autojoin(g_c, 64, &g_jp, &conn, &joined, &last);
     if (last != -1 && !samp_raknet_client_is_connected(g_c)) { char wb[64]; snprintf(wb, sizeof(wb), "net pre-connect last_packet_id=%d", last); samp_ios_crumb(wb); } // CRUMB WTLS2_DIAG_V1 (log only, copies nothing)
@@ -3065,6 +3067,19 @@ extern "C" int samp_ios_take_vehshot(int *shooter, int *vid, int *weapon, float 
     memcpy(off, b.offset, 12); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
     return 1; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
 } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+extern "C" int samp_ios_veh_lead_ms(int id) // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+{ // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    if (!g_snap || id < 0 || id >= 2000 || g_veh[id].drv <= 0) return -1; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    unsigned me = (g_snap->flags & SAMP_RAKNET_RPC_FLAG_INIT_GAME) ? g_snap->init_local_player_id : (g_snap->auth_local_player_id_valid ? g_snap->auth_local_player_id : 0xFFFFu); // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    int dp = -1, mp = 0; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    for (unsigned i = 0; i < g_snap->score_ping_count && i < SAMP_RAKNET_SCORE_PING_MAX_ENTRIES; i++) // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    { // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+        if (g_snap->score_ping_entries[i].player_id == (unsigned)(g_veh[id].drv - 1)) dp = (int)g_snap->score_ping_entries[i].ping; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+        if (g_snap->score_ping_entries[i].player_id == me) mp = (int)g_snap->score_ping_entries[i].ping; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    } // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    if (dp < 0) return -1; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    return (dp + mp) / 2; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+} // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
 extern "C" int samp_ios_interior()
 {
     const samp_raknet_rpc_probe_snapshot *s = g_snap;

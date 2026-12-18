@@ -79,6 +79,7 @@ extern "C" unsigned samp_ios_veh_gen(int id);
 extern "C" int samp_ios_veh_dirty(int id);
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_sync(int id, unsigned *seq, int *siren); // PORT-ONLY VEH_LATCH LS:19468,19599
+extern "C" int samp_ios_veh_lead_ms(int id); // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
 extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat);
 extern "C" int samp_ios_remote_driveby(int pid); // PORT-ONLY DRIVEBY_V2
 extern "C" int samp_ios_tire_popping();
@@ -1354,8 +1355,10 @@ static void SampVehicles(CPed *me)
                                 ? SAMP_REMOTE_VEHICLE_POSITION_TRAIN // LS:19579
                                 : SAMP_REMOTE_VEHICLE_POSITION_FAILED; // LS:19580
                     } else { // LS:19581
-                        pos[0] += spd[0] * SAMP_PORT_VEH_LEAD_TICKS; // PORT-ONLY VEHLEAD ENGINE:src/Game/Core/Physical.cpp:407
-                        pos[1] += spd[1] * SAMP_PORT_VEH_LEAD_TICKS; // PORT-ONLY VEHLEAD ENGINE:src/Game/Core/Physical.cpp:408
+                        float lead_ticks = SAMP_PORT_VEH_LEAD_TICKS; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+                        { int lm = samp_ios_veh_lead_ms(i); if (lm >= 0) { lead_ticks = (float)lm / 20.0f; if (lead_ticks > 25.0f) lead_ticks = 25.0f; } } // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+                        pos[0] += spd[0] * lead_ticks; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+                        pos[1] += spd[1] * lead_ticks; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
                         position_mode = SampRemoteVehiclePositionR5(v, pos, spd, position_delta); // LS:19582-19583 ADAPT:SampGame.inc:SampRemoteVehiclePositionR5
                     } // LS:19584
                     v->m_nHealth = health; // LS:19585 ADAPT:src/Game/Vehicles/Vehicle.h:m_nHealth

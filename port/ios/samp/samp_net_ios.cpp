@@ -3042,6 +3042,25 @@ extern "C" void samp_ios_report_veh_damage(int vid, unsigned panel, unsigned doo
 } // PORT-ONLY VEHDMG_V1
 
 // INTERIOR_V1: libsamp snapshot->interior (RPC 156 ScrSetPlayerInterior); -1 = server never sent one
+extern "C" int samp_ios_take_vehshot(int *shooter, int *vid, int *weapon, float *off) // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+{ // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    static uint32_t last = 0; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    if (!g_snap) return 0; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    uint32_t top = 0, best = 0xffffffffu; int bi = -1; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    for (int i = 0; i < (int)SAMP_RAKNET_REMOTE_PLAYER_SYNC_RING; i++) // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    { // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        uint32_t q = g_snap->remote_bullet_syncs[i].seq; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (q > top) top = q; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+        if (q > last && q < best) { best = q; bi = i; } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    if (top < last) last = 0; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    if (bi < 0) return 0; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    last = best; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    const samp_raknet_remote_bullet_sync &b = g_snap->remote_bullet_syncs[bi]; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    *shooter = b.player_id; *weapon = b.weapon_id; *vid = b.hit_type == 2 ? b.hit_id : -1; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    memcpy(off, b.offset, 12); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+    return 1; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
+} // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
 extern "C" int samp_ios_interior()
 {
     const samp_raknet_rpc_probe_snapshot *s = g_snap;

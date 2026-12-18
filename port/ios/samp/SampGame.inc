@@ -4483,6 +4483,7 @@ void SampNetTick()
         snprintf(sb, sizeof(sb), "STALL %.0f ms between ticks", (nowTick - lastTick) * 1000.0);
         SampCrumb(sb);
     }
+    if (lastTick > 0.0 && nowTick - lastTick > 0.15) { char tg[48]; snprintf(tg, sizeof(tg), "tickgap: %.0f ms", (nowTick - lastTick) * 1000.0); SampCrumb(tg); } // PORT-ONLY LOADWAIT_V1 ENGINE:src/Game/IOP/cdstream/CdStream.h:15-16
     lastTick = nowTick;
     SampInstallCrashHandler();
     g_sampTickMono = SampMono();
@@ -4736,8 +4737,7 @@ void SampNetTick()
         int before = CStreaming::GetNumberModelsRequested(); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
         for (int n = 0; n < 64 && CStreaming::GetNumberModelsRequested() > 8 && SampClock() - t0 < 0.010; n++) // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
         { // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
-            CdStreamSync(0); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
-            CdStreamSync(1); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
+            while (SampClock() - t0 < 0.010 && (CdStreamGetStatus(0) >= CDSTREAM_STATUS_QUEUED || CdStreamGetStatus(1) >= CDSTREAM_STATUS_QUEUED)) usleep(200); // PORT-ONLY LOADWAIT_V1 ENGINE:src/Game/IOP/cdstream/CdStream.h:15-16
             CStreaming::LoadRequestedModels(); // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
         } // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206
         if (before > 50 && t0 - logAt > 1.0) // PORT-ONLY LOADBUDGET ENGINE:port/linux/platform/cdstream_linux.cpp:206

@@ -468,7 +468,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 19008 | remote_bullet_current_weapon_compat | TODO |
 | 19048 | remote_bullet_derive_fire_vectors_compat | TODO |
 | 19086 | remote_bullet_apply_effect_compat | TODO |
-| 19231 | remote_player_compat_observe_bullet_sync | TODO |
+| 19231 | remote_player_compat_observe_bullet_sync | TODO; PORT-ONLY VEHSHOT (awaiting test, user gave go): incoming bullet sync on the locally driven vehicle applies InflictDamage or BurstTyre; NOT CHECKED: offset frame vs stock SA-MP, wheel radius 0.6, wheel order, bikes tyres |
 | 19276 | remote_vehicle_position_mode_name_compat | TODO |
 | 19294 | remote_vehicle_normalize_quaternion_compat | TODO |
 | 19299 | remote_vehicle_slerp_quaternion_compat | TODO |

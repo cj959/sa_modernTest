@@ -1311,6 +1311,23 @@ static void SampVehicles(CPed *me)
             SampLogVehPool("created", i, model);
             continue;
         }
+        if (v && v->pDriver != me) // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+        { // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            bool colOk = CColStore::HasCollisionLoaded(v->GetPosition(), v->GetAreaCode()) && CIplStore::HaveIplsLoaded(v->GetPosition(), v->GetAreaCode()); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            if (!colOk && !driven && !v->m_nFlags.bIsStaticWaitingForCollision) // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            { // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                v->m_nFlags.bIsStaticWaitingForCollision = true; // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                v->RemoveFromMovingList(); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                v->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                char wb[64]; snprintf(wb, sizeof(wb), "veh wait col v=%d", i); SampCrumb(wb); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            else if ((colOk || driven) && v->m_nFlags.bIsStaticWaitingForCollision) // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            { // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                v->m_nFlags.bIsStaticWaitingForCollision = false; // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                if (!v->GetIsStatic()) v->AddToMovingList(); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+                char wb[64]; snprintf(wb, sizeof(wb), "veh col ready v=%d z=%.1f", i, v->GetPosition().z); SampCrumb(wb); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+            } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+        } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
         if (on && v && v->pDriver != me) // PORT-ONLY PASSENGER_V3
         {
             if (samp_ios_veh_dirty(i))

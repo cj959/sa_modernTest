@@ -1871,6 +1871,35 @@ static void SampOnfootAnim(CPed *me)
 // SURF_V1: libsamp runtime_bridge.c:45592 local_vehicle_surfing_sync_compat
 extern "C" void samp_ios_set_surf(int vid, const float *off);
 extern "C" void samp_ios_set_onfoot_qmatrix(int v); // LS:45701 ONFOOT_DIAG_V1
+static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+{ // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    static int id = -1; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    static float lx, ly, lz; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    static CVector last; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    bool input = pad->NewState.LeftStickX || pad->NewState.LeftStickY || pad->NewState.ButtonSquare; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    CVector p = me->GetPosition(); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    if (id >= 0 && (!g_sampVeh[id] || me->m_nPedFlags.bInVehicle || g_sampVeh[id]->GetMatrix().GetUp().z < 0.5f || (p - last).Magnitude() > 3.0f)) id = -1; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    CEntity *e = me->m_pGroundPhysical; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    int gid = (e && !me->m_nPedFlags.bInVehicle) ? SampVehIdOf((CVehicle *)e) : -1; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    if (input || id < 0) // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    { // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        id = gid; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        if (id < 0 || !g_sampVeh[id]) { id = -1; return; } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        CVehicle *v = g_sampVeh[id]; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        CVector d = p - v->GetPosition(); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        lx = DotProduct(d, v->GetMatrix().GetRight()); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        ly = DotProduct(d, v->GetMatrix().GetForward()); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        lz = DotProduct(d, v->GetMatrix().GetUp()); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        last = p; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        return; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    CVehicle *v = g_sampVeh[id]; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    CVector n = v->GetPosition() + v->GetMatrix().GetRight() * lx + v->GetMatrix().GetForward() * ly + v->GetMatrix().GetUp() * lz; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    if (!me->m_pMat) return; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    me->m_pMat->tx = n.x; me->m_pMat->ty = n.y; me->m_pMat->tz = n.z; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    me->m_vecMoveSpeed = v->m_vecMoveSpeed; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    last = n; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+} // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 static void SampSurf(CPed *me, const CVector &pp)
 {
     static int last = -2;
@@ -4795,6 +4824,7 @@ void SampNetTick()
         }
     }
     SampPhase("remote-done");
+    SampStick(me, CPad::GetPad(0)); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     CVector pp = me->GetPosition();
     snprintf(g_sampDbg, sizeof(g_sampDbg), "me %.0f %.0f %.0f  moved %d", pp.x, pp.y, pp.z, g_sampN);
     CPad *pad = CPad::GetPad(0);

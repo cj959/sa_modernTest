@@ -2720,11 +2720,6 @@ extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, co
 extern "C" bool SampDamageResponseHook(const void *damager, float damage, int bodypart, int weapon, void *victim)
 {
     CPed *me = FindPlayerPed();
-    if (me && victim == (void *)me && damager && SampRemoteIdOf(damager) >= 0) // PORT-ONLY DRIVEBY_V2 guard: user: the drive-by ped must not damage the local player
-    { // PORT-ONLY DRIVEBY_V2 guard
-        CTask *dbDmg = ((CPed *)damager)->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRIVEBY_V2 guard ENGINE:script10.cpp:896
-        if (dbDmg && dbDmg->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY) return true; // PORT-ONLY DRIVEBY_V2 guard ENGINE:script10.cpp:897
-    } // PORT-ONLY DRIVEBY_V2 guard
     if (me && victim == (void *)me && damager && samp_ios_same_team(SampRemoteIdOf(damager))) return true; // PORT-ONLY TEAM_V1
     if (!me || !victim || damager != (const void *)me) return false;
     int id = SampRemoteIdOf(victim);

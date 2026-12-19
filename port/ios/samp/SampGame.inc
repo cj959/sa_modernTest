@@ -2046,12 +2046,21 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         }
     }
     cv = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;
-    SampLocalPassengerEntry(me); // LS:46672
+    int pe = SampLocalPassengerEntry(me); // LS:46672 PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538
+    if (pe >= 0) enterVid = pe; // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
     local_passenger_transition_compat(me); // LS:46673
     SampDriverEnterExit(me); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1579
     int vid = cv ? SampVehIdOf(cv) : -1;
     if (!cv)
     {
+        CTask *pe = me->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER); // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+        if (pe) // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+        { // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+            CVehicle *tv = ((CTaskComplexEnterCar *)pe)->GetTargetVehicle(); // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+            int ev = tv ? SampVehIdOf(tv) : -1; // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+            if (ev >= 0 && ev != enterVid) { enterVid = ev; samp_ios_send_enter(ev, 1); } // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+        } // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
+        else enterVid = -1; // PORT-ONLY PASSENGER_V4 ENGINE:git a47ebf261^:SampGame.inc:1538-1548 (revert of PASSENGER_V2)
         if (lastVid >= 0)
         {
             g_sampSrvEject = 0;

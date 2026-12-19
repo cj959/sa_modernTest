@@ -1917,7 +1917,7 @@ static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Pe
     CVector n = v->GetPosition() + v->GetMatrix().GetRight() * lx + v->GetMatrix().GetForward() * ly + v->GetMatrix().GetUp() * lz; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     if (!me->m_pMat) return; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     me->m_pMat->tx = n.x; me->m_pMat->ty = n.y; me->m_pMat->tz = n.z; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
-    me->m_vecMoveSpeed = v->m_vecMoveSpeed; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    // STICKSPD_V1 removed: me->m_vecMoveSpeed = v->m_vecMoveSpeed (sent move_speed = car speed, libsamp 45687 sends the ped's own speed)
     last = n; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 extern "C" int samp_ios_take_vehshot(int *shooter, int *vid, int *weapon, float *off); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674

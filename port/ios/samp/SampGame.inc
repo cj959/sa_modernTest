@@ -1893,8 +1893,10 @@ static void SampOnfootAnim(CPed *me)
 // SURF_V1: libsamp runtime_bridge.c:45592 local_vehicle_surfing_sync_compat
 extern "C" void samp_ios_set_surf(int vid, const float *off);
 extern "C" void samp_ios_set_onfoot_qmatrix(int v); // LS:45701 ONFOOT_DIAG_V1
+static bool g_sampPinned = false; // PORT-ONLY STICKSPD_V2 ENGINE:n/a
 static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 { // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    g_sampPinned = false; // PORT-ONLY STICKSPD_V2 ENGINE:n/a
     static int id = -1; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     static float lx, ly, lz; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     static CVector last; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
@@ -1919,7 +1921,8 @@ static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Pe
     CVector n = v->GetPosition() + v->GetMatrix().GetRight() * lx + v->GetMatrix().GetForward() * ly + v->GetMatrix().GetUp() * lz; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     if (!me->m_pMat) return; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     me->m_pMat->tx = n.x; me->m_pMat->ty = n.y; me->m_pMat->tz = n.z; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
-    // STICKSPD_V1 removed: me->m_vecMoveSpeed = v->m_vecMoveSpeed (sent move_speed = car speed, libsamp 45687 sends the ped's own speed)
+    g_sampPinned = true; // PORT-ONLY STICKSPD_V2 ENGINE:n/a
+    me->m_vecMoveSpeed = v->m_vecMoveSpeed; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102 PORT-ONLY STICKSPD_V2 (revert of STICKSPD_V1)
     last = n; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 extern "C" int samp_ios_take_vehshot(int *shooter, int *vid, int *weapon, float *off); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
@@ -2071,7 +2074,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     }
     if (vid < 0)
     {
-        samp_ios_set_onfoot_motion(me->m_vecMoveSpeed.x, me->m_vecMoveSpeed.y, me->m_vecMoveSpeed.z, (!me->m_nPedFlags.bInVehicle && me->GetPedIntelligence()->GetTaskJetPack()) ? 1 : 0); // LS:18325 JETPACK_V1 (flag 0x100 at ped+1132 = bInVehicle, Ped.h:317,160)
+        samp_ios_set_onfoot_motion(g_sampPinned ? 0.0f : me->m_vecMoveSpeed.x, g_sampPinned ? 0.0f : me->m_vecMoveSpeed.y, g_sampPinned ? 0.0f : me->m_vecMoveSpeed.z, (!me->m_nPedFlags.bInVehicle && me->GetPedIntelligence()->GetTaskJetPack()) ? 1 : 0); // LS:18325 JETPACK_V1 (flag 0x100 at ped+1132 = bInVehicle, Ped.h:317,160) PORT-ONLY STICKSPD_V2 ENGINE:n/a (sent speed 0 while pinned)
         SampOnfootAnim(me); // ONFOOT_ANIM_V1
         { // SYNCTRACE_V1: what the server is sent for 3 s after a setpos (diagnostic only; no behaviour change)
             static double trAt = 0.0;

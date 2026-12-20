@@ -114,7 +114,7 @@ extern "C" void samp_ios_crumb(const char *);
 static unsigned g_rpGen[1000]; static const char *g_rpWhy[1000]; static int g_rpMiss;
 
 // STEP4 vehicle pool (libsamp vehicle_events ring, remote driver and passenger syncs)
-struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; unsigned seq; int wsiren; int drv; }; // PORT-ONLY VEH_LATCH LS:19468,19599 PORT-ONLY VEHLEAD_V2 ENGINE:n/a (adds drv)
+struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; unsigned seq; int wsiren; int drv; int hdirty; }; // PORT-ONLY VEH_LATCH LS:19468,19599 PORT-ONLY VEHLEAD_V2 ENGINE:n/a (adds drv) PORT-ONLY VEHHP_V1 ENGINE:n/a (adds hdirty) LS:10190,10837-10838
 static SampVeh g_veh[2000];
 static unsigned short g_vehKeys[2000][3]; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys) { if (id < 0 || id >= 2000) return; *lr = (short)g_vehKeys[id][0]; *keys = g_vehKeys[id][2]; } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
@@ -218,6 +218,7 @@ static void SampProcessVehicles()
         {
             v.health = e.health;
             v.dirty = 1;
+            v.hdirty = 1; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
         }
         else if (e.action == SAMP_RAKNET_VEHICLE_ACTION_SET_POS && v.active)
         {
@@ -2274,6 +2275,13 @@ extern "C" int samp_ios_veh_dirty(int id)
     g_veh[id].dirty = 0;
     return d;
 }
+extern "C" int samp_ios_veh_hdirty(int id) // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+{ // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+    if (id < 0 || id >= 2000) return 0; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+    int d = g_veh[id].hdirty; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+    g_veh[id].hdirty = 0; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+    return d; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+} // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
 extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat)
 {
     if (pid < 0 || pid >= 1000 || !g_rpVeh[pid]) return 0;

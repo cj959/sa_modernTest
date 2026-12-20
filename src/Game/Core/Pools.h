@@ -34,7 +34,7 @@ class CVehicle;
 #define NUM_PTRNODE_DOUBLES 3200  // real name unknown
 #define NUM_ENTRYINFONODES 500  // real name unknown
 #define NUM_PEDS 140  // real name unknown
-#define NUM_VEHICLES 110  // real name unknown
+#define NUM_VEHICLES 2001  // real name unknown // LS:35390,35425 DIFFERENT:2001 user-set, libsamp pushes 0x2C6 = 710 ADAPT:src/Game/Core/Pools.cpp:51
 #define NUM_BUILDINGS 13000  // real name unknown
 #define NUM_OBJECTS 350  // real name unknown
 #define NUM_DUMMIES 2500  // real name unknown

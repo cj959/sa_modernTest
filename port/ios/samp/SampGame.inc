@@ -77,6 +77,7 @@ static CPed *g_sampPed[1000];
 extern "C" int samp_ios_veh(int id, int *model, float *pos, float *rot, float *health, int *c1, int *c2, float *q, int *driven, float *spd);
 extern "C" unsigned samp_ios_veh_gen(int id);
 extern "C" int samp_ios_veh_dirty(int id);
+extern "C" int samp_ios_veh_hdirty(int id); // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_sync(int id, unsigned *seq, int *siren); // PORT-ONLY VEH_LATCH LS:19468,19599
 extern "C" int samp_ios_veh_lead_ms(int id); // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
@@ -1329,6 +1330,7 @@ static void SampVehicles(CPed *me)
                 char wb[64]; snprintf(wb, sizeof(wb), "veh col ready v=%d z=%.1f", i, v->GetPosition().z); SampCrumb(wb); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
             } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
         } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
+        if (on && v && samp_ios_veh_hdirty(i) && v->pDriver == me) v->m_nHealth = health; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
         if (on && v && v->pDriver != me) // PORT-ONLY PASSENGER_V3
         {
             if (samp_ios_veh_dirty(i))

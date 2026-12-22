@@ -81,6 +81,7 @@ extern "C" int samp_ios_veh_hdirty(int id); // LS:10190,10837-10838 PORT-ONLY VE
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_sync(int id, unsigned *seq, int *siren); // PORT-ONLY VEH_LATCH LS:19468,19599
 extern "C" int samp_ios_veh_lead_ms(int id); // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+extern "C" int samp_ios_ping_lead_ms(int pid); // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
 extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat);
 extern "C" int samp_ios_remote_driveby(int pid); // PORT-ONLY DRIVEBY_V2
 extern "C" int samp_ios_tire_popping();
@@ -4865,6 +4866,7 @@ void SampNetTick()
             static unsigned lastSeq[1000]; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
             float move_speed[3]; // LS:20676
             unsigned seq = samp_ios_remote_onfoot(i, move_speed); // LS:20664
+            { int lm = samp_ios_ping_lead_ms(i); if (lm > 0) { float lt = (float)lm / 20.0f; if (lt > 15.0f) lt = 15.0f; pos[0] += move_speed[0] * lt; pos[1] += move_speed[1] * lt; } } // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
             static double pktAt[1000]; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
             if (seq != lastSeq[i]) { // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
                 lastSeq[i] = seq; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399

@@ -3076,19 +3076,25 @@ extern "C" int samp_ios_take_vehshot(int *shooter, int *vid, int *weapon, float 
     memcpy(off, b.offset, 12); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
     return 1; // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
 } // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
-extern "C" int samp_ios_veh_lead_ms(int id) // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+extern "C" int samp_ios_ping_lead_ms(int pid) // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
 { // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
-    if (!g_snap || id < 0 || id >= 2000 || g_veh[id].drv <= 0) return -1; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    if (!g_snap || pid < 0 || pid >= 1000) return -1; // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
     unsigned me = (g_snap->flags & SAMP_RAKNET_RPC_FLAG_INIT_GAME) ? g_snap->init_local_player_id : (g_snap->auth_local_player_id_valid ? g_snap->auth_local_player_id : 0xFFFFu); // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
     int dp = -1, mp = 0; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
     for (unsigned i = 0; i < g_snap->score_ping_count && i < SAMP_RAKNET_SCORE_PING_MAX_ENTRIES; i++) // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
     { // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
-        if (g_snap->score_ping_entries[i].player_id == (unsigned)(g_veh[id].drv - 1)) dp = (int)g_snap->score_ping_entries[i].ping; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+        if (g_snap->score_ping_entries[i].player_id == (unsigned)pid) dp = (int)g_snap->score_ping_entries[i].ping; // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
         if (g_snap->score_ping_entries[i].player_id == me) mp = (int)g_snap->score_ping_entries[i].ping; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
     } // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
     if (dp < 0) return -1; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+    static double logAt = 0.0; // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
+    if (Now() - logAt >= 5.0) { logAt = Now(); char cb[80]; snprintf(cb, sizeof(cb), "ping_lead: p=%d their=%d mine=%d ms=%d", pid, dp, mp, (dp + mp) / 2); samp_ios_crumb(cb); } // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
     return (dp + mp) / 2; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
 } // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+extern "C" int samp_ios_veh_lead_ms(int id) // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
+{ // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
+    return (id < 0 || id >= 2000 || g_veh[id].drv <= 0) ? -1 : samp_ios_ping_lead_ms(g_veh[id].drv - 1); // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
+} // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
 extern "C" int samp_ios_interior()
 {
     const samp_raknet_rpc_probe_snapshot *s = g_snap;

@@ -957,8 +957,8 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 39633 | gta_ped_read_vehicle_compat | TODO |
 | 39651 | gta_entity_direct_position_compat | TODO |
 | 39676 | gta_entity_write_position_preserve_speed_compat | TODO |
-| 39708 | gta_remove_building_pool_compat | TODO |
-| 39765 | gta_remove_building_event_compat | TODO |
+| 39708 | gta_remove_building_pool_compat | COPIED (awaiting test), ADAPTED: engine pools; used only for A69 doors (A69OPEN_V1), RPC 43 not ported |
+| 39765 | gta_remove_building_event_compat | COPIED (awaiting test), ADAPTED: engine pools; used only for A69 doors (A69OPEN_V1), RPC 43 not ported |
 | 39776 | remove_building_store_event_compat | TODO |
 | 39798 | remove_building_compat_update_from_snapshot | TODO |
 | 39841 | remove_building_compat_reset | TODO |
@@ -1136,3 +1136,7 @@ PORT-ONLY VEHLEAD_V2 (awaiting test): samp_net_ios.cpp sends RPC 155 (empty, eve
 PORT-ONLY SENDRATE_V1 (awaiting test): samp_net_ios.cpp samp_ios_send_onfoot and samp_ios_send_incar clamp the send interval to at most 15 ms after the interval crumb, whatever the server advertises. User-ordered override (others see teleporting), no libsamp source (libsamp ba17472 local_sync_interval_ms_compat 43400 uses the server rate unclamped). effect unknown until tested. NOT CHECKED: server flood limits, bandwidth, that send rate is the cause, iOS build.
 
 PORT-ONLY VEHGUN_V1 (awaiting test, user permitted 2026-12-22): GetPlaneWeaponFiringStatus read the local pad for any vehicle the local player is not in (World.cpp:4193), so remote gunships never fired and local fire could trigger them. SampVehicleFireHook (SampGame.inc, installed by samp_main_hooks.py) takes guns from the remote driver's keys & 4 for server vehicles the local player does not drive. libsamp ba17472: no vehicle gun code found in runtime_bridge.c. NOT CHECKED: that key 4 is the gun key, iOS build, damage in game, pad shake on remote fire (Vehicle.cpp FirePlaneGuns). Rockets and missiles not done.
+
+PORT-ONLY VEHGUNR1_V1 (awaiting test, user ordered): R1 fires the guns of Hunter, Sea Sparrow, RC Baron and Rustler for the local driver (Left Ctrl already does, ControllerConfig.cpp:269), and the in-car keys carry 4 while the guns fire so VEHGUN_V1 on the other side sees it. R1 keeps its handbrake. NOT CHECKED: that PC SA-MP clients use key 4 for vehicle guns (libsamp 40310-40320 notes primary vehicle fire as 1), iOS build, in-game.
+
+PORT-ONLY A69OPEN_V1 (awaiting test, user ordered): while in game, removes the Area 69 door and vent models 2927, 2928, 2929, 2951, 3095, 3117 within 600 of (200,1900,17) with the adapted libsamp building removal, rescanned every 750 ms (LS:610,39823-39829), and disables the SAM site (script10.cpp:2185). NOT CHECKED: which of these models are the closed entrances, the centre and radius, iOS build, in-game.

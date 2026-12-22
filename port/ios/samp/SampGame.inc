@@ -2035,6 +2035,51 @@ static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
 static int SampLocalPassengerEntry(CPed *me); // LS:3442
 static void local_passenger_transition_compat(CPed *ped); // LS:3443
 static void SampDriverEnterExit(CPed *me); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1554
+struct SampRemoveEv { int model; float position[3]; float radius; }; // LS:39709 ADAPT:src/Game/Core/Entity.h:183
+template <class P> static uint32_t gta_remove_building_pool_compat(P &pool, const SampRemoveEv *event) // LS:39708-39709 ADAPT:src/Game/Templates/Pool.h:207
+{ // LS:39709
+    uint32_t removed = 0u; // LS:39714
+    for (int i = 0; i < pool.GetSize(); ++i) { // LS:39731 ADAPT:src/Game/Templates/Pool.h:207
+        CEntity *entity = pool.GetSlot(i); // LS:39732 ADAPT:src/Game/Templates/Pool.h:207
+        float dx, dy, dz; // LS:39737
+        if (!entity) continue; // LS:39739 ADAPT:src/Game/Templates/Pool.h:207
+        if (entity->GetAreaCode() == 1) continue; // LS:39740-39741 ADAPT:src/Game/Core/Entity.h:65 +0x2F; only the own mark 1 is skipped
+        if (event->model != -1 && (int)entity->GetModelIndex() != event->model) continue; // LS:39743 ADAPT:src/Game/Core/Entity.h:183
+        const CVector pos = entity->GetPosition(); // LS:39744 ADAPT:src/Game/Core/Placeable.h:63
+        dx = pos.x - event->position[0]; dy = pos.y - event->position[1]; dz = pos.z - event->position[2]; // LS:39745
+        if (sqrtf(dx * dx + dy * dy + dz * dz) > event->radius) continue; // LS:39746
+        { // LS:39747
+            float lowered = pos.z - 2000.0f; // LS:39749
+            entity->SetPosition(pos.x, pos.y, lowered); // LS:39751,39757 ADAPT:src/Game/Core/Placeable.h:157
+            entity->SetAreaCode(1); // LS:39750,39752 ADAPT:src/Game/Core/Entity.h:65 +0x2F
+            ++removed; // LS:39759
+        } // LS:39760
+    } // LS:39761
+    return removed; // LS:39762
+} // LS:39763
+static uint32_t gta_remove_building_event_compat(const SampRemoveEv *event) // LS:39765
+{ // LS:39765
+    uint32_t removed = 0u; // LS:39766
+    if (event == NULL || !__builtin_isfinite(event->radius) || event->radius < 0.0f) return 0u; // LS:39767
+    removed += gta_remove_building_pool_compat(CPools::GetBuildingPool(), event); // LS:39770 ADAPT:src/Game/Core/Pools.h:166
+    removed += gta_remove_building_pool_compat(CPools::GetDummyPool(), event); // LS:39771 ADAPT:src/Game/Core/Pools.h:168
+    removed += gta_remove_building_pool_compat(CPools::GetObjectPool(), event); // LS:39772 ADAPT:src/Game/Core/Pools.h:167
+    return removed; // LS:39773
+} // LS:39774
+static void SampOpenArea69() // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+{ // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    static unsigned last_scan_tick = 0u; // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    unsigned now = CTimer::GetTimeInMilliseconds(); // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    CObject::bArea51SamSiteDisabled = true; // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    if (last_scan_tick != 0u && now - last_scan_tick < 750u) return; // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    last_scan_tick = now; // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    static const int doors[] = { MODEL_A51_BLASTDOORR, MODEL_A51_INTDOOR, MODEL_A51_BLASTDOORL, MODEL_A51_LABDOOR, MODEL_A51_JETDOOR, MODEL_A51_VENTCOVERB }; // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    for (int i = 0; i < 6; i++) { // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+        SampRemoveEv ev = { doors[i], { 200.0f, 1900.0f, 17.0f }, 600.0f }; // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+        gta_remove_building_event_compat(&ev); // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+    } // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+} // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
+static bool SampGunModel(int m) { return m == MODEL_HUNTER || m == MODEL_SEASPAR || m == MODEL_RCBARON || m == MODEL_RUSTLER; } // PORT-ONLY VEHGUNR1_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6336
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -2116,6 +2161,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (pad->GetBrake() > 0) keys |= 32;
     if (pad->GetHandBrake() > 0) keys |= 128;
     if (pad->GetWeapon((CPlayerPed *)me)) keys |= 1; // LS:40319 ADAPT:TaskAttack.cpp CTaskSimpleGangDriveBy::ProcessPed pPad->GetWeapon FIREKEY_V1
+    if (cv->pDriver == me && SampGunModel(cv->GetModelIndex()) && (pad->GetCarGunFired() == 2 || (!pad->DisablePlayerControls && pad->NewState.RightShoulder1))) keys |= 4; // PORT-ONLY VEHGUNR1_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6336
     if (pad->GetHorn()) keys |= 2; // LS:40333 ADAPT:src/Game/Core/Pad.h:396 KEYS_V1 ENGINE:src/Game/Core/Pad.h:396
     if (pad->GetExitVehicle()) keys |= 16; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:404 OMP:omp_player.inc:361-372
     if (pad->GetLookRight()) keys |= 64; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:392 OMP:omp_player.inc:361-372
@@ -2736,7 +2782,7 @@ extern "C" int SampVehicleFireHook(const void *veh) // PORT-ONLY VEHGUN_V1 ENGIN
     { // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
         CVehicle *v = g_sampVeh[i]; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
         if (!v || (const void *)v != veh) continue; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
-        if (v->pDriver == me && me) return -1; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        if (v->pDriver == me && me) return (SampGunModel(v->GetModelIndex()) && !CPad::GetPad(0)->DisablePlayerControls && CPad::GetPad(0)->NewState.RightShoulder1) ? 1 : -1; // PORT-ONLY VEHGUNR1_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6336
         if (!v->pDriver) return 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
         int lr = 0, keys = 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
         samp_ios_veh_keys(i, &lr, &keys); // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
@@ -4919,6 +4965,7 @@ void SampNetTick()
         }
     }
     SampPhase("remote-done");
+    SampOpenArea69(); // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
     SampVehShots(me); // PORT-ONLY VEHSHOT ENGINE:src/Game/Vehicles/Vehicle.cpp:1674
     SampStick(me, CPad::GetPad(0)); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     CVector pp = me->GetPosition();

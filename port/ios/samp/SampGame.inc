@@ -26,6 +26,9 @@ extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios
 #include "../Animation/AnimBlendAssociation.h" // ONFOOT_ANIM_V1
 #include "../Animation/RpAnimBlend.h" // ONFOOT_ANIM_V1
 #include "controllerconfig.h" // PORT-ONLY PADBIND_V2 ENGINE:src/Game/Core/controllerconfig.h:331
+#include "ModelIds.h" // PORT-ONLY BUILDFIX_V1 ENGINE:src/Game/Core/ModelIds.h:64
+#include "../Buildings/Building.h" // PORT-ONLY BUILDFIX_V1 ENGINE:src/Game/Templates/Pool.h:27
+#include "Dummy.h" // PORT-ONLY BUILDFIX_V1 ENGINE:src/Game/Templates/Pool.h:27
 extern "C" int samp_ios_local_set(float *out);
 extern "C" int samp_ios_facing_take(float *angle); // LS:46651 FACING_V1
 extern "C" void samp_ios_target_reached();

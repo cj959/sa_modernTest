@@ -1142,3 +1142,5 @@ PORT-ONLY VEHGUNR1_V1 (awaiting test, user ordered): R1 fires the guns of Hunter
 PORT-ONLY A69OPEN_V1 (awaiting test, user ordered): while in game, removes the Area 69 door and vent models 2927, 2928, 2929, 2951, 3095, 3117 within 600 of (200,1900,17) with the adapted libsamp building removal, rescanned every 750 ms (LS:610,39823-39829), and disables the SAM site (script10.cpp:2185). NOT CHECKED: which of these models are the closed entrances, the centre and radius, iOS build, in-game.
 
 PORT-ONLY UNOCCPUSH_V1 (awaiting test, user ordered): a local driver who rams an empty server car sends unoccupied sync for it with seat 0 for 3 s (libsamp sends only from a passenger; open.mp 2b4a69d vehicle.cpp:268-285 accepts seat 0 from the closest streamed player). NOT CHECKED: that the engine records the damage entity on every ram, 3 s value, send timing of real clients, iOS build, in-game.
+
+PORT-ONLY BUILDFIX_V1 (awaiting build): run 381 failed to compile A69OPEN_V1 / VEHGUNR1_V1 (MODEL_* undeclared, CBuilding/CDummy incomplete) because ModelIds.h, Building.h and Dummy.h were only included further down SampGame.inc; now included at the top.

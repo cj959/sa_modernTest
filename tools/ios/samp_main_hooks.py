@@ -18,6 +18,9 @@ _ta = "void SetBurstLength(int16 nBurstLength) { m_nBurstLength = nBurstLength; 
 assert _ts.count(_ta) == 1, "aim target anchor missing"
 open(_tp, "w").write(_ts.replace(_ta, _ta + chr(10) + "    void SampSetTarget(const CVector &v) { m_vecCoords = v; }"))
 print("aim target setter added")
+_hook("src/Game/Vehicles/Vehicle.cpp", "CEntity *CVehicle::GetPlaneWeaponFiringStatus(",  # PORT-ONLY VEHGUN_V1
+      'extern "C" int SampVehicleFireHook(const void *);',  # PORT-ONLY VEHGUN_V1
+      "int sf = SampVehicleFireHook((const void *)this); if (sf >= 0) { bFireGun = sf != 0; iFireOrdnance = ORDNANCE_TYPE_NONE; return NULL; }")  # PORT-ONLY VEHGUN_V1
 _ga = "void SetFromScriptCommand(const bool b) { m_bFromScriptCommand = b; }"  # PORT-ONLY DRIVEBY_V2
 _ts = open(_tp).read()  # PORT-ONLY DRIVEBY_V2
 assert _ts.count(_ga) == 1, "driveby target anchor missing"  # PORT-ONLY DRIVEBY_V2

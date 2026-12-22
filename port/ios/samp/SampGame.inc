@@ -2729,6 +2729,21 @@ extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, co
     { static int once = 0; if (!once) { once = 1; SampCrumb("spec_gate: impact blocked"); } }
 }
 // true: the hit was on a remote player, GTA's local damage is skipped
+extern "C" int SampVehicleFireHook(const void *veh) // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+{ // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+    CPed *me = FindPlayerPed(); // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+    for (int i = 0; i < 2000; i++) // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+    { // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        CVehicle *v = g_sampVeh[i]; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        if (!v || (const void *)v != veh) continue; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        if (v->pDriver == me && me) return -1; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        if (!v->pDriver) return 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        int lr = 0, keys = 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        samp_ios_veh_keys(i, &lr, &keys); // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        return (keys & 4) != 0 ? 1 : 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+    } // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+    return -1; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+} // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
 extern "C" bool SampDamageResponseHook(const void *damager, float damage, int bodypart, int weapon, void *victim)
 {
     CPed *me = FindPlayerPed();

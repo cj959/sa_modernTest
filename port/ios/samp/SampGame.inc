@@ -1000,6 +1000,11 @@ SampRemoteVehiclePositionR5( // LS:19370
   if (decision == SAMP_REMOTE_VEHICLE_DECISION_NOOP) { // LS:19408
     return SAMP_REMOTE_VEHICLE_POSITION_NOOP; // LS:19409
   } // LS:19410
+  const float wide_xy = SAMP_REMOTE_VEHICLE_POSITION_SNAP_XY + 10.0f * sqrtf(target_speed[0] * target_speed[0] + target_speed[1] * target_speed[1]); // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
+  if (decision == SAMP_REMOTE_VEHICLE_DECISION_SNAP && fabsf(delta_out[0]) <= wide_xy && fabsf(delta_out[1]) <= wide_xy && fabsf(delta_out[2]) <= 3.0f) { // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
+    const float blended[3] = {current_position[0] + delta_out[0] * 0.25f, current_position[1] + delta_out[1] * 0.25f, current_position[2] + delta_out[2] * 0.25f}; // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
+    return SampVehWritePositionPreserveSpeed(vehicle, blended) ? SAMP_REMOTE_VEHICLE_POSITION_CORRECT : SAMP_REMOTE_VEHICLE_POSITION_FAILED; // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
+  } // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
   if (decision == SAMP_REMOTE_VEHICLE_DECISION_SNAP) { // LS:19412
     if (!SampVehWritePositionPreserveSpeed( // LS:19413 ADAPT:SampGame.inc:SampVehWritePositionPreserveSpeed
             vehicle, target_position) || // LS:19414
@@ -1361,6 +1366,7 @@ static void SampVehicles(CPed *me)
                         { int lm = samp_ios_veh_lead_ms(i); if (lm >= 0) { lead_ticks = (float)lm / 20.0f; if (lead_ticks > 25.0f) lead_ticks = 25.0f; } } // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
                         pos[0] += spd[0] * lead_ticks; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
                         pos[1] += spd[1] * lead_ticks; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+                        pos[2] += spd[2] * lead_ticks; // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
                         position_mode = SampRemoteVehiclePositionR5(v, pos, spd, position_delta); // LS:19582-19583 ADAPT:SampGame.inc:SampRemoteVehiclePositionR5
                     } // LS:19584
                     v->m_nHealth = health; // LS:19585 ADAPT:src/Game/Vehicles/Vehicle.h:m_nHealth

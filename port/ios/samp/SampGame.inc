@@ -4719,6 +4719,7 @@ void SampNetTick()
         IOSLoadingHide();
     }
     static int spawnDone = 0;
+    if (!samp_ios_spawned()) spawnDone = 0; // PORT-ONLY GMXRESET_V1
     if (!spawnDone && samp_ios_spawned())
     {
         spawnDone = 1;

@@ -899,6 +899,7 @@ static void SampProcessRemote()
                 rsS = s->game_mode_restart_seq;
                 attS = 0u;
                 intS = 0u;
+                evApplied = 0u; // LS:37138
                 SampCamPush(8, 0, 0, NULL, 0);
                 samp_ios_crumb("camera: game_mode_restart clears attach and interpolate");
             }
@@ -2950,6 +2951,54 @@ static void SampUi()
     }
 }
 
+static void SampGameModeRestart() // LS:37347
+{ // LS:37347
+    static uint32_t handled_seq = 0u; // LS:37348
+    const samp_raknet_rpc_probe_snapshot *snapshot = g_snap; // LS:37347
+    if (snapshot == NULL || snapshot->game_mode_restart_seq == 0u || // LS:37351
+        snapshot->game_mode_restart_seq == handled_seq) { // LS:37352
+        return; // LS:37353
+    } // LS:37354
+    handled_seq = snapshot->game_mode_restart_seq; // LS:37355
+    for (int i = 0; i < 2000; i++) if (g_veh[i].active) { g_veh[i].active = 0; g_vehGen[i]++; } // LS:11342
+    g_vehSeq = 0; g_putVeh = -1; // LS:11345
+    memset(g_vehPlate, 0, sizeof(g_vehPlate)); // LS:11357
+    memset(g_unoccPend, 0, sizeof(g_unoccPend)); // LS:22290
+    for (int i = 0; i < 1000; i++) if (g_rp[i].active) { g_rp[i].active = 0; g_rpGen[i]++; g_rpWhy[i] = "gamemode restart"; } // LS:22282
+    g_ev_seq = 0; // LS:22285
+    g_mv_seq = 0; // LS:22293
+    memset(g_rpVeh, 0, sizeof(g_rpVeh)); // LS:22315
+    for (int i = 0; i < (int)SAMP_RAKNET_MAX_OBJECTS; i++) g_obj[i].active = 0; // LS:37084
+    g_objSeq = 0; // LS:37084
+    for (int i = 0; i < (int)SAMP_RAKNET_MAX_3D_TEXT_LABELS; i++) g_lbl[i].active = 0; // LS:37082
+    g_lblSeq = 0; // LS:37082
+    for (int i = 0; i < 4096; i++) g_pick[i].active = 0; // LS:37097
+    g_pickSeq = 0; // LS:37162
+    SampMapIconReset("gamemode_restart"); g_miSeq = 0; // LS:37078
+    SampGzResync("gamemode_restart"); // LS:37079
+    g_cpOn = 0; g_rcpOn = 0; // LS:37098
+    g_cpEvSeq = 0; // LS:37161
+    memset(g_td, 0, sizeof(g_td)); // LS:37034
+    g_tdSeq = 0; // LS:37030
+    g_pos_seq = 0; // LS:37134
+    g_face_seq = 0; g_face_dirty = 0; // LS:37135
+    g_ctl_seq = 0; // LS:37137
+    g_cam_seq = 0; // LS:37139
+    g_wGivenSeq = 0; // LS:37142
+    g_w3ResetMoney = 0; // LS:37144
+    g_w3Give = 0; // LS:37145
+    g_w3Ammo = 0; // LS:37146
+    g_lkSkin = 0; // LS:37147
+    g_lkFight = 0; // LS:37154
+    g_a4Apply = 0; // LS:37169
+    g_a4Clear = 0; g_aqh = g_aqt = 0; // LS:37158
+    g_poolSeq = 0; g_killSeq = 0; g_lkPool = 0; // PORT-ONLY GMXRESET_V1
+    g_msgSeq = 0; // LS:37213
+    g_spawned = 0; g_spawnfin = 0; g_lp_dirty = 0; // LS:37173
+    g_step = 1; // LS:37337
+    SampChatAdd(0xFFFFFFu, "The server is restarting.."); // LS:37363
+    samp_ios_crumb("client_control: gamemode_restart logical_state=WAIT_CONNECT"); // LS:37364
+} // LS:37368
 extern "C" void samp_ios_tick()
 {
     if (!g_started)
@@ -2983,6 +3032,7 @@ extern "C" void samp_ios_tick()
     if (g_step == 1 && g_ui_cmd) { int uc = g_ui_cmd; g_ui_cmd = 0; if (uc == 1) samp_raknet_client_request_class_delta(g_c, -1); else if (uc == 2) samp_raknet_client_request_class_delta(g_c, 1); else if (uc == 3) { int rc = samp_raknet_client_request_spawn(g_c); if (rc == 0) spawnAsked = 1; char cb[48]; snprintf(cb, sizeof(cb), "spawn request rc=%d", rc); samp_ios_crumb(cb); } }
     if (g_snap && samp_raknet_client_get_rpc_probe_snapshot(g_c, g_snap) == 0)
     {
+        SampGameModeRestart(); // LS:37859
         if (g_step == 1 && (g_snap->flags & SAMP_RAKNET_RPC_FLAG_REQUEST_SPAWN_REPLY) && (g_snap->request_spawn_outcome == 1 || g_snap->request_spawn_outcome == 2)) // LS:45858 LS:45859 SPAWNASK_V1 (removes the PORT-ONLY spawnAsked gate; g_step == 1 stays PORT-ONLY)
         {
             spawnAsked = 0;

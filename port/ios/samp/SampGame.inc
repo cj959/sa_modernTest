@@ -4865,41 +4865,36 @@ void SampNetTick()
             static unsigned lastSeq[1000]; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
             float move_speed[3]; // LS:20676
             unsigned seq = samp_ios_remote_onfoot(i, move_speed); // LS:20664
+            static double pktAt[1000]; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
             if (seq != lastSeq[i]) { // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
                 lastSeq[i] = seq; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+                pktAt[i] = SampClock(); // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 SampOnfootTarget(g_sampPed[i], pos, move_speed); // LS:20700
             } // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+            float age = (float)(SampClock() - pktAt[i]) * 50.0f; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+            if (age > 10.0f) age = 10.0f; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+            const float blend = 1.0f - powf(0.8f, CTimer::GetTimeStep()); // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
             { // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
                 CVector sc = g_sampPed[i]->GetPosition(); // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
-                float ex = pos[0] - sc.x, ey = pos[1] - sc.y, ez = pos[2] - sc.z; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                float ex = pos[0] + move_speed[0] * age - sc.x, ey = pos[1] + move_speed[1] * age - sc.y, ez = pos[2] - sc.z; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 float err = sqrtf(ex * ex + ey * ey); // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
                 static double errAt[1000]; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
                 if (err > 0.5f && SampClock() - errAt[i] > 2.0) { errAt[i] = SampClock(); char eb[96]; snprintf(eb, sizeof(eb), "onfoot_err: p=%d behind=%.2f dz=%.2f", i, err, ez); SampCrumb(eb); } // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
                 if (g_sampPed[i]->m_pMat && err > 0.15f && err <= 8.0f && fabsf(ez) <= 8.0f) // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
                 { // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
-                    g_sampPed[i]->m_pMat->tx += ex * 0.35f; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
-                    g_sampPed[i]->m_pMat->ty += ey * 0.35f; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
-                    if (fabsf(ez) > 1.0f) g_sampPed[i]->m_pMat->tz += ez * 0.35f; // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+                    g_sampPed[i]->m_pMat->tx += ex * blend; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+                    g_sampPed[i]->m_pMat->ty += ey * blend; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+                    if (fabsf(ez) > 1.0f) g_sampPed[i]->m_pMat->tz += ez * blend; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 } // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
             } // PORT-ONLY ONFOOT_SNAP ENGINE:src/Game/Core/Physical.cpp:407
+            hd = g_sampPed[i]->m_fCurrentHeading + remainderf(hd - g_sampPed[i]->m_fCurrentHeading, 6.2831853f) * blend; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
             g_sampPed[i]->m_fCurrentHeading = hd;
             g_sampPed[i]->m_fDesiredHeading = hd;
             g_sampPed[i]->SetHeading(hd);
             {
-                static float spLast[1000][3]; static double spT[1000]; static float spV[1000]; static int spOk[1000]; static int spCr[1000];
-                struct timespec spTs; clock_gettime(CLOCK_MONOTONIC, &spTs);
-                double spNow = (double)spTs.tv_sec + (double)spTs.tv_nsec * 1e-9;
-                float spDx = pos[0] - spLast[i][0], spDy = pos[1] - spLast[i][1];
-                if (!spOk[i]) { spLast[i][0] = pos[0]; spLast[i][1] = pos[1]; spT[i] = spNow; spOk[i] = 1; }
-                else if ((spDx != 0.0f || spDy != 0.0f) && spNow - spT[i] > 0.001)
-                {
-                    float spS = sqrtf(spDx * spDx + spDy * spDy) / (float)(spNow - spT[i]);
-                    if (spS > 12.0f) spS = 0.0f;
-                    spV[i] = spV[i] * 0.5f + spS * 0.5f;
-                    spLast[i][0] = pos[0]; spLast[i][1] = pos[1]; spT[i] = spNow;
-                }
-                else if (spNow - spT[i] > 0.4) spV[i] = 0.0f;
-                int spM = spV[i] < 0.5f ? PEDMOVE_STILL : (spV[i] < 3.0f ? PEDMOVE_WALK : (spV[i] < 5.5f ? PEDMOVE_RUN : PEDMOVE_SPRINT));
+                static int spCr[1000]; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+                float spS = sqrtf(move_speed[0] * move_speed[0] + move_speed[1] * move_speed[1]) * 50.0f; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+                int spM = spS < 0.5f ? PEDMOVE_STILL : (spS < 3.0f ? PEDMOVE_WALK : (spS < 5.5f ? PEDMOVE_RUN : PEDMOVE_SPRINT)); // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 g_sampPed[i]->SetMoveState((eMoveState)spM);
                 g_sampPed[i]->SetMoveAnim();
                 if (spM >= PEDMOVE_WALK && !spCr[i]) { spCr[i] = 1; SampCrumb("move anim"); }

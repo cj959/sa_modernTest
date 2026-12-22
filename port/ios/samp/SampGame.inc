@@ -1157,6 +1157,38 @@ static int SampVehWriteQuaternion(CVehicle *entity, const float quaternion[4]) {
   mup.x = up[0]; mup.y = up[1]; mup.z = up[2]; // LS:40026 ADAPT:src/Game/Core/Placeable.h:116 memcpy of up
   return 1; // LS:40027
 } // LS:40028
+extern "C" int samp_ios_unocc_take(int vid, float *out); // LS:20022 ADAPT:samp_net_ios.cpp:2271
+static void vehicle_compat_apply_unoccupied_sync(CVehicle *vehicle, const float *ev) // LS:20021-20022 ADAPT:ev = roll, rotation, position, move, turn
+{ // LS:20022
+    const float *roll = ev, *rotation = ev + 3, *position = ev + 6, *move_speed = ev + 9, *turn_speed = ev + 12; // LS:20048 ADAPT:packed copy
+    float delta[3], corrected_speed[3]; // LS:20036-20037
+    if (vehicle->GetVehicleType() != VEHICLE_TYPE_BIKE && vehicle->GetVehicleType() != VEHICLE_TYPE_BOAT && vehicle->GetVehicleType() != VEHICLE_TYPE_TRAIN && vehicle->GetVehicleType() != VEHICLE_TYPE_BMX) { // LS:20147-20151 ADAPT:src/Game/Vehicles/Vehicle.h:633
+        CVehicle *tractor32 = vehicle->m_pTowingVehicle; // LS:20152-20153 ADAPT:src/Game/Vehicles/Vehicle.h:388
+        for (int k = 0; tractor32 && k < 2000; k++) // LS:20156-20158 ADAPT:g_sampVeh is the vehicle pool
+            if (g_sampVeh[k] == tractor32) return; // LS:20159
+    } // LS:20161
+    float current[3]; // LS:20033
+    if (!SampVehReadPosition(vehicle, &current[0], &current[1], &current[2])) return; // LS:20162-20164 ADAPT:SampGame.inc:SampVehReadPosition
+    for (unsigned i = 0u; i < 3u; ++i) delta[i] = position[i] - current[i]; // LS:20166-20168
+    if (fabsf(delta[0]) <= 0.1f && fabsf(delta[1]) <= 0.1f && fabsf(delta[2]) <= 0.1f) return; // LS:20169-20193
+    CMatrix &matrix = vehicle->GetMatrix(); // LS:39932 ADAPT:src/Game/Core/Placeable.h:116
+    matrix.GetRight() = CVector(roll[0], roll[1], roll[2]); // LS:39952-39953 ADAPT:src/Game/Core/Placeable.h:116
+    matrix.GetForward() = CVector(rotation[0], rotation[1], rotation[2]); // LS:39954-39955 ADAPT:src/Game/Core/Placeable.h:116
+    if (fabsf(delta[0]) > 8.0f || fabsf(delta[1]) > 8.0f || fabsf(delta[2]) > 3.0f) { // LS:20199-20200
+        SampVehWritePositionPreserveSpeed(vehicle, position); // LS:20202-20203 ADAPT:39667-39672 writes position, speed is overwritten next line
+        SampVehWriteMoveSpeed(vehicle, move_speed); // LS:20204-20205
+    } else { // LS:20206
+        memcpy(corrected_speed, move_speed, sizeof(corrected_speed)); // LS:20207
+        for (unsigned i = 0u; i < 3u; ++i) { // LS:20208
+            if (fabsf(delta[i]) > 0.05f) { // LS:20209
+                corrected_speed[i] += delta[i] * 0.06f; // LS:20210
+            } // LS:20211
+        } // LS:20212
+        SampVehWriteMoveSpeed(vehicle, corrected_speed); // LS:20213-20214
+    } // LS:20222
+    vehicle->m_vecTurnSpeed = CVector(turn_speed[0], turn_speed[1], turn_speed[2]); // LS:20223-20224 ADAPT:src/Game/Core/Physical.h:85
+    vehicle->UpdateRwFrame(); // LS:20225-20226 ADAPT:src/Game/Core/Entity.h:237
+} // LS:20262
 static void SampVehicles(CPed *me)
 {
     // SAMP cars use STATUS_PLAYER_REMOTE; the engine's ProcessAI then calls CRemote::TakeRemoteControlledCarFromPlayer, which reads
@@ -1346,6 +1378,8 @@ static void SampVehicles(CPed *me)
                 v->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
                 v->m_nHealth = health;
             }
+            float unocc[15]; // LS:20023 ADAPT:packed copy
+            if (samp_ios_unocc_take(i, unocc)) vehicle_compat_apply_unoccupied_sync(v, unocc); // LS:22099-22100
             if (driven)
             {
                 if (!wasDriven[i]) { wasDriven[i] = 1; v->SetStatus(STATUS_PLAYER_REMOTE); SampCrumb("veh remote driven"); }
@@ -2032,6 +2066,33 @@ static void SampUnoccupied(CPed *me, CVehicle *v, int vid)
     float turn[3] = { v->m_vecTurnSpeed.x, v->m_vecTurnSpeed.y, v->m_vecTurnSpeed.z };
     samp_ios_send_unoccupied(vid, seat, roll, rot, pos, spd, turn, v->m_nHealth);
 }
+static void SampUnoccupiedPush(CPed *me) // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+{ // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    static int pushVid = -1; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    static unsigned until = 0u; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    CVehicle *mine = me->m_pMyVehicle; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    if (!mine || mine->pDriver != me) return; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    unsigned now = CTimer::GetTimeInMilliseconds(); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    for (int i = 1; i < 2000; i++) { // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+        CVehicle *v = g_sampVeh[i]; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+        if (!v || v == mine || v->GetDamageEntity() != mine || v->GetDamageImpulseMagnitude() <= 0.0f) continue; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+        pushVid = i; until = now + 3000u; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    } // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    if (pushVid < 0 || now >= until) return; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    CVehicle *v = g_sampVeh[pushVid]; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    if (!v || v->pDriver) return; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    for (int k = 0; k < 8; k++) if (v->pPassengers[k]) return; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    CMatrix &mx = v->GetMatrix(); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    const CVector &r = mx.GetRight(); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    const CVector &f = mx.GetForward(); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    CVector a = v->GetPosition(); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    float roll[3] = { r.x, r.y, r.z }; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    float rot[3] = { f.x, f.y, f.z }; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    float pos[3] = { a.x, a.y, a.z }; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    float spd[3] = { v->m_vecMoveSpeed.x, v->m_vecMoveSpeed.y, v->m_vecMoveSpeed.z }; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    float turn[3] = { v->m_vecTurnSpeed.x, v->m_vecTurnSpeed.y, v->m_vecTurnSpeed.z }; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    samp_ios_send_unoccupied(pushVid, 0, roll, rot, pos, spd, turn, v->m_nHealth); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+} // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
 static int SampLocalPassengerEntry(CPed *me); // LS:3442
 static void local_passenger_transition_compat(CPed *ped); // LS:3443
 static void SampDriverEnterExit(CPed *me); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1554
@@ -4975,6 +5036,7 @@ void SampNetTick()
     SampCombat(me);
     { static int once; if (!once) { once = 1; SampCrumb("aim_order: after apply"); } }
     SampLocalSend(me, pad, pp);
+    SampUnoccupiedPush(me); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
     { // RENDERDIAG_V1: diagnostic only
         static int diagN = 0;
         struct D { static void Chk(const char *kind, int id, CEntity *e)

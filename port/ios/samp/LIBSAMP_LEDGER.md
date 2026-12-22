@@ -478,11 +478,11 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 19357 | remote_vehicle_position_snap_z_compat | TODO |
 | 19370 | remote_vehicle_apply_position_r5_compat | TODO |
 | 19429 | remote_player_compat_apply_vehicle_sync | TODO (PASSENGER_V3 approved, one condition only: port skipped the local player's vehicle even as passenger, libsamp has no such check; now skips only when local is driver, PORT-ONLY; rest of function not mapped; PASSENGER_V3 condition passed in game (user passed 2026-12-13 on stock SA-MP and the port), row not fully mapped; see ledger_maps); VEH_ADAPT COPIED (awaiting test, user said go all): ADAPTED VEH_POS_R5 (19369-19426, header 95-144, helpers 39676, 39862, 39889), VEH_SIREN (19597-19601, gate 19586-19588 dropped), VEH_TRAIN_SKIP (19573-19580), PORT-ONLY VEH_LATCH (one apply per new packet seq); VEH_SEAT NOT DONE (question open); kept: dirty branch, SampVehSetQuat, UpdateRwFrame; NOT FOUND: added-to-world gate 19402-19407; NOT CHECKED: compile in engine, boat type, animation/physics overriding speed, stale seq after reconnect, quaternion path; see ledger_maps; PORT-ONLY VEHLEAD (awaiting test): non-train driven remote car target position is led by speed * 6 ticks before SampRemoteVehiclePositionR5 (2 lines + 1 define, tagged PORT-ONLY VEHLEAD); libsamp has no lead (NOT FOUND), open.mp wire only; effect unknown until tested; NOT CHECKED: right tick count (latency unknown, no ping in port), overshoot when braking, z, bikes/boats/air, interaction with 0.06 correction and 8 m snap; PORT-ONLY VEHKEYS (awaiting test): remote driver gas/brake/steer/handbrake applied each frame; idea from libsamp's default-off ProcessControl hook (samp.dll+0xA3100); PORT-ONLY VEHWAIT (awaiting test, user asked): server vehicle waits (no physics) until collision and IPLs load; NOT CHECKED: that fall plus RemoveFallenCars is the cause, attached trailers; PORT-ONLY OWNPOS (awaiting test, user asked): driven vehicle's stored server pos/rot follow our incar send, so a pending server update after exit no longer moves it to the old spot; NOT CHECKED: that this is the reported loss; PORT-ONLY VEHSMOOTH_V1 (awaiting test, user permitted 2026-12-22): VEHLEAD_V2 also leads z (it led x,y only, so on slopes the z error could pass the 0.5 snap); a snap-size error inside 8 + 10*horizontal speed (xy) and 3.0 (z) now moves 25% of the way per packet instead of teleporting; libsamp 19412-19418 kept, still used beyond those bounds; effect unknown until tested; NOT CHECKED: iOS build, that either caused the teleports, 10.0 / 3.0 / 0.25 values (chosen, no source), overshoot when braking, pass-through of walls while blending; PINGLEAD_V1: samp_ios_veh_lead_ms now calls samp_ios_ping_lead_ms, same car math and 25 tick cap, adds crumb ping_lead |
-| 19711 | remote_edge_speed_plausible_compat | TODO |
+| 19711 | remote_edge_speed_plausible_compat | COPIED (awaiting test) |
 | 19725 | remote_player_compat_trace_passenger_apply | TODO |
 | 19749 | remote_player_compat_trace_passenger_lifecycle_state | TODO |
 | 19837 | remote_player_compat_apply_passenger_sync | TODO |
-| 20021 | vehicle_compat_apply_unoccupied_sync | TODO |
+| 20021 | vehicle_compat_apply_unoccupied_sync | COPIED (awaiting test), ADAPTED; 20098-20145 driver transition block SKIPPED; local driver excluded; see ledger_maps |
 | 20271 | vehicle_compat_is_trailer_model_compat | TODO |
 | 20289 | vehicle_compat_apply_trailer_sync | TODO |
 | 20615 | remote_player_compat_apply_sync | TODO |
@@ -965,7 +965,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 39862 | gta_entity_read_position_compat | TODO |
 | 39889 | gta_entity_write_move_speed_compat | TODO |
 | 39901 | gta_entity_write_turn_speed_compat | TODO |
-| 39915 | gta_entity_write_unoccupied_axes_compat | TODO |
+| 39915 | gta_entity_write_unoccupied_axes_compat | COPIED (awaiting test), ADAPTED: inline in vehicle_compat_apply_unoccupied_sync |
 | 39956 | gta_entity_write_quaternion_compat | TODO |
 | 40030 | gta_entity_apply_move_speed_compat | TODO |
 | 40054 | gta_entity_read_yaw_quaternion_compat | TODO |
@@ -1140,3 +1140,5 @@ PORT-ONLY VEHGUN_V1 (awaiting test, user permitted 2026-12-22): GetPlaneWeaponFi
 PORT-ONLY VEHGUNR1_V1 (awaiting test, user ordered): R1 fires the guns of Hunter, Sea Sparrow, RC Baron and Rustler for the local driver (Left Ctrl already does, ControllerConfig.cpp:269), and the in-car keys carry 4 while the guns fire so VEHGUN_V1 on the other side sees it. R1 keeps its handbrake. NOT CHECKED: that PC SA-MP clients use key 4 for vehicle guns (libsamp 40310-40320 notes primary vehicle fire as 1), iOS build, in-game.
 
 PORT-ONLY A69OPEN_V1 (awaiting test, user ordered): while in game, removes the Area 69 door and vent models 2927, 2928, 2929, 2951, 3095, 3117 within 600 of (200,1900,17) with the adapted libsamp building removal, rescanned every 750 ms (LS:610,39823-39829), and disables the SAM site (script10.cpp:2185). NOT CHECKED: which of these models are the closed entrances, the centre and radius, iOS build, in-game.
+
+PORT-ONLY UNOCCPUSH_V1 (awaiting test, user ordered): a local driver who rams an empty server car sends unoccupied sync for it with seat 0 for 3 s (libsamp sends only from a passenger; open.mp 2b4a69d vehicle.cpp:268-285 accepts seat 0 from the closest streamed player). NOT CHECKED: that the engine records the damage entity on every ram, 3 s value, send timing of real clients, iOS build, in-game.

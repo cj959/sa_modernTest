@@ -117,6 +117,25 @@ static unsigned g_rpGen[1000]; static const char *g_rpWhy[1000]; static int g_rp
 struct SampVeh { int active; int model; float pos[3]; float rot; float health; int c1, c2; float q[4]; int hasQ; float spd[3]; double at; int dirty; int siren; unsigned seq; int wsiren; int drv; int hdirty; }; // PORT-ONLY VEH_LATCH LS:19468,19599 PORT-ONLY VEHLEAD_V2 ENGINE:n/a (adds drv) PORT-ONLY VEHHP_V1 ENGINE:n/a (adds hdirty) LS:10190,10837-10838
 static SampVeh g_veh[2000];
 static unsigned short g_vehKeys[2000][3]; // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
+static samp_raknet_unoccupied_sync g_unocc[2000]; // LS:20023 ADAPT:raknet_client_adapter.h:93
+static uint8_t g_unoccPend[2000]; // LS:20094 ADAPT:pending flag stands for SAMP_REMOTE_EDGE_DEFER
+static int remote_edge_speed_plausible_compat(const float speed[3], float limit) // LS:19711-19712
+{ // LS:19712
+    if (speed == NULL || !__builtin_isfinite(limit) || limit <= 0.0f) return 0; // LS:19714-19715
+    for (unsigned i = 0u; i < 3u; ++i) { // LS:19717
+        if (!__builtin_isfinite(speed[i]) || speed[i] <= -limit || speed[i] >= limit) return 0; // LS:19718-19719
+    } // LS:19721
+    return 1; // LS:19722
+} // LS:19723
+extern "C" int samp_ios_unocc_take(int vid, float *out) // LS:20022 ADAPT:samp_net_ios.cpp:2271
+{ // LS:20022
+    if (vid < 0 || vid >= 2000 || !g_unoccPend[vid]) return 0; // LS:20060-20063
+    g_unoccPend[vid] = 0; // LS:22099 ADAPT:each event is taken once
+    const samp_raknet_unoccupied_sync &sync = g_unocc[vid]; // LS:20048
+    memcpy(out, sync.roll, 12); memcpy(out + 3, sync.rotation, 12); memcpy(out + 6, sync.position, 12); // LS:20196,20203 ADAPT:packed copy
+    memcpy(out + 9, sync.move_speed, 12); memcpy(out + 12, sync.turn_speed, 12); // LS:20205,20224 ADAPT:packed copy
+    return 1; // LS:20261
+} // LS:20262
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys) { if (id < 0 || id >= 2000) return; *lr = (short)g_vehKeys[id][0]; *keys = g_vehKeys[id][2]; } // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 // STEP_VEH_STATE: server vehicle state; SampGame.inc applies it. -1 = the server has not set it.
 struct SampVehState
@@ -775,6 +794,32 @@ static void SampProcessRemote()
             }
             continue;
         }
+        if (m.type == SAMP_RAKNET_REMOTE_MOVEMENT_UNOCCUPIED) // LS:22098
+        { // LS:22098
+            const samp_raknet_remote_unoccupied_sync &u = m.state.unoccupied; // LS:22100
+            const samp_raknet_unoccupied_sync &sync = u.sync; // LS:20048
+            if (u.player_id >= 1000 || !g_rp[u.player_id].active) continue; // LS:20043-20058 ADAPT:g_rp active stands for owner active or pending
+            if (sync.vehicle_id >= 2000 || sync.vehicle_id == 0u) continue; // LS:20060-20062
+            bool ok = true; // LS:20072
+            for (unsigned i = 0u; i < 3u; ++i) // LS:20072
+                if (!__builtin_isfinite(sync.roll[i]) || sync.roll[i] < -1.0f || sync.roll[i] > 1.0f || !__builtin_isfinite(sync.rotation[i]) || sync.rotation[i] < -1.0f || sync.rotation[i] > 1.0f) ok = false; // LS:20073-20076
+            if (!ok) continue; // LS:20076
+            if (!__builtin_isfinite(sync.position[0]) || sync.position[0] <= -20000.0f || sync.position[0] >= 20000.0f || // LS:20079-20081
+                !__builtin_isfinite(sync.position[1]) || sync.position[1] <= -20000.0f || sync.position[1] >= 20000.0f || // LS:20082-20084
+                !__builtin_isfinite(sync.position[2]) || sync.position[2] <= -10000.0f || sync.position[2] >= 100000.0f || // LS:20085-20087
+                !remote_edge_speed_plausible_compat(sync.move_speed, 100.0f) || // LS:20088
+                !remote_edge_speed_plausible_compat(sync.turn_speed, 100.0f)) continue; // LS:20089-20090
+            SampVeh &v = g_veh[sync.vehicle_id]; // LS:20064
+            if (!v.active) continue; // LS:20092-20096
+            g_unocc[sync.vehicle_id] = sync; // LS:20048
+            g_unoccPend[sync.vehicle_id] = 1; // LS:20094
+            memcpy(v.pos, sync.position, sizeof(v.pos)); // LS:20227
+            float yaw = atan2f(sync.roll[1], sync.roll[0]) * (180.0f / 3.14159265358979323846f); // LS:20228-20229
+            if (yaw < 0.0f) yaw += 360.0f; // LS:20230-20232
+            v.rot = yaw; // LS:20233
+            v.hasQ = 0; // PORT-ONLY UNOCCRX_V1 ENGINE:port/ios/samp/samp_net_ios.cpp:2210 ends the last driver sync so its quaternion no longer overrides
+            continue; // LS:22102
+        } // LS:22102
         if (m.type != SAMP_RAKNET_REMOTE_MOVEMENT_ONFOOT) continue;
         const samp_raknet_remote_onfoot_sync &f = m.state.onfoot;
         if (f.player_id >= 1000 || !g_rp[f.player_id].active) continue;

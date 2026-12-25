@@ -2645,6 +2645,8 @@ extern "C" void samp_ios_set_world(int w) { g_world = w; }
 static float g_ofSpeed[3];
 static int g_ofJet = 0;
 static int g_ofAnimIdx = 0, g_ofAnimFlags = 0; // ONFOOT_ANIM_V1
+static int g_ofDuck = 0; // PORT-ONLY ONFOOT_DUCK_V1 ENGINE:src/Game/Peds/Ped.h:bIsDucking OMP:omp_player.inc:217
+extern "C" void samp_ios_set_onfoot_duck(int duck) { g_ofDuck = duck; } // PORT-ONLY ONFOOT_DUCK_V1 ENGINE:src/Game/Peds/Ped.h:bIsDucking OMP:omp_player.inc:217
 extern "C" void samp_ios_set_onfoot_anim(int idx, int flags) { g_ofAnimIdx = idx; g_ofAnimFlags = flags; }
 #define SAMP_DEG_TO_RAD 0.01745329251994329577f // LS:614 ONFOOT_DIAG_V1
 static long g_onfootSyncFailures = 0, g_onfootSyncSendCount = 0, g_onfootSyncLogged = 0; // LS:3105-3107 onfoot_sync_send_count, onfoot_sync_failures, onfoot_sync_logged
@@ -2710,7 +2712,7 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     o.keys |= (uint16_t)g_walkKey; // PORT-ONLY WALK_V1 ENGINE:samp_net_ios.cpp:2612 OMP:omp_player.inc:373
     o.keys |= (uint16_t)g_footKeys; // PORT-ONLY KEYS_V1 ENGINE:samp_net_ios.cpp:2615 OMP:omp_player.inc:361-372
     memcpy(o.move_speed, g_ofSpeed, sizeof(o.move_speed));
-    o.special_action = g_ofJet ? 2 : 0;  // libsamp SAMP_SPECIAL_ACTION_USEJETPACK
+    o.special_action = g_ofJet ? 2 : (g_ofDuck ? 1 : 0); // PORT-ONLY ONFOOT_DUCK_V1 ENGINE:src/Game/Peds/Ped.h:bIsDucking OMP:omp_player.inc:217
     o.current_animation_id = (int16_t)g_ofAnimIdx;  // ONFOOT_ANIM_V1 libsamp runtime_bridge.c:45728
     o.animation_flags = (int16_t)g_ofAnimFlags;
     { static int lastA = -1; if (g_ofAnimIdx != lastA) { lastA = g_ofAnimIdx; char ab[64]; snprintf(ab, sizeof(ab), "onfoot_anim: idx=%d flags=0x%x", g_ofAnimIdx, (unsigned)(uint16_t)g_ofAnimFlags); samp_ios_crumb(ab); } }

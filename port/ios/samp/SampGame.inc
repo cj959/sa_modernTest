@@ -3766,6 +3766,8 @@ static void SampApplyAnim(CPed *me)
                 if (ph && ph->GetTaskType() == CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) ((CTaskComplexUseMobilePhone *)ph)->Stop(me);
                 CTaskSimpleJetPack *jp = me->GetPedIntelligence()->GetTaskJetPack();
                 if (jp) jp->MakeAbortable(me, CTask::ABORT_PRIORITY_IMMEDIATE, NULL);
+                CTask *hu = me->GetPedIntelligence()->FindTaskByType(CTaskTypes::TASK_SIMPLE_HANDS_UP); // PORT-ONLY HANDSUP_CLEAR_V1 ENGINE:src/Game/Task/TaskAnims.cpp:91
+                if (hu) hu->MakeAbortable(me, CTask::ABORT_PRIORITY_URGENT, NULL); // PORT-ONLY HANDSUP_CLEAR_V1 ENGINE:src/Game/Task/TaskAnims.cpp:91
             }
             snprintf(b, sizeof(b), "special_action_apply: action=%d", tms);
             SampCrumb(b);

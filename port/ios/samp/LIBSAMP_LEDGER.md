@@ -909,7 +909,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 36972 | gta_process_checkpoints_compat | TODO |
 | 36998 | game_session_reset_to_preconnect_compat | TESTED; open: 265 rows NOT CHECKED, jetpack DIFFERENT, interior snapshot DIFFERENT, gamemode_restart caller not mapped (see ledger_maps) |
 | 37347 | game_mode_restart_compat_update_from_snapshot | COPIED (awaiting test), GMXRESET_V1: gate 37348-37355 and caller 37859 copied; reset at 37362 ADAPTED to port tables and sequence watermarks, port back to class selection (g_step 1); PORT-ONLY spawnDone re-arm; NOT COPIED: rest of 36998 reset (dialog, menu, actors, local weapons/money/gravity/time); see ledger_maps |
-| 37369 | client_control_compat_update_from_snapshot | TESTED, spectate part only |
+| 37369 | client_control_compat_update_from_snapshot | TESTED, spectate part only; PORT-ONLY HANDSUP_CLEAR_V1 (awaiting test): special action NONE also aborts the hands-up task (libsamp 37529-37534 does not); see ledger_maps/handsup_clear_v1.md |
 | 37655 | camera_rpc_seq_after | TODO |
 | 37665 | camera_rpc_seq_next | TODO |
 | 37673 | camera_rpc_compat_queue_from_snapshot | TODO |

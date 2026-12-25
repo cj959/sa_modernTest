@@ -4839,6 +4839,79 @@ static void SampRemoteAnimGroup(CPed *p) // server UsePlayerPedAnims applies to 
     if (!p->m_nPedFlags.bInVehicle) p->m_eMoveStateAnim = PEDMOVE_NONE; // SetMoveAnim then blends from the new group // PORT-ONLY RANIMGRP_V1
 } // PORT-ONLY RANIMGRP_V1
 
+#include "../Animation/AnimBlendSequence.h" // PORT-ONLY RDIRMOVE_V1
+static float SampClipSpeed(AnimationId anim) // ground speed (m/s) of a ped.ifp clip, from its root translation // PORT-ONLY RDIRMOVE_V1
+{ // PORT-ONLY RDIRMOVE_V1
+    CAnimBlendStaticAssociation *st = CAnimManager::GetAnimAssociation(ANIM_STD_PED, anim); // PORT-ONLY RDIRMOVE_V1
+    if (!st || !st->GetAnimHierarchy()) return 0.0f; // PORT-ONLY RDIRMOVE_V1
+    CAnimBlendHierarchy *h = st->GetAnimHierarchy(); // PORT-ONLY RDIRMOVE_V1
+    float dist = 0.0f; // PORT-ONLY RDIRMOVE_V1
+    for (int32 k = 0; k < h->GetNumSequences(); k++) // PORT-ONLY RDIRMOVE_V1
+    { // PORT-ONLY RDIRMOVE_V1
+        CAnimBlendSequence *q = h->GetAnimSequence(k); // PORT-ONLY RDIRMOVE_V1
+        if (q->GetNumKeyFrames() < 1 || !q->IsFlagSet(ABS_FLAG_HASTRANSLATION)) continue; // PORT-ONLY RDIRMOVE_V1
+        float x, y; // PORT-ONLY RDIRMOVE_V1
+        if (q->IsFlagSet(ABS_FLAG_ISCOMPRESSED)) { // PORT-ONLY RDIRMOVE_V1
+            x = DecompressAnimTranslationFloat(q->GetCompressedKeyFrame(q->GetNumKeyFrames() - 1).m_vecTranslation.x); // PORT-ONLY RDIRMOVE_V1
+            y = DecompressAnimTranslationFloat(q->GetCompressedKeyFrame(q->GetNumKeyFrames() - 1).m_vecTranslation.y); // PORT-ONLY RDIRMOVE_V1
+        } else { // PORT-ONLY RDIRMOVE_V1
+            x = q->GetKeyFrame(q->GetNumKeyFrames() - 1).m_vecTranslation.x; // PORT-ONLY RDIRMOVE_V1
+            y = q->GetKeyFrame(q->GetNumKeyFrames() - 1).m_vecTranslation.y; // PORT-ONLY RDIRMOVE_V1
+        } // PORT-ONLY RDIRMOVE_V1
+        dist += sqrtf(x * x + y * y); // PORT-ONLY RDIRMOVE_V1
+    } // PORT-ONLY RDIRMOVE_V1
+    return h->GetTotalTime() > 0.0f ? dist / h->GetTotalTime() : 0.0f; // PORT-ONLY RDIRMOVE_V1
+} // PORT-ONLY RDIRMOVE_V1
+// along/side: unit velocity in the ped's frame. Returns true when it has driven the movement animation. // PORT-ONLY RDIRMOVE_V1
+static bool SampRemoteDirMove(int i, CPed *p, float spS, float along, float side) // PORT-ONLY RDIRMOVE_V1
+{ // PORT-ONLY RDIRMOVE_V1
+    static CPed *owner[1000]; // PORT-ONLY RDIRMOVE_V1
+    static unsigned char dir[1000], mode[1000]; // dir: 0 fwd, 1 right, 2 back, 3 left. mode: 0 engine, 1 clip, 2 gun task // PORT-ONLY RDIRMOVE_V1
+    if (owner[i] != p) { owner[i] = p; dir[i] = 0; mode[i] = 0; } // PORT-ONLY RDIRMOVE_V1
+    if (!p->m_pRwObject) return false; // PORT-ONLY RDIRMOVE_V1
+    CPedIntelligence *in = p->GetPedIntelligence(); // PORT-ONLY RDIRMOVE_V1
+    CTask *atk = in->GetTaskSecondaryAttack(); // PORT-ONLY RDIRMOVE_V1
+    CTaskSimpleUseGun *gun = (atk && atk->GetTaskType() == CTaskTypes::TASK_SIMPLE_USE_GUN) ? (CTaskSimpleUseGun *)atk : NULL; // PORT-ONLY RDIRMOVE_V1
+    const bool moving = spS >= (mode[i] ? 0.4f : 0.5f); // PORT-ONLY RDIRMOVE_V1
+    if (!moving) dir[i] = 0; // PORT-ONLY RDIRMOVE_V1
+    else { // PORT-ONLY RDIRMOVE_V1
+        static const float centre[4] = { 0.0f, 1.5707963f, 3.1415927f, -1.5707963f }; // PORT-ONLY RDIRMOVE_V1
+        const float a = atan2f(side, along); // PORT-ONLY RDIRMOVE_V1
+        if (fabsf(remainderf(a - centre[dir[i]], 6.2831853f)) > 1.0471976f) // 60 deg: 15 deg past the 45 deg boundary // PORT-ONLY RDIRMOVE_V1
+            dir[i] = (unsigned char)((int)floorf(a / 1.5707963f + 0.5f) & 3); // PORT-ONLY RDIRMOVE_V1
+    } // PORT-ONLY RDIRMOVE_V1
+    const bool usable = !p->m_nPedFlags.bIsDucking && !p->m_nPedFlags.bIsInTheAir && !in->GetTaskPrimary() && (!atk || gun); // PORT-ONLY RDIRMOVE_V1
+    const int want = !usable ? 0 : (gun ? 2 : ((moving && dir[i]) ? 1 : 0)); // PORT-ONLY RDIRMOVE_V1
+    if (want != mode[i]) { // PORT-ONLY RDIRMOVE_V1
+        if (!want) p->m_eMoveStateAnim = PEDMOVE_NONE; // SetMoveAnim blends its own anim again // PORT-ONLY RDIRMOVE_V1
+        char b[64]; snprintf(b, sizeof(b), "remote_dir: p=%d mode=%d dir=%d speed=%.1f", i, want, (int)dir[i], spS); SampCrumb(b); // PORT-ONLY RDIRMOVE_V1
+        mode[i] = (unsigned char)want; // PORT-ONLY RDIRMOVE_V1
+    } // PORT-ONLY RDIRMOVE_V1
+    if (!want) return false; // PORT-ONLY RDIRMOVE_V1
+    p->SetMoveState(PEDMOVE_STILL); // PORT-ONLY RDIRMOVE_V1
+    p->m_eMoveStateAnim = PEDMOVE_STILL; // SetMoveAnim returns early and leaves the directional anim alone // PORT-ONLY RDIRMOVE_V1
+    if (gun) { // fed every frame: a zero vector returns the task to its stance // PORT-ONLY RDIRMOVE_V1
+        CVector2D v(0.0f, 0.0f); // x: right +, y: back + (CTaskSimpleUseGun::SetMoveAnim) // PORT-ONLY RDIRMOVE_V1
+        if (moving) { // PORT-ONLY RDIRMOVE_V1
+            v.x = dir[i] == 1 ? 1.0f : (dir[i] == 3 ? -1.0f : 0.0f); // PORT-ONLY RDIRMOVE_V1
+            v.y = dir[i] == 2 ? 1.0f : (dir[i] == 0 ? -1.0f : 0.0f); // PORT-ONLY RDIRMOVE_V1
+        } // PORT-ONLY RDIRMOVE_V1
+        gun->ControlGunMove(&v); // PORT-ONLY RDIRMOVE_V1
+        return true; // PORT-ONLY RDIRMOVE_V1
+    } // PORT-ONLY RDIRMOVE_V1
+    const AnimationId anim = dir[i] == 1 ? ANIM_STD_WEAPON_RIGHT : (dir[i] == 2 ? ANIM_STD_WEAPON_BACK : ANIM_STD_WEAPON_LEFT); // PORT-ONLY RDIRMOVE_V1
+    RpClump *clump = (RpClump *)p->m_pRwObject; // PORT-ONLY RDIRMOVE_V1
+    CAnimBlendAssociation *as = RpAnimBlendClumpGetAssociation(clump, anim); // PORT-ONLY RDIRMOVE_V1
+    if (!as || as->GetBlendDelta() < 0.0f || (as->GetBlendAmount() < 1.0f && as->GetBlendDelta() <= 0.0f)) // PORT-ONLY RDIRMOVE_V1
+        as = CAnimManager::BlendAnimation(clump, ANIM_STD_PED, anim, 8.0f); // PORT-ONLY RDIRMOVE_V1
+    const float base = SampClipSpeed(anim); // PORT-ONLY RDIRMOVE_V1
+    float rate = base > 0.0f ? spS / base : 1.0f; // PORT-ONLY RDIRMOVE_V1
+    rate = rate < 0.5f ? 0.5f : (rate > 2.5f ? 2.5f : rate); // PORT-ONLY RDIRMOVE_V1
+    as->SetSpeed(rate); // PORT-ONLY RDIRMOVE_V1
+    as->SetFlag(ABA_FLAG_ISPLAYING); // PORT-ONLY RDIRMOVE_V1
+    return true; // PORT-ONLY RDIRMOVE_V1
+} // PORT-ONLY RDIRMOVE_V1
+
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -5257,10 +5330,13 @@ void SampNetTick()
                 int spM = spS < 0.5f ? PEDMOVE_STILL : (spS < 3.0f ? PEDMOVE_WALK : (spS < 5.5f ? PEDMOVE_RUN : PEDMOVE_SPRINT)); // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 float fr = rot * 0.0174533f, along = spS >= 0.5f ? (move_speed[1] * cosf(fr) - move_speed[0] * sinf(fr)) * 50.0f / spS : 1.0f; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
                 static double faceAt[1000]; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
+                float side = spS >= 0.5f ? (move_speed[0] * cosf(fr) + move_speed[1] * sinf(fr)) * 50.0f / spS : 0.0f; // PORT-ONLY RDIRMOVE_V1
+                if (!SampRemoteDirMove(i, g_sampPed[i], spS, along, side)) { // PORT-ONLY RDIRMOVE_V1
                 if (along < 0.5f) spM = PEDMOVE_STILL; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
                 if (along < 0.5f && SampClock() - faceAt[i] > 2.0) { faceAt[i] = SampClock(); char fb[96]; snprintf(fb, sizeof(fb), "onfoot_face: p=%d face=%.0f along=%.2f speed=%.1f", i, rot, along, spS); SampCrumb(fb); } // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
-                g_sampPed[i]->SetMoveState((eMoveState)spM);
-                g_sampPed[i]->SetMoveAnim();
+                    g_sampPed[i]->SetMoveState((eMoveState)spM);
+                    g_sampPed[i]->SetMoveAnim();
+                } // PORT-ONLY RDIRMOVE_V1
                 if (spM >= PEDMOVE_WALK && !spCr[i]) { spCr[i] = 1; SampCrumb("move anim"); }
             }
         }

@@ -20,3 +20,8 @@
 - Fix 02: remote peds follow the server's use_cj_walk. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 36147 note), ledger_maps/ranimgrp_v1.md, HANDOFF.md.
 - Checked: patch applies to the base. Not built, not run on device.
 - Next: build; compare remote walk on a server with CJ anims on and one with them off; send `cjwalk:` and `remote_animgrp:` lines.
+
+## RDIRMOVE_V1 (rdirmove_v1.patch), base d43db51f, libsamp ba17472
+- Fix 03: remote backward and sideways movement. Files: SampGame.inc, LIBSAMP_LEDGER.md (apply_onfoot_target row), ledger_maps/rdirmove_v1.md, HANDOFF.md.
+- Checked: selection logic on a stub model; patch applies to the base. Not built, not run on device.
+- Next: build; test aimed and unarmed back/left/right; look for `remote_dir:`.

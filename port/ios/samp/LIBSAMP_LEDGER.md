@@ -1146,3 +1146,5 @@ PORT-ONLY UNOCCPUSH_V1 (awaiting test, user ordered): a local driver who rams an
 PORT-ONLY BUILDFIX_V1 (awaiting build): run 381 failed to compile A69OPEN_V1 / VEHGUNR1_V1 (MODEL_* undeclared, CBuilding/CDummy incomplete) because ModelIds.h, Building.h and Dummy.h were only included further down SampGame.inc; now included at the top.
 
 PORT-ONLY GYRO_V1 (awaiting test, user ordered): PS5/PS4 touchpad click toggles controller gyro aim (off at launch); used only by the aim cameras on foot (aim, sniper, rocket, camera) and in cars, not bikes, boats or aircraft. touch_ios.mm GyroPoll / samp_ios_gyro_take, Camera.cpp edited at build by tools/ios/samp_main_hooks.py. No libsamp source (libsamp ba17472). NOT CHECKED: iOS build, axis signs, sensitivity (1:1, scaled by FOV/70), 0.02 rad/s dead zone, touchpad click reaching GameController, lock-on aim interaction.
+
+PORT-ONLY GYRO_BUILDFIX_V1 (awaiting build): run 7 failed on GYRO_V1 (Camera.cpp: VEHICLE_TYPE_AUTOMOBILE undeclared, the enum is VEHICLE_TYPE_CAR). Fixed in tools/ios/samp_main_hooks.py.

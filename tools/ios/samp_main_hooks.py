@@ -50,7 +50,7 @@ _cs = open(_cp).read()
 _gc = """{ // PORT-ONLY GYRO_V1
         CPed *gp = CamTargetEntity && CamTargetEntity->GetIsTypePed() ? (CPed *)CamTargetEntity : NULL;
         CVehicle *gv = gp && gp->m_nPedFlags.bInVehicle ? gp->m_pMyVehicle : NULL;
-        bool car = !gv || (gv->GetBaseVehicleType() == VEHICLE_TYPE_AUTOMOBILE && gv->GetVehicleType() != VEHICLE_TYPE_HELI && gv->GetVehicleType() != VEHICLE_TYPE_PLANE);
+        bool car = !gv || (gv->GetBaseVehicleType() == VEHICLE_TYPE_CAR && gv->GetVehicleType() != VEHICLE_TYPE_HELI && gv->GetVehicleType() != VEHICLE_TYPE_PLANE);
         float gyaw, gpitch;
         if (gp && gp->IsPlayer() && car && !CPad::GetPad(0)->DisablePlayerControls && samp_ios_gyro_take(&gyaw, &gpitch))
         {

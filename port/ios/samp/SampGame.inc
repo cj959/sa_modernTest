@@ -1905,6 +1905,7 @@ static int SampAnimIndex(int grp, int id)
         if (T[i][0] == grp && T[i][1] == id) return T[i][2];
     return 0;
 }
+#include "samp_anim_names.inc" // PORT-ONLY ANIMNAMES_V1
 static void SampOnfootAnim(CPed *me)
 {
     int bestIdx = 0, bestFlags = 0, scanned = 0, found = 0;
@@ -1917,10 +1918,9 @@ static void SampOnfootAnim(CPed *me)
         unsigned fl = 0; // ONFOOT_ANIM_V2: private fields -> public accessors
         for (int b = 0; b < 16; b++) if (a->IsFlagSet(1u << b)) fl |= (1u << b);
         float blend = a->GetBlendAmount();
-        int aid = a->GetAnimId(), agrp = a->GetAnimGrp();
-        if (blend > 0.001f && aid >= 0 && !(fl & 0x8000u) && ((fl & 0x1u) || (fl & 0x10u)))
+        if (blend > 0.001f && !(fl & 0x8000u) && ((fl & 0x1u) || (fl & 0x10u))) // PORT-ONLY ANIMNAMES_V1 (server anims have anim id -1)
         {
-            int idx = SampAnimIndex(agrp, aid);
+            int idx = SampAnimIndexFromHierarchy(a->GetAnimHierarchy()); // PORT-ONLY ANIMNAMES_V1
             if (idx > 0)
             {
                 float score = blend + ((fl & 0x10u) ? 0.125f : 0.0f);

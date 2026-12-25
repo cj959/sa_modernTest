@@ -1022,7 +1022,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 41822 | rp_anim_blend_clump_offset_ready_compat | TODO |
 | 41826 | preconnect_anim_runtime_ready_compat | TODO |
 | 41840 | preconnect_ped_anim_ready_compat | TODO |
-| 41860 | samp_animation_index_from_gta_anim_compat | TODO |
+| 41860 | samp_animation_index_from_gta_anim_compat | PORT-ONLY (awaiting test): ANIMNAMES_V1 replaces the call to the copied table (SampAnimIndex kept, unused) with a lib:name lookup over 1815 names (samp_anim_names.inc), server-applied anims included; the libsamp ids are each 2 higher than the open.mp-sdk table (41860 copy, documented, libsamp not changed); NOT CHECKED: iOS build, block names in game data, flags value vs real SA-MP, server anticheat; see ledger_maps/animnames_v1.md |
 | 41969 | gta_anim_assoc_read_sync_candidate_compat | TODO |
 | 42005 | gta_ped_read_sync_animation_compat | TESTED (user said tested): ANIM_V3 self-link break (42060-42061); open: runtime ready and clump offset checks (42015-42018) SKIPPED, rw object read 42020 NOT CHECKED against m_pRwObject, clump_data and link walk (42025-42032) DIFFERENT (port uses RpAnimBlendClumpGetFirstAssociation), range and readability checks SKIPPED, output *out (42069) DIFFERENT (samp_ios_set_onfoot_anim); NOTED: row 41969 line 41986 isfinite(blend) MISSING in port, row 41860 table compared by reading, no MAP; see ledger_maps/gta_ped_read_sync_animation_compat.md |
 | 42073 | preconnect_player_clothes_ready_compat | TODO |

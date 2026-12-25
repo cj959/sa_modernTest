@@ -372,6 +372,7 @@ jobs:
           print("raknet files", len(sel), "failed", bad)
           PY
           cp port/ios/samp/SampGame.inc src/Game/Core/SampGame.inc
+          cp port/ios/samp/samp_anim_names.inc src/Game/Core/samp_anim_names.inc # PORT-ONLY ANIMNAMES_V1
           cp port/ios/samp/SampBlackBox.inc src/Game/Core/SampBlackBox.inc
           python3 tools/ios/samp_main_hooks.py
 

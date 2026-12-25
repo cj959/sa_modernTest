@@ -2841,6 +2841,23 @@ extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, co
 {
     CPed *me = FindPlayerPed();
     unsigned char weapon_id = 0u; // LS:43756
+    if (me && firedBy && firedBy != (void *)me && start && end && SampRemoteIdOf(firedBy) >= 0) // PORT-ONLY DRVAIM_V2
+    { // PORT-ONLY DRVAIM_V2
+        CPed *s = (CPed *)firedBy; // PORT-ONLY DRVAIM_V2
+        CVehicle *sv = s->m_nPedFlags.bInVehicle ? s->m_pMyVehicle : NULL; // PORT-ONLY DRVAIM_V2
+        static unsigned at; // PORT-ONLY DRVAIM_V2
+        if (sv && sv->pDriver == s && (victim == (void *)me || CTimer::GetTimeInMilliseconds() - at >= 500)) // PORT-ONLY DRVAIM_V2
+        { // PORT-ONLY DRVAIM_V2
+            at = CTimer::GetTimeInMilliseconds(); // PORT-ONLY DRVAIM_V2
+            CVector a(start[0], start[1], start[2]), ab = CVector(end[0], end[1], end[2]) - a, p = me->GetPosition(); // PORT-ONLY DRVAIM_V2
+            float len2 = DotProduct(ab, ab), t = len2 > 0.0f ? DotProduct(p - a, ab) / len2 : 0.0f; // PORT-ONLY DRVAIM_V2
+            t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t); // PORT-ONLY DRVAIM_V2
+            const char *hit = !victim ? "none" : victim == (void *)me ? "me" : (me->m_nPedFlags.bInVehicle && victim == (void *)me->m_pMyVehicle) ? "mycar" : "other"; // PORT-ONLY DRVAIM_V2
+            char b[128]; // PORT-ONLY DRVAIM_V2
+            snprintf(b, sizeof(b), "drvshot: p=%d hit=%s miss=%.2f dist=%.1f org=%.1f", SampRemoteIdOf(firedBy), hit, (double)(a + ab * t - p).Magnitude(), (double)(p - s->GetPosition()).Magnitude(), (double)(a - s->GetPosition()).Magnitude()); // PORT-ONLY DRVAIM_V2
+            SampCrumb(b); // PORT-ONLY DRVAIM_V2
+        } // PORT-ONLY DRVAIM_V2
+    } // PORT-ONLY DRVAIM_V2
     if (!me || (firedBy != (void *)me && !SampMyVehGun(me, firedBy, weapon)) || !samp_ios_spawned() || !bullet_impact_read_weapon_compat(weapon, &weapon_id) || !start) return; // LS:43770 // PORT-ONLY VEHGUNDMG_V1
     const float *hv = victim ? colPoint : end; // a miss never reads the col point
     if (!hv) return;
@@ -3090,6 +3107,9 @@ static void SampRemoteDriverShoot(int i, CPed *ped) // PORT-ONLY DRVSHOOT_V1
     w->Update(NULL); // PORT-ONLY DRVSHOOT_V1
     if (CTimer::GetTimeInMilliseconds() > w->m_nTimer) // PORT-ONLY DRVSHOOT_V1
     { // PORT-ONLY DRVSHOOT_V1
+        ped->UpdateRwMatrix(); // PORT-ONLY DRVAIM_V2: a driver whose car was not pre-rendered keeps old bone matrices
+        ped->UpdateRwFrame(); // PORT-ONLY DRVAIM_V2
+        ped->UpdateRpHAnim(); // PORT-ONLY DRVAIM_V2
         w->FireFromCar(cv, left, right); // PORT-ONLY DRVSHOOT_V1
         w->m_nTimer = CTimer::GetTimeInMilliseconds() + DRIVEBY_FIRE_TIME; // PORT-ONLY DRVSHOOT_V1
         ped->DoGunFlash(250, false); // PORT-ONLY DRVSHOOT_V1

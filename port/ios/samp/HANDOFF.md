@@ -30,3 +30,9 @@
 - Fix 04: remote crouch walk and roll. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 18437), ledger_maps/rduckwalk_v1.md, HANDOFF.md.
 - Checked: stub model; patch applies to the base. Not built, not run on device.
 - Next: build; test crouch idle, walk forward and back, roll, stand up during a roll, aim while crouched; look for `remote_duck:`.
+
+## DRVAIM_V2 (drvaim_v2.patch), base fb6e6d7f, libsamp ba17472
+- Feature: remote driver drive-by damage (still open). Files: SampGame.inc, LIBSAMP_LEDGER.md (row 16712), ledger_maps/drvaim_v2.md, HANDOFF.md.
+- Checked: DRVAIM_V1 hook present in generated Weapon.cpp; patch applies to the base. Not built, not run on device.
+- Next: build; stand beside a remote driver at under 10 m and get shot; send `drvshot:`, `drvaim:`, `taken:`, `remote driver shoot`.
+- Read: hit=none/other with large miss = aim; org above about 2 = shot origin wrong; hit=me without `taken:` = damage path.

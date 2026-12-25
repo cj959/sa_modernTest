@@ -5121,7 +5121,6 @@ void SampNetTick()
             static unsigned lastSeq[1000]; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
             float move_speed[3]; // LS:20676
             unsigned seq = samp_ios_remote_onfoot(i, move_speed); // LS:20664
-            { int lm = samp_ios_ping_lead_ms(i); if (lm > 0) { float lt = (float)lm / 20.0f; if (lt > 15.0f) lt = 15.0f; pos[0] += move_speed[0] * lt; pos[1] += move_speed[1] * lt; } } // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
             static double pktAt[1000]; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
             if (seq != lastSeq[i]) { // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
                 lastSeq[i] = seq; // PORT-ONLY ONFOOT_LATCH ENGINE:src/Game/Core/Physical.cpp:399
@@ -5152,6 +5151,10 @@ void SampNetTick()
                 static int spCr[1000]; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 float spS = sqrtf(move_speed[0] * move_speed[0] + move_speed[1] * move_speed[1]) * 50.0f; // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
                 int spM = spS < 0.5f ? PEDMOVE_STILL : (spS < 3.0f ? PEDMOVE_WALK : (spS < 5.5f ? PEDMOVE_RUN : PEDMOVE_SPRINT)); // PORT-ONLY ONFOOT_SMOOTH_V1 ENGINE:src/Game/Core/Timer.h:112
+                float fr = rot * 0.0174533f, along = spS >= 0.5f ? (move_speed[1] * cosf(fr) - move_speed[0] * sinf(fr)) * 50.0f / spS : 1.0f; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
+                static double faceAt[1000]; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
+                if (along < 0.5f) spM = PEDMOVE_STILL; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
+                if (along < 0.5f && SampClock() - faceAt[i] > 2.0) { faceAt[i] = SampClock(); char fb[96]; snprintf(fb, sizeof(fb), "onfoot_face: p=%d face=%.0f along=%.2f speed=%.1f", i, rot, along, spS); SampCrumb(fb); } // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
                 g_sampPed[i]->SetMoveState((eMoveState)spM);
                 g_sampPed[i]->SetMoveAnim();
                 if (spM >= PEDMOVE_WALK && !spCr[i]) { spCr[i] = 1; SampCrumb("move anim"); }

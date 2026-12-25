@@ -2816,11 +2816,16 @@ static int bullet_impact_read_weapon_compat(int weapon_value, unsigned char *out
     *out_weapon = (unsigned char)weapon; // LS:43647
     return 1; // LS:43648
 } // LS:43649
+static bool SampMyVehGun(CPed *me, const void *src, int weapon) // PORT-ONLY VEHGUNDMG_V1
+{ // PORT-ONLY VEHGUNDMG_V1
+    CVehicle *v = me && me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL; // PORT-ONLY VEHGUNDMG_V1
+    return v && src == (const void *)v && v->pDriver == me && SampGunModel(v->GetModelIndex()) && (weapon == WEAPONTYPE_M4 || weapon == WEAPONTYPE_MINIGUN); // PORT-ONLY VEHGUNDMG_V1
+} // PORT-ONLY VEHGUNDMG_V1
 extern "C" void SampBulletImpactHook(int weapon, void *firedBy, void *victim, const float *start, const float *end, const float *colPoint)
 {
     CPed *me = FindPlayerPed();
     unsigned char weapon_id = 0u; // LS:43756
-    if (!me || firedBy != (void *)me || !samp_ios_spawned() || !bullet_impact_read_weapon_compat(weapon, &weapon_id) || !start) return; // LS:43770
+    if (!me || (firedBy != (void *)me && !SampMyVehGun(me, firedBy, weapon)) || !samp_ios_spawned() || !bullet_impact_read_weapon_compat(weapon, &weapon_id) || !start) return; // LS:43770 // PORT-ONLY VEHGUNDMG_V1
     const float *hv = victim ? colPoint : end; // a miss never reads the col point
     if (!hv) return;
     float o[3] = { start[0], start[1], start[2] };
@@ -2898,7 +2903,7 @@ extern "C" bool SampDamageResponseHook(const void *damager, float damage, int bo
 {
     CPed *me = FindPlayerPed();
     if (me && victim == (void *)me && damager && samp_ios_same_team(SampRemoteIdOf(damager))) return true; // PORT-ONLY TEAM_V1
-    if (!me || !victim || damager != (const void *)me) return false;
+    if (!me || !victim || (damager != (const void *)me && !SampMyVehGun(me, damager, weapon))) return false; // PORT-ONLY VEHGUNDMG_V1
     int id = SampRemoteIdOf(victim);
     if (id < 0 || !__builtin_isfinite(damage) || damage < 0.0f || bodypart < 3 || bodypart > 9) return false;
     samp_ios_send_damage(id, damage, weapon, bodypart);

@@ -10,3 +10,8 @@
 - Files: SampGame.inc, tools/ios/samp_main_hooks.py, LIBSAMP_LEDGER.md (row 16712), ledger_maps/drvaim_v1.md, HANDOFF.md.
 - Checked: hook script runs on a copy of the base; patch applies to the base. Not built, not run on device.
 - Next: build; test side shots from car and bike, forward shots from bike; look for `remote driver shoot`, `drvaim:`, `taken:`.
+
+## DUCKFIX_V1 (duckfix_v1.patch), base fb39a830, libsamp ba17472
+- Fix 01: remote crouch release and task recovery. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 18437), ledger_maps/duckfix_v1.md, HANDOFF.md.
+- Checked: stub model old vs new; patch applies to the base. Not built, not run on device.
+- Next: build; with a second client test crouch, stand, crouch while being shot, car entry while crouched, jump while crouched; look for `remote_special:`, `remote_duck:`.

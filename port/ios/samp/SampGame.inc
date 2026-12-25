@@ -3508,16 +3508,37 @@ static void SampGiveTask(CPed *p, CTask *task)
     p->GetPedIntelligence()->AddEvent(ev, false);
 }
 #include "../Task/TaskSecondary.h" // PORT-ONLY RSPECIAL_V1
+static bool SampStandaloneDuckAllowed(CPedIntelligence *in) // PORT-ONLY DUCKFIX_V1
+{ // PORT-ONLY DUCKFIX_V1
+    return !in->FindTaskByType(CTaskTypes::TASK_COMPLEX_JUMP) && !in->FindTaskByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM); // PORT-ONLY DUCKFIX_V1
+} // PORT-ONLY DUCKFIX_V1
 static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:SampGiveTask RSPECIAL_V1
 { // LS:18437 RSPECIAL_V1
     static unsigned char applied[1000]; // LS:18449 RSPECIAL_V1
     static unsigned gen[1000]; // PORT-ONLY RSPECIAL_V1
+    static unsigned char ducked[1000]; // PORT-ONLY DUCKFIX_V1
+    static double duckAt[1000]; // PORT-ONLY DUCKFIX_V1
     if (i < 0 || i >= 1000) return; // LS:18444-18445 RSPECIAL_V1
-    if (gen[i] != samp_ios_remote_gen(i) + 1u) { gen[i] = samp_ios_remote_gen(i) + 1u; applied[i] = 0; } // PORT-ONLY RSPECIAL_V1
+    if (gen[i] != samp_ios_remote_gen(i) + 1u) { gen[i] = samp_ios_remote_gen(i) + 1u; applied[i] = 0; ducked[i] = 0; } // PORT-ONLY RSPECIAL_V1 DUCKFIX_V1
     const int action = p->m_nPedFlags.bInVehicle ? 0 : samp_ios_remote_special(i); // PORT-ONLY RSPECIAL_V1
     const int previous = applied[i]; // LS:18449 RSPECIAL_V1
-    if (action == previous) return; // LS:18450-18451 RSPECIAL_V1
     CPedIntelligence *in = p->GetPedIntelligence(); // PORT-ONLY RSPECIAL_V1
+    if (ducked[i]) { // PORT-ONLY DUCKFIX_V1
+        CTaskSimpleDuck *dk = (CTaskSimpleDuck *)in->FindTaskByType(CTaskTypes::TASK_SIMPLE_DUCK); // also finds it under an event response // PORT-ONLY DUCKFIX_V1
+        if (dk && dk->GetControlType() != DUCK_STANDALONE) dk = NULL; // PORT-ONLY DUCKFIX_V1
+        if (action != 1) { // release until the task is gone, including one still pending in the event queue // PORT-ONLY DUCKFIX_V1
+            if (dk) { if (!dk->GetIsFinished()) dk->MakeAbortable(p, CTask::ABORT_PRIORITY_URGENT, NULL); } // PORT-ONLY DUCKFIX_V1
+            else { // PORT-ONLY DUCKFIX_V1
+                if (!in->GetTaskDuck(true)) p->m_nPedFlags.bIsDucking = false; // PORT-ONLY DUCKFIX_V1
+                if (SampClock() - duckAt[i] > 1.0) ducked[i] = 0; // PORT-ONLY DUCKFIX_V1
+            } // PORT-ONLY DUCKFIX_V1
+        } else if (previous == 1 && !dk && SampClock() - duckAt[i] > 1.0 && !p->m_nPedFlags.bIsInTheAir && SampStandaloneDuckAllowed(in)) { // PORT-ONLY DUCKFIX_V1
+            duckAt[i] = SampClock(); // PORT-ONLY DUCKFIX_V1
+            SampGiveTask(p, new CTaskSimpleDuck(DUCK_STANDALONE, 0, -1)); // PORT-ONLY DUCKFIX_V1
+            char rb[48]; snprintf(rb, sizeof(rb), "remote_duck: p=%d given again", i); SampCrumb(rb); // PORT-ONLY DUCKFIX_V1
+        } // PORT-ONLY DUCKFIX_V1
+    } // PORT-ONLY DUCKFIX_V1
+    if (action == previous) return; // LS:18450-18451 RSPECIAL_V1
     if (previous == 11 && action != 11) { // LS:18454 RSPECIAL_V1
         CTask *ph = in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE); // LS:18455 ADAPT:src/Game/Control/script10.cpp:1085-1086 RSPECIAL_V1
         if (ph && ph->GetTaskType() == CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) ((CTaskComplexUseMobilePhone *)ph)->Stop(p); // LS:18455 ADAPT:SampGame.inc kind 3 RSPECIAL_V1
@@ -3526,16 +3547,14 @@ static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:Sam
         CTask *hu = in->FindTaskByType(CTaskTypes::TASK_SIMPLE_HANDS_UP); // LS:18459 ADAPT:src/Game/Task/TaskAnims.cpp:91 RSPECIAL_V1
         if (hu) hu->MakeAbortable(p, CTask::ABORT_PRIORITY_URGENT, NULL); // LS:18459 ADAPT:src/Game/Task/TaskAnims.cpp:91 RSPECIAL_V1
     } // LS:18460 RSPECIAL_V1
-    if (previous == 1 && action != 1) { // PORT-ONLY RSPECIAL_V1
-        CTaskSimpleDuck *dk = in->GetTaskDuck(false); // PORT-ONLY RSPECIAL_V1
-        if (dk) dk->MakeAbortable(p, CTask::ABORT_PRIORITY_IMMEDIATE, NULL); // PORT-ONLY RSPECIAL_V1
-    } // PORT-ONLY RSPECIAL_V1
     if (action == 11) // LS:18474 RSPECIAL_V1
         SampGiveTask(p, new CTaskComplexUseMobilePhone(-1)); // LS:18475 ADAPT:src/Game/Control/script10.cpp:1079 RSPECIAL_V1
     else if (action == 10) // LS:18478 RSPECIAL_V1
         SampGiveTask(p, new CTaskSimpleHandsUp(SCRIPT_LOOK_AT_FOREVER)); // LS:18479 ADAPT:src/Game/Control/script8.cpp:843-846 RSPECIAL_V1
-    else if (action == 1) // PORT-ONLY RSPECIAL_V1
+    else if (action == 1) { // PORT-ONLY RSPECIAL_V1
         SampGiveTask(p, new CTaskSimpleDuck(DUCK_STANDALONE, 0, -1)); // PORT-ONLY RSPECIAL_V1 ENGINE:src/Game/Control/script8.cpp:857
+        ducked[i] = 1; duckAt[i] = SampClock(); // PORT-ONLY DUCKFIX_V1
+    } // PORT-ONLY DUCKFIX_V1
     applied[i] = (unsigned char)action; // LS:18501 RSPECIAL_V1
     char b[64]; snprintf(b, sizeof(b), "remote_special: p=%d %d->%d", i, previous, action); SampCrumb(b); // PORT-ONLY RSPECIAL_V1
 } // LS:18503 RSPECIAL_V1

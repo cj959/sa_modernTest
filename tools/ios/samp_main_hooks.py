@@ -44,6 +44,31 @@ for _bp, _ba, _bx in (("src/Game/Vehicles/Bike.cpp", "    case STATUS_PHYSICS:\n
            "        break; // PORT-ONLY VEHSTATUS_V2\n") # PORT-ONLY VEHSTATUS_V2
     open(_bp, "w").write(_bs.replace(_ba, _bn + _ba)) # PORT-ONLY VEHSTATUS_V2
     print("remote bike case added", _bp) # PORT-ONLY VEHSTATUS_V2
+# PORT-ONLY GYRO_V1: controller gyro in the aim cameras (on foot, sniper, rocket, car drive-by)
+_cp = "src/Game/Core/Camera.cpp"
+_cs = open(_cp).read()
+_gc = """{ // PORT-ONLY GYRO_V1
+        CPed *gp = CamTargetEntity && CamTargetEntity->GetIsTypePed() ? (CPed *)CamTargetEntity : NULL;
+        CVehicle *gv = gp && gp->m_nPedFlags.bInVehicle ? gp->m_pMyVehicle : NULL;
+        bool car = !gv || (gv->GetBaseVehicleType() == VEHICLE_TYPE_AUTOMOBILE && gv->GetVehicleType() != VEHICLE_TYPE_HELI && gv->GetVehicleType() != VEHICLE_TYPE_PLANE);
+        float gyaw, gpitch;
+        if (gp && gp->IsPlayer() && car && !CPad::GetPad(0)->DisablePlayerControls && samp_ios_gyro_take(&gyaw, &gpitch))
+        {
+            Beta += gyaw * (FOV / 70.0f);
+            Alpha += gpitch * (FOV / 70.0f);
+            ACQUIRED_FREEAIM_INCAR_IDLE_COUNTER = 0; // the driver's recentre must not fight the gyro
+        }
+    }
+    """
+for _fn in ("void CCam::Process_AimWeapon(", "void CCam::Process_M16_1stPerson(", "void CCam::Process_Rocket("):
+    assert _cs.count(_fn) == 1, "gyro camera anchor missing: " + _fn
+    _i = _cs.index("ClipBeta();", _cs.index(_fn))
+    _cs = _cs[:_i] + _gc + _cs[_i:]
+_ga1 = "static int32 ACQUIRED_FREEAIM_INCAR_IDLE_COUNTER = 0;"
+assert _cs.count(_ga1) == 1, "gyro declaration anchor missing"
+_cs = _cs.replace(_ga1, _ga1 + chr(10) + 'extern "C" int samp_ios_gyro_take(float *, float *); // PORT-ONLY GYRO_V1')
+open(_cp, "w").write(_cs)
+print("gyro aim added")
 p = "src/Game/Core/Main.cpp"
 t = open(p).read()
 a = "    CGame::Process();\n"

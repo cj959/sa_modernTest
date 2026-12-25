@@ -2716,8 +2716,8 @@ extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr,
     memcpy(o.move_speed, g_ofSpeed, sizeof(o.move_speed));
     o.special_action = (uint8_t)(g_ofJet ? 2 : (g_ofAct ? g_ofAct : (g_ofDuck ? 1 : 0))); // PORT-ONLY ONFOOT_SPECIAL_V1 ENGINE:src/Game/Task/TaskAnims.h:445,src/Game/Task/TaskBasic.h:1293
     o.current_animation_id = (int16_t)g_ofAnimIdx;  // ONFOOT_ANIM_V1 libsamp runtime_bridge.c:45728
-    o.animation_flags = (int16_t)g_ofAnimFlags;
-    { static int lastA = -1; if (g_ofAnimIdx != lastA) { lastA = g_ofAnimIdx; char ab[64]; snprintf(ab, sizeof(ab), "onfoot_anim: idx=%d flags=0x%x", g_ofAnimIdx, (unsigned)(uint16_t)g_ofAnimFlags); samp_ios_crumb(ab); } }
+    o.animation_flags = (int16_t)(g_ofAnimIdx ? 0x8004 : 0); // PORT-ONLY ANIMFLAGS_V1
+    { static int lastA = -1; if (g_ofAnimIdx != lastA) { lastA = g_ofAnimIdx; char ab[64]; snprintf(ab, sizeof(ab), "onfoot_anim: idx=%d flags=0x%x", g_ofAnimIdx, (unsigned)(uint16_t)o.animation_flags); samp_ios_crumb(ab); } } // PORT-ONLY ANIMFLAGS_V1
     if (g_ui_cmd == 9) { g_ui_cmd = 0; g_keyN = 6; samp_ios_crumb("key N sending"); }
     if (g_keyN > 0) { o.current_weapon = (uint8_t)((o.current_weapon & 0x3F) | (2 << 6)); g_keyN--; }
     if (g_ui_cmd == 10) { g_ui_cmd = 0; g_keyH = 6; samp_ios_crumb("key H sending"); } // PORT-ONLY HYKEY_V1

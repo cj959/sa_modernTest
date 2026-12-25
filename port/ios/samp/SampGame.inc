@@ -1385,7 +1385,7 @@ static void SampVehicles(CPed *me)
             if (driven)
             {
                 if (!wasDriven[i]) { wasDriven[i] = 1; v->SetStatus(STATUS_PLAYER_REMOTE); SampCrumb("veh remote driven"); }
-                if (v->GetStatus() == STATUS_PHYSICS && v->GetBaseVehicleType() == VEHICLE_TYPE_CAR && v->GetVehicleType() != VEHICLE_TYPE_HELI && v->GetVehicleType() != VEHICLE_TYPE_PLANE) // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
+                if (v->GetStatus() == STATUS_PHYSICS && (v->GetBaseVehicleType() == VEHICLE_TYPE_CAR || v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE) && v->GetVehicleType() != VEHICLE_TYPE_HELI && v->GetVehicleType() != VEHICLE_TYPE_PLANE) // PORT-ONLY VEHSTATUS_V2 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                 { // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                     v->SetStatus(STATUS_PLAYER_REMOTE); // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                     char sb[48]; snprintf(sb, sizeof(sb), "veh status reclaim v=%d", i); SampCrumb(sb); // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687

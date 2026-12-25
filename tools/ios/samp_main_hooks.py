@@ -32,6 +32,18 @@ _wa = "    if (pPad->GetPedWalk() && moveBlendRatio > 1.0f)\n        moveBlendRa
 assert _ws.count(_wa) == 1, "walk clamp anchor missing"  # PORT-ONLY WALK_V1
 open(_wp, "w").write(_ws.replace(_wa, ""))  # PORT-ONLY WALK_V1
 print("walk clamp removed")  # PORT-ONLY WALK_V1
+for _bp, _ba, _bx in (("src/Game/Vehicles/Bike.cpp", "    case STATUS_PHYSICS:\n    case STATUS_GHOST:\n        CCarAI::UpdateCarAI(this);\n", ""), # PORT-ONLY VEHSTATUS_V2
+                     ("src/Game/Vehicles/Bmx.cpp", "    case STATUS_PHYSICS:\n        CCarAI::UpdateCarAI(this);\n", "        m_fControlPedaling = 0.0f; // PORT-ONLY VEHSTATUS_V2\n")): # PORT-ONLY VEHSTATUS_V2
+    _bs = open(_bp).read() # PORT-ONLY VEHSTATUS_V2
+    assert _bs.count(_ba) == 1, "remote bike anchor missing: " + _bp # PORT-ONLY VEHSTATUS_V2
+    _bn = ("    case STATUS_PLAYER_REMOTE: // PORT-ONLY VEHSTATUS_V2\n" # PORT-ONLY VEHSTATUS_V2
+           "        nProcContFlags += BIKE_PROCCONT_HELD_UPRIGHT; // PORT-ONLY VEHSTATUS_V2\n" # PORT-ONLY VEHSTATUS_V2
+           "        m_nBikeFlags.bWheelieForCamera = false; // PORT-ONLY VEHSTATUS_V2\n" # PORT-ONLY VEHSTATUS_V2
+           "        m_nBikeFlags.bGettingPickedUp = false; // PORT-ONLY VEHSTATUS_V2\n" # PORT-ONLY VEHSTATUS_V2
+           + _bx + # PORT-ONLY VEHSTATUS_V2
+           "        break; // PORT-ONLY VEHSTATUS_V2\n") # PORT-ONLY VEHSTATUS_V2
+    open(_bp, "w").write(_bs.replace(_ba, _bn + _ba)) # PORT-ONLY VEHSTATUS_V2
+    print("remote bike case added", _bp) # PORT-ONLY VEHSTATUS_V2
 p = "src/Game/Core/Main.cpp"
 t = open(p).read()
 a = "    CGame::Process();\n"

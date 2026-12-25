@@ -88,6 +88,8 @@ extern "C" int samp_ios_veh_hdirty(int id); // LS:10190,10837-10838 PORT-ONLY VE
 extern "C" void samp_ios_veh_keys(int id, int *lr, int *keys); // PORT-ONLY VEHKEYS ENGINE:src/Game/Vehicles/Automobile.cpp:6021
 extern "C" void samp_ios_veh_sync(int id, unsigned *seq, int *siren); // PORT-ONLY VEH_LATCH LS:19468,19599
 extern "C" int samp_ios_veh_lead_ms(int id); // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
+extern "C" float samp_ios_veh_age(int id); // PORT-ONLY VEHPLAY_V1
+#include "../../../port/ios/samp/samp_veh_playback.h" // PORT-ONLY VEHPLAY_V1
 extern "C" int samp_ios_ping_lead_ms(int pid); // PORT-ONLY PINGLEAD_V1 ENGINE:src/Game/Core/Timer.h:112
 extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat);
 extern "C" int samp_ios_remote_driveby(int pid); // PORT-ONLY DRIVEBY_V2
@@ -1206,6 +1208,7 @@ static void SampVehicles(CPed *me)
     static int vBad[2000];
     static int wasDriven[2000];
     static unsigned lastVehSeq[2000]; // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+    static SampVehPlay vplay[2000]; // PORT-ONLY VEHPLAY_V1
     static int wreckSeen[2000];
     static float hpSeen[2000];
     static int invState[2000]; // libsamp invulnerable_state: 0 = unset (-1 there), 1 = applied 0, 2 = applied 1
@@ -1388,36 +1391,50 @@ static void SampVehicles(CPed *me)
             if (samp_ios_unocc_take(i, unocc)) vehicle_compat_apply_unoccupied_sync(v, unocc); // LS:22099-22100
             if (driven)
             {
-                if (!wasDriven[i]) { wasDriven[i] = 1; v->SetStatus(STATUS_PLAYER_REMOTE); SampCrumb("veh remote driven"); }
+                if (!wasDriven[i]) { wasDriven[i] = 1; vplay[i].valid = 0; v->SetStatus(STATUS_PLAYER_REMOTE); SampCrumb("veh remote driven"); } // PORT-ONLY VEHPLAY_V1: history restarts
                 if (v->GetStatus() == STATUS_PHYSICS && (v->GetBaseVehicleType() == VEHICLE_TYPE_CAR || v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE) && v->GetVehicleType() != VEHICLE_TYPE_HELI && v->GetVehicleType() != VEHICLE_TYPE_PLANE) // PORT-ONLY VEHSTATUS_V2 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                 { // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                     v->SetStatus(STATUS_PLAYER_REMOTE); // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                     char sb[48]; snprintf(sb, sizeof(sb), "veh status reclaim v=%d", i); SampCrumb(sb); // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                 } // PORT-ONLY VEHSTATUS_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:1682-1687
                 unsigned vseq = 0u; int vsiren = 0; samp_ios_veh_sync(i, &vseq, &vsiren); // PORT-ONLY VEH_LATCH LS:19468,19599
-                if (vseq != lastVehSeq[i]) // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+                const bool train = SampRemoteVehicleIsTrain(v); // PORT-ONLY VEHPLAY_V1
+                if (vseq != lastVehSeq[i] || (!train && !vplay[i].valid)) // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399 PORT-ONLY VEHPLAY_V1
                 { // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
                     lastVehSeq[i] = vseq; // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
-                    float position_delta[3] = {0.0f, 0.0f, 0.0f}; // LS:19439
-                    samp_remote_vehicle_position_mode_compat position_mode = // LS:19441
-                        SAMP_REMOTE_VEHICLE_POSITION_FAILED; // LS:19442
-                    if (SampRemoteVehicleIsTrain(v)) { // LS:19573 ADAPT:SampGame.inc:SampRemoteVehicleIsTrain
-                        position_mode = // LS:19574
-                            SampVehWritePositionPreserveSpeed(v, pos) && // LS:19575-19576
-                                    SampVehWriteMoveSpeed(v, spd) // LS:19577-19578
-                                ? SAMP_REMOTE_VEHICLE_POSITION_TRAIN // LS:19579
-                                : SAMP_REMOTE_VEHICLE_POSITION_FAILED; // LS:19580
+                    if (train) { // LS:19573 ADAPT:SampGame.inc:SampRemoteVehicleIsTrain
+                        SampVehWritePositionPreserveSpeed(v, pos); // LS:19575-19576
+                        SampVehWriteMoveSpeed(v, spd); // LS:19577-19578
                     } else { // LS:19581
-                        float lead_ticks = SAMP_PORT_VEH_LEAD_TICKS; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
-                        { int lm = samp_ios_veh_lead_ms(i); if (lm >= 0) { lead_ticks = (float)lm / 20.0f; if (lead_ticks > 25.0f) lead_ticks = 25.0f; } } // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
-                        pos[0] += spd[0] * lead_ticks; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
-                        pos[1] += spd[1] * lead_ticks; // PORT-ONLY VEHLEAD_V2 ENGINE:n/a
-                        pos[2] += spd[2] * lead_ticks; // PORT-ONLY VEHSMOOTH_V1 ENGINE:port/ios/samp/SampGame.inc:SampVehWritePositionPreserveSpeed
-                        position_mode = SampRemoteVehiclePositionR5(v, pos, spd, position_delta); // LS:19582-19583 ADAPT:SampGame.inc:SampRemoteVehiclePositionR5
+                        float lead = SAMP_PORT_VEH_LEAD_TICKS * 0.02f; // PORT-ONLY VEHPLAY_V1
+                        { int lm = samp_ios_veh_lead_ms(i); if (lm >= 0) lead = (float)lm / 1000.0f; } // PORT-ONLY VEHPLAY_V1
+                        samp_vp_packet(&vplay[i], pos, spd, q, SampClock() - samp_ios_veh_age(i), lead); // PORT-ONLY VEHPLAY_V1
                     } // LS:19584
                     v->m_nHealth = health; // LS:19585 ADAPT:src/Game/Vehicles/Vehicle.h:m_nHealth
                     v->m_nVehicleFlags.bSirenOrAlarm = (vsiren & 1u) != 0; // LS:19597-19601 ADAPT:src/Game/Vehicles/Vehicle.h:327,341
                 } // PORT-ONLY VEH_LATCH ENGINE:src/Game/Core/Physical.cpp:399
+                if (!train && vplay[i].valid) // PORT-ONLY VEHPLAY_V1
+                { // PORT-ONLY VEHPLAY_V1
+                    float tp[3], tv[3], tq[4], cur[3], op[3], ov[3]; // PORT-ONLY VEHPLAY_V1
+                    const float horizon = samp_vp_target(&vplay[i], SampClock(), tp, tv, tq); // PORT-ONLY VEHPLAY_V1
+                    if (SampVehReadPosition(v, &cur[0], &cur[1], &cur[2])) // PORT-ONLY VEHPLAY_V1
+                    { // PORT-ONLY VEHPLAY_V1
+                        const int snap = samp_vp_reconcile(cur, tp, tv, CTimer::GetTimeStep(), op, ov); // PORT-ONLY VEHPLAY_V1
+                        SampVehWritePositionPreserveSpeed(v, op); // PORT-ONLY VEHPLAY_V1
+                        SampVehWriteMoveSpeed(v, ov); // PORT-ONLY VEHPLAY_V1
+                        memcpy(q, tq, sizeof(tq)); // the slerp below follows the predicted heading // PORT-ONLY VEHPLAY_V1
+                        static double logAt = 0.0; // PORT-ONLY VEHPLAY_V1
+                        const float ex = tp[0] - cur[0], ey = tp[1] - cur[1], ez = tp[2] - cur[2]; // PORT-ONLY VEHPLAY_V1
+                        const CVector mp = me->GetPosition(); // PORT-ONLY VEHPLAY_V1
+                        const float nx = cur[0] - mp.x, ny = cur[1] - mp.y; // PORT-ONLY VEHPLAY_V1
+                        if (snap || (nx * nx + ny * ny < 10000.0f && SampClock() - logAt >= 1.0)) // PORT-ONLY VEHPLAY_V1
+                        { // PORT-ONLY VEHPLAY_V1
+                            logAt = SampClock(); // PORT-ONLY VEHPLAY_V1
+                            const float cx = ov[0] - tv[0], cy = ov[1] - tv[1], cz = ov[2] - tv[2]; // PORT-ONLY VEHPLAY_V1
+                            char b[160]; snprintf(b, sizeof(b), "vehplay: v=%d age=%d h=%d lead=%d err=%.2f corr=%.3f turn=%.2f snap=%d", i, (int)(samp_ios_veh_age(i) * 1000.0f), (int)(horizon * 1000.0f), (int)(vplay[i].lead * 1000.0f), (double)sqrtf(ex * ex + ey * ey + ez * ez), (double)sqrtf(cx * cx + cy * cy + cz * cz), (double)vplay[i].turn, snap); SampCrumb(b); // PORT-ONLY VEHPLAY_V1
+                        } // PORT-ONLY VEHPLAY_V1
+                    } // PORT-ONLY VEHPLAY_V1
+                } // PORT-ONLY VEHPLAY_V1
                 float turn_speed[3] = {0.0f, 0.0f, 0.0f}; // LS:20732
                 float current_quaternion[4] = {1.0f, 0.0f, 0.0f, 0.0f}; // LS:20733
                 float next_quaternion[4] = {1.0f, 0.0f, 0.0f, 0.0f}; // LS:20734

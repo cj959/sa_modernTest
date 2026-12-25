@@ -2323,6 +2323,7 @@ extern "C" int samp_ios_forced_take(int kind, float *out)
     return 1;
 }
 extern "C" void samp_ios_veh_sync(int id, unsigned *seq, int *siren) { if (id < 0 || id >= 2000) return; *seq = g_veh[id].seq; *siren = g_veh[id].wsiren; } // PORT-ONLY VEH_LATCH LS:19468,19599
+extern "C" float samp_ios_veh_age(int id) { return (id >= 0 && id < 2000 && g_veh[id].hasQ) ? (float)(Now() - g_veh[id].at) : 0.0f; } // PORT-ONLY VEHPLAY_V1
 extern "C" int samp_ios_veh_dirty(int id)
 {
     if (id < 0 || id >= 2000) return 0;

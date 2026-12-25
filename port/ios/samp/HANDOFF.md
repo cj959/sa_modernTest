@@ -36,3 +36,9 @@
 - Checked: DRVAIM_V1 hook present in generated Weapon.cpp; patch applies to the base. Not built, not run on device.
 - Next: build; stand beside a remote driver at under 10 m and get shot; send `drvshot:`, `drvaim:`, `taken:`, `remote driver shoot`.
 - Read: hit=none/other with large miss = aim; org above about 2 = shot origin wrong; hit=me without `taken:` = damage path.
+
+## VEHPLAY_V1 (vehplay_v1.patch), base 396bec20, libsamp ba17472
+- Feature: high-ping remote vehicle jitter. Files: samp_veh_playback.h, SampGame.inc, samp_net_ios.cpp, tests/veh_playback_test.cpp, ledger, ledger_maps/vehplay_v1.md, HANDOFF.md.
+- Checked: host test 0 failures; snippet type check; patch applies to the base. Not built for iOS, not run on device.
+- Next: build; follow a remote car, bike, boat, aircraft and a truck with trailer at low and high ping; send `vehplay:` lines.
+- Watch: tyres resisting the sideways correction, remote bike lean, parked-but-driven car settling, rammed car.

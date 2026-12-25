@@ -766,6 +766,8 @@ static void SampProcessRemote()
                     g_rpVeh[d.player_id] = d.vehicle_id + 1;
                     g_rpSeat[d.player_id] = 0;
                     g_rpDriveBy[d.player_id] = 0u; // LS:19479
+                    g_rpWeapon[d.player_id] = d.current_weapon & 0x3F; // PORT-ONLY DRVSHOOT_V1
+                    g_rpKeys[d.player_id] = d.keys; // PORT-ONLY DRVSHOOT_V1
                     if (g_rp[d.player_id].active)
                     {
                         memcpy(g_rp[d.player_id].pos, d.position, sizeof(d.position));

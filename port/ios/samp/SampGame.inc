@@ -2994,6 +2994,82 @@ static void SampRemoteWeapon(int i, CPed *ped)
     t->SampSetTarget(target);
     t->ControlGun(ped, NULL, GCOMMAND_AIM);
 }
+static void SampRemoteDriverShoot(int i, CPed *ped) // PORT-ONLY DRVSHOOT_V1
+{ // PORT-ONLY DRVSHOOT_V1
+    static CPed *owner[1000]; // PORT-ONLY DRVSHOOT_V1
+    static bool shooting[1000]; // PORT-ONLY DRVSHOOT_V1
+    if (owner[i] != ped) { owner[i] = ped; shooting[i] = false; } // PORT-ONLY DRVSHOOT_V1
+    CVehicle *cv = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL; // PORT-ONLY DRVSHOOT_V1
+    if (!cv || cv->pDriver != ped) { shooting[i] = false; return; } // PORT-ONLY DRVSHOOT_V1
+    if (cv->GetVehicleType() == VEHICLE_TYPE_HELI || cv->GetVehicleType() == VEHICLE_TYPE_PLANE) return; // PORT-ONLY DRVSHOOT_V1
+    CTask *cur = ped->GetPedIntelligence()->GetTaskPrimary(); // PORT-ONLY DRVSHOOT_V1
+    if (cur && cur->GetTaskType() == CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY) return; // PORT-ONLY DRVSHOOT_V1
+    int weapon = 0, keys = 0, zws = 0; // PORT-ONLY DRVSHOOT_V1
+    unsigned aimSeq = 0; // PORT-ONLY DRVSHOOT_V1
+    float fr[3], cam[3]; // PORT-ONLY DRVSHOOT_V1
+    if (!samp_ios_remote_weapon(i, &weapon, &keys, &aimSeq, &zws, fr, cam)) return; // PORT-ONLY DRVSHOOT_V1
+    CWeaponInfo *wi = (weapon >= 22 && weapon <= 34) ? CWeaponInfo::GetWeaponInfo((eWeaponType)weapon, WEAPONSKILL_STD) : NULL; // PORT-ONLY DRVSHOOT_V1
+    bool smg = wi && wi->m_nWeaponSlot == WEAPONSLOT_TYPE_SMG; // PORT-ONLY DRVSHOOT_V1
+    bool bike = cv->GetRideAnimData() != NULL; // PORT-ONLY DRVSHOOT_V1
+    bool left = (keys & 256) != 0 && !(keys & 64); // PORT-ONLY DRVSHOOT_V1
+    bool right = (keys & 64) != 0 && !(keys & 256); // PORT-ONLY DRVSHOOT_V1
+    bool fire = smg && (keys & (1 | 4)) != 0 && (bike || left || right); // PORT-ONLY DRVSHOOT_V1
+    AnimationId ids[3]; // PORT-ONLY DRVSHOOT_V1
+    AssocGroupId grp = ANIM_STD_PED; // PORT-ONLY DRVSHOOT_V1
+    if (bike) // PORT-ONLY DRVSHOOT_V1
+    { // PORT-ONLY DRVSHOOT_V1
+        grp = cv->GetRideAnimData()->m_animGroup; // PORT-ONLY DRVSHOOT_V1
+        ids[0] = ANIM_BIKE_DRIVEBY_LHS; // PORT-ONLY DRVSHOOT_V1
+        ids[1] = ANIM_BIKE_DRIVEBY_RHS; // PORT-ONLY DRVSHOOT_V1
+        ids[2] = ANIM_BIKE_DRIVEBY_FORWARD; // PORT-ONLY DRVSHOOT_V1
+    } // PORT-ONLY DRVSHOOT_V1
+    else // PORT-ONLY DRVSHOOT_V1
+    { // PORT-ONLY DRVSHOOT_V1
+        bool low = cv->m_nVehicleFlags.bLowVehicle; // PORT-ONLY DRVSHOOT_V1
+        ids[0] = low ? ANIM_STD_CAR_DRIVEBY_LEFT_LO : ANIM_STD_CAR_DRIVEBY_LEFT; // PORT-ONLY DRVSHOOT_V1
+        ids[1] = low ? ANIM_STD_CAR_DRIVEBY_RIGHT_LO : ANIM_STD_CAR_DRIVEBY_RIGHT; // PORT-ONLY DRVSHOOT_V1
+        ids[2] = ANIM_STD_NUM; // PORT-ONLY DRVSHOOT_V1
+    } // PORT-ONLY DRVSHOOT_V1
+    RpClump *clump = (RpClump *)ped->m_pRwObject; // PORT-ONLY DRVSHOOT_V1
+    if (!clump) return; // PORT-ONLY DRVSHOOT_V1
+    if (!fire) // PORT-ONLY DRVSHOOT_V1
+    { // PORT-ONLY DRVSHOOT_V1
+        if (!shooting[i]) return; // PORT-ONLY DRVSHOOT_V1
+        shooting[i] = false; // PORT-ONLY DRVSHOOT_V1
+        for (int k = 0; k < 3; k++) // PORT-ONLY DRVSHOOT_V1
+        { // PORT-ONLY DRVSHOOT_V1
+            CAnimBlendAssociation *x = ids[k] != ANIM_STD_NUM ? RpAnimBlendClumpGetAssociation(clump, ids[k]) : NULL; // PORT-ONLY DRVSHOOT_V1
+            if (x) x->SetBlendDelta(-8.0f); // PORT-ONLY DRVSHOOT_V1
+        } // PORT-ONLY DRVSHOOT_V1
+        return; // PORT-ONLY DRVSHOOT_V1
+    } // PORT-ONLY DRVSHOOT_V1
+    if ((int)ped->GetWeapon()->m_eWeaponType != weapon) // PORT-ONLY DRVSHOOT_V1
+    { // PORT-ONLY DRVSHOOT_V1
+        int model = (int)wi->GetModelId(); // PORT-ONLY DRVSHOOT_V1
+        if (model < 0) return; // PORT-ONLY DRVSHOOT_V1
+        bool ready = SampWeaponAnimReady(ped, weapon); // PORT-ONLY DRVSHOOT_V1
+        if (!CStreaming::HasModelLoaded(model)) CStreaming::RequestModel(model, STRFLAG_DONTDELETE | STRFLAG_MISSION_REQUIRED); // PORT-ONLY DRVSHOOT_V1
+        else if (ready) // PORT-ONLY DRVSHOOT_V1
+        { // PORT-ONLY DRVSHOOT_V1
+            ped->GiveWeapon((eWeaponType)weapon, 9999, true); // PORT-ONLY DRVSHOOT_V1
+            ped->SetCurrentWeapon((eWeaponType)weapon); // PORT-ONLY DRVSHOOT_V1
+        } // PORT-ONLY DRVSHOOT_V1
+        return; // PORT-ONLY DRVSHOOT_V1
+    } // PORT-ONLY DRVSHOOT_V1
+    if (!shooting[i]) { char b[64]; snprintf(b, sizeof(b), "remote driver shoot p=%d w=%d", i, weapon); SampCrumb(b); } // PORT-ONLY DRVSHOOT_V1
+    shooting[i] = true; // PORT-ONLY DRVSHOOT_V1
+    AnimationId want = left ? ids[0] : (right ? ids[1] : ids[2]); // PORT-ONLY DRVSHOOT_V1
+    CAnimBlendAssociation *as = RpAnimBlendClumpGetAssociation(clump, want); // PORT-ONLY DRVSHOOT_V1
+    if (!as || as->GetBlendDelta() < 0.0f) CAnimManager::BlendAnimation(clump, grp, want, 16.0f); // PORT-ONLY DRVSHOOT_V1
+    CWeapon *w = ped->GetWeapon(); // PORT-ONLY DRVSHOOT_V1
+    w->Update(NULL); // PORT-ONLY DRVSHOOT_V1
+    if (CTimer::GetTimeInMilliseconds() > w->m_nTimer) // PORT-ONLY DRVSHOOT_V1
+    { // PORT-ONLY DRVSHOOT_V1
+        w->FireFromCar(cv, left, right); // PORT-ONLY DRVSHOOT_V1
+        w->m_nTimer = CTimer::GetTimeInMilliseconds() + DRIVEBY_FIRE_TIME; // PORT-ONLY DRVSHOOT_V1
+        ped->DoGunFlash(250, false); // PORT-ONLY DRVSHOOT_V1
+    } // PORT-ONLY DRVSHOOT_V1
+} // PORT-ONLY DRVSHOOT_V1
 static void SampRemoteDriveBy(int i, CPed *ped) // PORT-ONLY DRIVEBY_V2
 { // PORT-ONLY DRIVEBY_V2
     CVehicle *cv = ped->m_pMyVehicle; // PORT-ONLY DRIVEBY_V2
@@ -5026,6 +5102,7 @@ void SampNetTick()
         if (on && g_sampPed[i]) SampApplyFightStyle(g_sampPed[i], samp_ios_fight_style(i), i);
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2
+        if (on && g_sampPed[i]) SampRemoteDriverShoot(i, g_sampPed[i]); // PORT-ONLY DRVSHOOT_V1
         if (on && g_sampPed[i]) { g_sampPed[i]->m_nHealth = 100.0f; g_sampPed[i]->m_nArmour = (float)samp_ios_remote_armour(i); } // LS:18178-18181,1096 ADAPT:src/Game/Peds/Ped.h:350,352
         if (on && g_sampPed[i]) { // LS:16051 ADAPT:src/Game/Control/script3.cpp:665-667 SET_CHAR_PROOFS, actor = g_sampPed[i]
             g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByBullets = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:668-669 param 1

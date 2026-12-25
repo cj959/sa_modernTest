@@ -736,7 +736,7 @@ static void SampFarMarker(int i, bool loaded) // PORT-ONLY FARMARK
     if (logN++ < 20) { char cb[96]; snprintf(cb, sizeof(cb), "radar: far blip p=%d x=%.0f y=%.0f color=0x%08x", i, pos[0], pos[1], color); SampCrumb(cb); } // PORT-ONLY FARMARK
 } // PORT-ONLY FARMARK
 // STEP_VEH_STATE: libsamp vehicle_compat_apply_script_event and _apply_created_state, as engine calls.
-// Departs from libsamp in two places (the user's choice): doors locked uses the door lock, not FREEZE_CAR_POSITION (0x0519),
+// Departs from libsamp in one place (the user's choice): doors locked only runs FREEZE_CAR_POSITION (0x0519) as libsamp does,
 // and lights 1 forces them on (libsamp hands 1 to FORCE_CAR_LIGHTS, where 1 means off).
 extern "C" void samp_ios_veh_state(int id, int *out);
 extern "C" const char *samp_ios_veh_plate(int id);
@@ -799,7 +799,6 @@ static void SampVehStates()
         }
         if ((mask & 1) && s[0] >= 0) v->SetEngineOn(s[0] != 0);
         if ((mask & 2) && s[1] >= 0) v->OverrideLights = s[1] ? FORCE_CAR_LIGHTS_ON : FORCE_CAR_LIGHTS_OFF;
-        if ((mask & 4) && s[2] >= 0) v->SetCarDoorLocks(s[2] ? CARLOCK_LOCKED : CARLOCK_UNLOCKED);
         if ((mask & 4) && s[2] >= 0) { // LS:10745 ADAPT:SampGame.inc:760 gate (port predicate: samp_net_ios.cpp:260,265)
             if (s[2]) { // LS:10746 ADAPT:script7.cpp:797
                 v->m_nPhysicalFlags.bInfiniteMass = true; // LS:10746 ADAPT:script7.cpp:799

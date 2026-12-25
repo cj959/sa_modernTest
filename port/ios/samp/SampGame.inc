@@ -4828,6 +4828,16 @@ static void SampOnfootTarget(CPed *ped, const float pos[3], const float move_spe
 
 extern "C" int samp_ios_use_cj_walk(); // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
 extern bool g_sampUseCjWalk; // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
+#include "../ModelInfo/PedModelInfo.h" // PORT-ONLY RANIMGRP_V1
+static void SampRemoteAnimGroup(CPed *p) // server UsePlayerPedAnims applies to remote players too, else the model's own group // PORT-ONLY RANIMGRP_V1
+{ // PORT-ONLY RANIMGRP_V1
+    CPedModelInfo *mi = (CPedModelInfo *)CModelInfo::GetModelInfo(p->m_nModelIndex); // PORT-ONLY RANIMGRP_V1
+    if (!mi) return; // PORT-ONLY RANIMGRP_V1
+    const AssocGroupId want = g_sampUseCjWalk ? ANIM_PLAYER_PED : mi->GetMotionAnimGroup(); // both live in loaded blocks: "ped" for CJ, the model's for its own // PORT-ONLY RANIMGRP_V1
+    if (p->m_motionAnimGroup == want) return; // PORT-ONLY RANIMGRP_V1
+    p->m_motionAnimGroup = want; // PORT-ONLY RANIMGRP_V1
+    if (!p->m_nPedFlags.bInVehicle) p->m_eMoveStateAnim = PEDMOVE_NONE; // SetMoveAnim then blends from the new group // PORT-ONLY RANIMGRP_V1
+} // PORT-ONLY RANIMGRP_V1
 
 void SampNetTick()
 {
@@ -5153,6 +5163,7 @@ void SampNetTick()
                 if (ri > 0) g_sampPed[i]->SetAreaCode(ri); // LS:18017-18018 REMOTEINT_V1 (0860 = script11.cpp:976-979)
                 pedModel[i] = m;
                 pedGen[i] = samp_ios_remote_gen(i);
+                char ab[96]; snprintf(ab, sizeof(ab), "remote_animgrp: p=%d m=%d model_group=%s cj=%d", i, m, CAnimManager::GetAnimGroupName(g_sampPed[i]->m_motionAnimGroup), (int)g_sampUseCjWalk); SampCrumb(ab); // PORT-ONLY RANIMGRP_V1
             }
             SampCrumb("addped done");
             if (skin >= 290 && skin <= 299)
@@ -5194,6 +5205,7 @@ void SampNetTick()
         SampPedMarker(i, (on && g_sampPed[i]) ? g_sampPed[i] : NULL);
         SampFarMarker(i, on && g_sampPed[i]); // PORT-ONLY FARMARK
         if (on && g_sampPed[i]) SampPedVehicle(i, g_sampPed[i]);
+        if (on && g_sampPed[i]) SampRemoteAnimGroup(g_sampPed[i]); // PORT-ONLY RANIMGRP_V1
         if (on && g_sampPed[i]) SampApplyFightStyle(g_sampPed[i], samp_ios_fight_style(i), i);
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2

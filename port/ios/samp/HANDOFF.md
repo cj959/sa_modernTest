@@ -15,3 +15,8 @@
 - Fix 01: remote crouch release and task recovery. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 18437), ledger_maps/duckfix_v1.md, HANDOFF.md.
 - Checked: stub model old vs new; patch applies to the base. Not built, not run on device.
 - Next: build; with a second client test crouch, stand, crouch while being shot, car entry while crouched, jump while crouched; look for `remote_special:`, `remote_duck:`.
+
+## RANIMGRP_V1 (ranimgrp_v1.patch), base 06f0f1fe, libsamp ba17472
+- Fix 02: remote peds follow the server's use_cj_walk. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 36147 note), ledger_maps/ranimgrp_v1.md, HANDOFF.md.
+- Checked: patch applies to the base. Not built, not run on device.
+- Next: build; compare remote walk on a server with CJ anims on and one with them off; send `cjwalk:` and `remote_animgrp:` lines.

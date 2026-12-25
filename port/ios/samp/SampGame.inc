@@ -2096,6 +2096,47 @@ static void SampUnoccupiedPush(CPed *me) // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Ga
     float turn[3] = { v->m_vecTurnSpeed.x, v->m_vecTurnSpeed.y, v->m_vecTurnSpeed.z }; // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
     samp_ios_send_unoccupied(pushVid, 0, roll, rot, pos, spd, turn, v->m_nHealth); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
 } // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+extern "C" void samp_ios_exit_sync_pos(int vid, const float *pos, float rotDeg); // PORT-ONLY EXITSYNC_V1
+static void SampExitSync(CPed *me) // PORT-ONLY EXITSYNC_V1
+{ // PORT-ONLY EXITSYNC_V1
+    static int vid = -1; // PORT-ONLY EXITSYNC_V1
+    static unsigned restSince = 0u; // PORT-ONLY EXITSYNC_V1
+    CVehicle *mine = me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL; // PORT-ONLY EXITSYNC_V1
+    if (mine) // PORT-ONLY EXITSYNC_V1
+    { // PORT-ONLY EXITSYNC_V1
+        vid = -1; // PORT-ONLY EXITSYNC_V1
+        restSince = 0u; // PORT-ONLY EXITSYNC_V1
+        if (mine->pDriver != me) return; // PORT-ONLY EXITSYNC_V1
+        for (int i = 1; i < 2000; i++) if (g_sampVeh[i] == mine) { vid = i; break; } // PORT-ONLY EXITSYNC_V1
+        return; // PORT-ONLY EXITSYNC_V1
+    } // PORT-ONLY EXITSYNC_V1
+    if (vid < 0) return; // PORT-ONLY EXITSYNC_V1
+    CVehicle *v = g_sampVeh[vid]; // PORT-ONLY EXITSYNC_V1
+    bool taken = !v || v->pDriver; // PORT-ONLY EXITSYNC_V1
+    for (int k = 0; !taken && k < 8; k++) if (v->pPassengers[k]) taken = true; // PORT-ONLY EXITSYNC_V1
+    if (taken) { vid = -1; return; } // PORT-ONLY EXITSYNC_V1
+    unsigned now = CTimer::GetTimeInMilliseconds(); // PORT-ONLY EXITSYNC_V1
+    if (v->m_vecMoveSpeed.x * v->m_vecMoveSpeed.x + v->m_vecMoveSpeed.y * v->m_vecMoveSpeed.y + v->m_vecMoveSpeed.z * v->m_vecMoveSpeed.z > 0.0001f) restSince = 0u; // PORT-ONLY EXITSYNC_V1
+    else if (!restSince) restSince = now; // PORT-ONLY EXITSYNC_V1
+    else if (now - restSince > 3000u) { vid = -1; return; } // PORT-ONLY EXITSYNC_V1
+    CMatrix &mx = v->GetMatrix(); // PORT-ONLY EXITSYNC_V1
+    CVector r = mx.GetRight(), f = mx.GetForward(), a = v->GetPosition(); // PORT-ONLY EXITSYNC_V1
+    float fl = sqrtf(f.x * f.x + f.y * f.y + f.z * f.z); // PORT-ONLY EXITSYNC_V1
+    if (fl < 0.5f) return; // PORT-ONLY EXITSYNC_V1
+    f.x /= fl; f.y /= fl; f.z /= fl; // PORT-ONLY EXITSYNC_V1
+    float d = r.x * f.x + r.y * f.y + r.z * f.z; // PORT-ONLY EXITSYNC_V1
+    r.x -= f.x * d; r.y -= f.y * d; r.z -= f.z * d; // PORT-ONLY EXITSYNC_V1
+    float rl = sqrtf(r.x * r.x + r.y * r.y + r.z * r.z); // PORT-ONLY EXITSYNC_V1
+    if (rl < 0.5f) return; // PORT-ONLY EXITSYNC_V1
+    float roll[3] = { r.x / rl, r.y / rl, r.z / rl }; // PORT-ONLY EXITSYNC_V1
+    float rot[3] = { f.x, f.y, f.z }; // PORT-ONLY EXITSYNC_V1
+    float pos[3] = { a.x, a.y, a.z }; // PORT-ONLY EXITSYNC_V1
+    float spd[3] = { v->m_vecMoveSpeed.x, v->m_vecMoveSpeed.y, v->m_vecMoveSpeed.z }; // PORT-ONLY EXITSYNC_V1
+    float turn[3] = { v->m_vecTurnSpeed.x, v->m_vecTurnSpeed.y, v->m_vecTurnSpeed.z }; // PORT-ONLY EXITSYNC_V1
+    for (int k = 0; k < 3; k++) turn[k] = turn[k] > 1.0f ? 1.0f : (turn[k] < -1.0f ? -1.0f : turn[k]); // PORT-ONLY EXITSYNC_V1
+    samp_ios_exit_sync_pos(vid, pos, atan2f(-f.x, f.y) * 57.29578f); // PORT-ONLY EXITSYNC_V1
+    samp_ios_send_unoccupied(vid, 0, roll, rot, pos, spd, turn, v->m_nHealth); // PORT-ONLY EXITSYNC_V1
+} // PORT-ONLY EXITSYNC_V1
 static int SampLocalPassengerEntry(CPed *me); // LS:3442
 static void local_passenger_transition_compat(CPed *ped); // LS:3443
 static void SampDriverEnterExit(CPed *me); // PORT-ONLY DRIVER_ENTRY_V1 ENGINE:SampGame.inc:1554
@@ -5041,6 +5082,7 @@ void SampNetTick()
     { static int once; if (!once) { once = 1; SampCrumb("aim_order: after apply"); } }
     SampLocalSend(me, pad, pp);
     SampUnoccupiedPush(me); // PORT-ONLY UNOCCPUSH_V1 ENGINE:src/Game/Core/Physical.h:176 OMP:Server/Components/Vehicles/vehicle.cpp:268
+    SampExitSync(me); // PORT-ONLY EXITSYNC_V1
     { // RENDERDIAG_V1: diagnostic only
         static int diagN = 0;
         struct D { static void Chk(const char *kind, int id, CEntity *e)

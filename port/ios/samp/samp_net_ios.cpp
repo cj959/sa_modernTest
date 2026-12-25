@@ -2513,6 +2513,12 @@ extern "C" void samp_ios_send_passenger(int vid, int seat, const float *pos, int
     }
 }
 
+extern "C" void samp_ios_exit_sync_pos(int vid, const float *pos, float rotDeg) // PORT-ONLY EXITSYNC_V1
+{ // PORT-ONLY EXITSYNC_V1
+    if (vid < 0 || vid >= 2000 || !__builtin_isfinite(pos[0]) || !__builtin_isfinite(pos[1]) || !__builtin_isfinite(pos[2]) || !__builtin_isfinite(rotDeg)) return; // PORT-ONLY EXITSYNC_V1
+    memcpy(g_veh[vid].pos, pos, sizeof(g_veh[vid].pos)); // PORT-ONLY EXITSYNC_V1
+    g_veh[vid].rot = rotDeg; // PORT-ONLY EXITSYNC_V1
+} // PORT-ONLY EXITSYNC_V1
 // UNOCC_V1: libsamp runtime_bridge.c:45167 send_unoccupied_sync_compat
 extern "C" void samp_ios_send_unoccupied(int vid, int seat, const float *roll, const float *rot, const float *pos, const float *spd, const float *turn, float health)
 {

@@ -2344,7 +2344,7 @@ extern "C" int samp_ios_remote_veh(int pid, int *vid, int *seat)
     *seat = g_rpSeat[pid];
     return 1;
 }
-extern "C" int samp_ios_same_team(int pid) { int me = samp_ios_local_id(); return (pid >= 0 && pid < 1000 && me >= 0 && me < 1000 && g_teamSet[pid] && g_teamSet[me] && g_team[pid] == g_team[me]) ? 1 : 0; } // PORT-ONLY TEAM_V1
+extern "C" int samp_ios_same_team(int pid) { int me = samp_ios_local_id(); return (pid >= 0 && pid < 1000 && me >= 0 && me < 1000 && g_teamSet[pid] && g_teamSet[me] && g_team[me] != 255 && g_team[pid] == g_team[me]) ? 1 : 0; } // PORT-ONLY TEAM_V1 PORT-ONLY FAIR_V1: 255 = NO_TEAM, not a team
 extern "C" int samp_ios_remote_driveby(int pid) { return (pid >= 0 && pid < 1000 && g_rpVeh[pid]) ? g_rpDriveBy[pid] : 0; } // PORT-ONLY DRIVEBY_V2
 extern "C" int samp_ios_put_peek(int *vid, int *seat)
 {
@@ -2473,7 +2473,7 @@ extern "C" void samp_ios_send_incar(int vid, const float *q, const float *pos, c
     if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = g_veh[vid].health;
     if (!(__builtin_isfinite(vh) && vh >= 0.0f && vh <= 10000.0f)) vh = 1000.0f;
     o.vehicle_health = vh;
-    o.additional_key_weapon = (uint8_t)((g_snap ? g_snap->player_armed_weapon : 0u) & 0x3Fu);
+    o.additional_key_weapon = (uint8_t)(g_lsWeapon & 0x3F); // PORT-ONLY FAIR_V1: the weapon held, not the server's last armed-weapon RPC (libsamp 45500)
     o.siren = g_veh[vid].siren != 0 ? 1u : 0u;
     { static int last = -1; int k = (int)o.additional_key_weapon | ((int)o.siren << 8);
       if (k != last) { last = k; char fb[64]; snprintf(fb, sizeof(fb), "incar_fields: weapon=%d siren=%d", (int)o.additional_key_weapon, (int)o.siren); samp_ios_crumb(fb); } }

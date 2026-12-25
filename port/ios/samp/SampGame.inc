@@ -2277,6 +2277,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (pad->GetBrake() > 0) keys |= 32;
     if (pad->GetHandBrake() > 0) keys |= 128;
     if (pad->GetWeapon((CPlayerPed *)me)) keys |= 1; // LS:40319 ADAPT:TaskAttack.cpp CTaskSimpleGangDriveBy::ProcessPed pPad->GetWeapon FIREKEY_V1
+    if (cv->pDriver == me && pad->GetCarGunFired() && CWeaponInfo::GetWeaponInfo(me->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD)->m_nWeaponSlot == WEAPONSLOT_TYPE_SMG) keys |= 1; // PORT-ONLY FAIR_V1 ENGINE:src/Game/Weapons/Weapon.cpp DoDriveByShootings fires on GetCarGunFired
     if (cv->pDriver == me && SampGunModel(cv->GetModelIndex()) && (pad->GetCarGunFired() == 2 || (!pad->DisablePlayerControls && pad->NewState.RightShoulder1))) keys |= 4; // PORT-ONLY VEHGUNR1_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6336
     if (cv->pDriver == me && SampRocketModel(cv->GetModelIndex())) keys = (keys & ~1) | (pad->GetCarGunFired() == (cv->GetModelIndex() == MODEL_HYDRA ? 2 : 1) ? 1 : 0); // PORT-ONLY VEHROCKET_V1
     if (pad->GetHorn()) keys |= 2; // LS:40333 ADAPT:src/Game/Core/Pad.h:396 KEYS_V1 ENGINE:src/Game/Core/Pad.h:396

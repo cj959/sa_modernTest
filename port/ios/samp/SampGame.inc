@@ -2292,7 +2292,9 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
         float vpos[3] = { vp.x, vp.y, vp.z };
         float vspd[3] = { cv->m_vecMoveSpeed.x, cv->m_vecMoveSpeed.y, cv->m_vecMoveSpeed.z };
         { int tt = samp_ios_trailer_of(vid); samp_ios_set_trailer((tt > 0 && g_sampVeh[tt]) ? tt : 0); }
-        samp_ios_send_incar(vid, q, vpos, vspd, cv->m_nHealth, keys, pad->NewState.LeftStickX, 0);
+        int ud = pad->GetSteeringUpDown(); // PORT-ONLY INCARUD_V1 ENGINE:src/Game/Core/Pad.cpp:523
+        { static int lastUd = 0; int d = ud < 0 ? -1 : (ud > 0 ? 1 : 0); if (d != lastUd) { lastUd = d; char ub[48]; snprintf(ub, sizeof(ub), "incar_ud: %d", ud); SampCrumb(ub); } } // PORT-ONLY INCARUD_V1
+        samp_ios_send_incar(vid, q, vpos, vspd, cv->m_nHealth, keys, pad->NewState.LeftStickX, ud); // PORT-ONLY INCARUD_V1
         int td = samp_ios_trailer_due();
         if (td > 0 && td < 2000 && g_sampVeh[td])
         {

@@ -924,65 +924,35 @@ static unsigned PadMask() // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios
     return m; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 } // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 
-static int gGyroOn; // PORT-ONLY GYRO_V1
-static double gGyroLast; // PORT-ONLY GYRO_V1
-static GCMotion *GyroPad(GCExtendedGamepad **pad) // PORT-ONLY GYRO_V1
-{ // PORT-ONLY GYRO_V1
-    for (GCController *g in [GCController controllers]) // PORT-ONLY GYRO_V1
-        if (g.extendedGamepad && g.motion && g.motion.hasRotationRate) // PORT-ONLY GYRO_V1
-        { // PORT-ONLY GYRO_V1
-            if (pad) *pad = g.extendedGamepad; // PORT-ONLY GYRO_V1
-            return g.motion; // PORT-ONLY GYRO_V1
-        } // PORT-ONLY GYRO_V1
-    return nil; // PORT-ONLY GYRO_V1
-} // PORT-ONLY GYRO_V1
-static void GyroToast(UIWindow *w, NSString *text) // PORT-ONLY GYRO_V1
-{ // PORT-ONLY GYRO_V1
-    UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake((w.bounds.size.width - 120) / 2, w.safeAreaInsets.top + 48, 120, 28)]; // PORT-ONLY GYRO_V1
-    l.text = text; // PORT-ONLY GYRO_V1
-    l.textAlignment = NSTextAlignmentCenter; // PORT-ONLY GYRO_V1
-    l.textColor = [UIColor whiteColor]; // PORT-ONLY GYRO_V1
-    l.backgroundColor = [UIColor colorWithWhite:0 alpha:0.7]; // PORT-ONLY GYRO_V1
-    [w addSubview:l]; // PORT-ONLY GYRO_V1
-    [UIView animateWithDuration:0.3 delay:1.0 options:0 animations:^{ l.alpha = 0; } completion:^(BOOL f) { [l removeFromSuperview]; }]; // PORT-ONLY GYRO_V1
-} // PORT-ONLY GYRO_V1
-// 60 Hz from PadPanel tick: PS5 / PS4 touchpad click switches gyro aim on and off (off at launch) // PORT-ONLY GYRO_V1
-static void GyroPoll(UIWindow *w) // PORT-ONLY GYRO_V1
-{ // PORT-ONLY GYRO_V1
-    static BOOL held; // PORT-ONLY GYRO_V1
-    BOOL down = NO; // PORT-ONLY GYRO_V1
-    for (GCController *g in [GCController controllers]) // PORT-ONLY GYRO_V1
-    { // PORT-ONLY GYRO_V1
-        GCExtendedGamepad *p = g.extendedGamepad; // PORT-ONLY GYRO_V1
-        if ([p isKindOfClass:[GCDualSenseGamepad class]]) down |= ((GCDualSenseGamepad *)p).touchpadButton.pressed; // PORT-ONLY GYRO_V1
-        if ([p isKindOfClass:[GCDualShockGamepad class]]) down |= ((GCDualShockGamepad *)p).touchpadButton.pressed; // PORT-ONLY GYRO_V1
-    } // PORT-ONLY GYRO_V1
-    if (down && !held) // PORT-ONLY GYRO_V1
-    { // PORT-ONLY GYRO_V1
-        gGyroOn = !gGyroOn; // PORT-ONLY GYRO_V1
-        GCMotion *m = GyroPad(NULL); // PORT-ONLY GYRO_V1
-        if (m && m.sensorsRequireManualActivation) m.sensorsActive = gGyroOn ? YES : NO; // PORT-ONLY GYRO_V1
-        GyroToast(w, !m ? @"No gyro" : gGyroOn ? @"Gyro ON" : @"Gyro OFF"); // PORT-ONLY GYRO_V1
-        fprintf(stderr, "gyro: %s, sensor %s\n", gGyroOn ? "on" : "off", m ? "found" : "missing"); // PORT-ONLY GYRO_V1
-    } // PORT-ONLY GYRO_V1
-    held = down; // PORT-ONLY GYRO_V1
-} // PORT-ONLY GYRO_V1
-// called by the aim cameras (tools/ios/samp_main_hooks.py): radians turned since the last call, left and up positive // PORT-ONLY GYRO_V1
-extern "C" int samp_ios_gyro_take(float *yaw, float *pitch) // PORT-ONLY GYRO_V1
-{ // PORT-ONLY GYRO_V1
-    double now = CACurrentMediaTime(), dt = now - gGyroLast; // PORT-ONLY GYRO_V1
-    gGyroLast = now; // PORT-ONLY GYRO_V1
-    if (!gGyroOn || dt > 0.1) return 0; // first aiming frame or after a pause: no jump // PORT-ONLY GYRO_V1
-    GCMotion *m = GyroPad(NULL); // PORT-ONLY GYRO_V1
-    if (!m) return 0; // PORT-ONLY GYRO_V1
-    if (m.sensorsRequireManualActivation && !m.sensorsActive) m.sensorsActive = YES; // PORT-ONLY GYRO_V1
-    GCRotationRate r = m.rotationRate; // PORT-ONLY GYRO_V1
-    // axes as SDL 2.32.10 SDL_mfijoystick.m:1351-1353 reads them: x = pitch, z = yaw // PORT-ONLY GYRO_V1
-    float y = fabs(r.z) > 0.02 ? (float)r.z : 0.0f, x = fabs(r.x) > 0.02 ? (float)r.x : 0.0f; // PORT-ONLY GYRO_V1
-    *yaw = y * (float)dt; // PORT-ONLY GYRO_V1
-    *pitch = x * (float)dt; // PORT-ONLY GYRO_V1
-    return y != 0.0f || x != 0.0f; // PORT-ONLY GYRO_V1
-} // PORT-ONLY GYRO_V1
+// called by the aim cameras (tools/ios/samp_main_hooks.py): PS5 / PS4 touchpad swipe since the last call, in radians, left and up positive // PORT-ONLY TPAD_V1
+extern "C" int samp_ios_tpad_take(float *yaw, float *pitch) // PORT-ONLY TPAD_V1
+{ // PORT-ONLY TPAD_V1
+    static double last; // PORT-ONLY TPAD_V1
+    static float px, py; // PORT-ONLY TPAD_V1
+    static BOOL held; // PORT-ONLY TPAD_V1
+    double now = CACurrentMediaTime(), dt = now - last; // PORT-ONLY TPAD_V1
+    last = now; // PORT-ONLY TPAD_V1
+    float x = 0.0f, y = 0.0f; // PORT-ONLY TPAD_V1
+    for (GCController *g in [GCController controllers]) // PORT-ONLY TPAD_V1
+    { // PORT-ONLY TPAD_V1
+        GCExtendedGamepad *p = g.extendedGamepad; // PORT-ONLY TPAD_V1
+        GCControllerDirectionPad *t = nil; // PORT-ONLY TPAD_V1
+        if ([p isKindOfClass:[GCDualSenseGamepad class]]) t = ((GCDualSenseGamepad *)p).touchpadPrimary; // PORT-ONLY TPAD_V1
+        else if ([p isKindOfClass:[GCDualShockGamepad class]]) t = ((GCDualShockGamepad *)p).touchpadPrimary; // PORT-ONLY TPAD_V1
+        if (t && (t.xAxis.value != 0.0f || t.yAxis.value != 0.0f)) { x = t.xAxis.value; y = t.yAxis.value; break; } // PORT-ONLY TPAD_V1
+    } // PORT-ONLY TPAD_V1
+    BOOL down = x != 0.0f || y != 0.0f; // 0,0 = no finger on the pad // PORT-ONLY TPAD_V1
+    BOOL move = down && held && dt < 0.1; // a new touch or the first aiming frame only records the position // PORT-ONLY TPAD_V1
+    if (move) // PORT-ONLY TPAD_V1
+    { // PORT-ONLY TPAD_V1
+        *yaw = -(x - px) * 0.6f; // 0.6 rad for half the pad width // PORT-ONLY TPAD_V1
+        *pitch = (y - py) * 0.3f; // the pad is about half as tall as wide // PORT-ONLY TPAD_V1
+    } // PORT-ONLY TPAD_V1
+    px = x; // PORT-ONLY TPAD_V1
+    py = y; // PORT-ONLY TPAD_V1
+    held = down; // PORT-ONLY TPAD_V1
+    return move; // PORT-ONLY TPAD_V1
+} // PORT-ONLY TPAD_V1
 
 @interface PadPanel : NSObject <UITableViewDataSource, UITableViewDelegate> // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 - (void)attach:(UIWindow *)w; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
@@ -1039,7 +1009,6 @@ static PadPanel *gPadPanel; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_i
 // PC keys on pad buttons: the same SDL key down and up a keyboard sends (IOSPushKey), as the spawned keys do // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 - (void)tick // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
 { // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
-    GyroPoll(win); // PORT-ONLY GYRO_V1
     unsigned m = PadMask(), edge = m & ~prev; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
     prev = m; // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737
     if (mode) // PORT-ONLY PADBIND_V2 ENGINE:port/ios/samp/touch_ios.mm:737

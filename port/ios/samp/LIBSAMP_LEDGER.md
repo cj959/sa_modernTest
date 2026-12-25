@@ -430,7 +430,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 16960 | remote_player_compat_install_process_control_hook | TODO |
 | 17046 | remote_player_compat_uninstall_process_control_hook | TODO |
 | 17139 | remote_vehicle_compat_process_hook_target | TODO |
-| 17157 | remote_vehicle_compat_process_control_hook | TODO |
+| 17157 | remote_vehicle_compat_process_control_hook | TODO (hook not copied); PORT-ONLY VEHSTATUS_V1 (awaiting test): a driven remote car left in STATUS_PHYSICS by the ped warp is set back to STATUS_PLAYER_REMOTE; cars only, bikes/boats/heli/plane not changed; see ledger_maps/vehstatus_v1.md |
 | 17460 | remote_vehicle_compat_install_process_control_hooks | TODO |
 | 17571 | remote_vehicle_compat_uninstall_process_control_hooks | TODO |
 | 17630 | remote_player_compat_gta_player_enabled | TODO |

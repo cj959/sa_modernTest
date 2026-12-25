@@ -36,6 +36,7 @@ extern "C" void samp_ios_set_world(int w);
 extern "C" void samp_ios_set_onfoot_motion(float x, float y, float z, int jet);
 extern "C" void samp_ios_set_onfoot_anim(int idx, int flags); // ONFOOT_ANIM_V1
 extern "C" void samp_ios_set_onfoot_duck(int duck); // PORT-ONLY ONFOOT_DUCK_V1 ENGINE:src/Game/Peds/Ped.h:bIsDucking OMP:omp_player.inc:217
+extern "C" void samp_ios_set_onfoot_action(int action); // PORT-ONLY ONFOOT_SPECIAL_V1 ENGINE:src/Game/Task/TaskAnims.h:445,src/Game/Task/TaskBasic.h:1293
 extern "C" void samp_ios_send_onfoot(float x, float y, float z, float h, int lr, int ud);
 extern "C" void samp_ios_set_walk(int down); // PORT-ONLY WALK_V1 ENGINE:src/Game/Core/Pad.h:361 OMP:omp_player.inc:373
 extern "C" void samp_ios_set_footkeys(int keys); // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:454 OMP:omp_player.inc:361-372
@@ -2238,6 +2239,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (vid < 0)
     {
         samp_ios_set_onfoot_duck(me->m_nPedFlags.bIsDucking ? 1 : 0); // PORT-ONLY ONFOOT_DUCK_V1 ENGINE:src/Game/Peds/Ped.h:bIsDucking OMP:omp_player.inc:217
+        samp_ios_set_onfoot_action(me->GetPedIntelligence()->FindTaskByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ? 10 : (me->GetPedIntelligence()->FindTaskByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) ? 11 : 0)); // PORT-ONLY ONFOOT_SPECIAL_V1 ENGINE:src/Game/Task/TaskAnims.h:445,src/Game/Task/TaskBasic.h:1293
         samp_ios_set_onfoot_motion(g_sampPinned ? 0.0f : me->m_vecMoveSpeed.x, g_sampPinned ? 0.0f : me->m_vecMoveSpeed.y, g_sampPinned ? 0.0f : me->m_vecMoveSpeed.z, (!me->m_nPedFlags.bInVehicle && me->GetPedIntelligence()->GetTaskJetPack()) ? 1 : 0); // LS:18325 JETPACK_V1 (flag 0x100 at ped+1132 = bInVehicle, Ped.h:317,160) PORT-ONLY STICKSPD_V2 ENGINE:n/a (sent speed 0 while pinned)
         SampOnfootAnim(me); // ONFOOT_ANIM_V1
         { // SYNCTRACE_V1: what the server is sent for 3 s after a setpos (diagnostic only; no behaviour change)

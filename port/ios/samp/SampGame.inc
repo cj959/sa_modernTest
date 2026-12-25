@@ -2915,10 +2915,21 @@ extern "C" int SampVehicleFireHook(const void *veh) // PORT-ONLY VEHGUN_V1 ENGIN
     } // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
     return -1; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
 } // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+// LS:16911 ADAPT:src/Game/Weapons/Weapon.cpp:2161 libsamp makes the remote shooter the current player, so drive-by auto-aim excludes the shooter, not us
+extern "C" void *SampDriveByAimer(void *driver, void *local) // PORT-ONLY DRVAIM_V1
+{ // PORT-ONLY DRVAIM_V1
+    if (!driver || driver == local) return local; // PORT-ONLY DRVAIM_V1
+    int id = SampRemoteIdOf(driver); // PORT-ONLY DRVAIM_V1
+    if (id < 0) return local; // PORT-ONLY DRVAIM_V1
+    static unsigned at; // PORT-ONLY DRVAIM_V1
+    if (CTimer::GetTimeInMilliseconds() - at >= 1000) { at = CTimer::GetTimeInMilliseconds(); char b[64]; snprintf(b, sizeof(b), "drvaim: shooter=%d", id); SampCrumb(b); } // PORT-ONLY DRVAIM_V1
+    return driver; // PORT-ONLY DRVAIM_V1
+} // PORT-ONLY DRVAIM_V1
 extern "C" bool SampDamageResponseHook(const void *damager, float damage, int bodypart, int weapon, void *victim)
 {
     CPed *me = FindPlayerPed();
     if (me && victim == (void *)me && damager && samp_ios_same_team(SampRemoteIdOf(damager))) return true; // PORT-ONLY TEAM_V1
+    if (me && victim == (void *)me && damager && damager != (const void *)me && SampRemoteIdOf(damager) >= 0) { static unsigned at; if (CTimer::GetTimeInMilliseconds() - at >= 1000) { at = CTimer::GetTimeInMilliseconds(); char b[80]; snprintf(b, sizeof(b), "taken: from=%d w=%d dmg=%.1f hp=%.1f", SampRemoteIdOf(damager), weapon, (double)damage, (double)me->m_nHealth); SampCrumb(b); } } // PORT-ONLY DRVAIM_V1
     if (!me || !victim || (damager != (const void *)me && !SampMyVehGun(me, damager, weapon))) return false; // PORT-ONLY VEHGUNDMG_V1
     int id = SampRemoteIdOf(victim);
     if (id < 0 || !__builtin_isfinite(damage) || damage < 0.0f || bodypart < 3 || bodypart > 9) return false;

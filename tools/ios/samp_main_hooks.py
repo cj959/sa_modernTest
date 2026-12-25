@@ -114,3 +114,13 @@ assert s.count(k) == 1, "RequestSpecialModel declaration not found"
 s = s.replace(k, k + " static bool SampHasExtraObject(const char *pName);")
 open(h, "w").write(s)
 print("Main.cpp hooked")
+# PORT-ONLY DRVAIM_V1: a remote driver's drive-by auto-aim runs as that driver (libsamp runtime_bridge.c:16911)
+_dp = "src/Game/Weapons/Weapon.cpp" # PORT-ONLY DRVAIM_V1
+_ds = open(_dp).read() # PORT-ONLY DRVAIM_V1
+_dh = "bool CWeapon::FireInstantHitFromCar(CVehicle *pVehicle," # PORT-ONLY DRVAIM_V1
+_da = "DoDriveByAutoAiming(FindPlayerPed(), pVehicle, &vecShotOrigin, &vecShotVector, false);" # PORT-ONLY DRVAIM_V1
+assert _ds.count(_dh) == 1 and _ds.count(_da) == 1, "drive-by aim anchor missing" # PORT-ONLY DRVAIM_V1
+_ds = _ds.replace(_da, "DoDriveByAutoAiming((CEntity *)SampDriveByAimer(pVehicle->pDriver, FindPlayerPed()), pVehicle, &vecShotOrigin, &vecShotVector, false);") # PORT-ONLY DRVAIM_V1
+_ds = _ds.replace(_dh, 'extern "C" void *SampDriveByAimer(void *, void *);' + chr(10) + _dh) # PORT-ONLY DRVAIM_V1
+open(_dp, "w").write(_ds) # PORT-ONLY DRVAIM_V1
+print("drive-by aim hooked") # PORT-ONLY DRVAIM_V1

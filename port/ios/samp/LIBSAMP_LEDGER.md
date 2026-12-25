@@ -426,7 +426,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 16600 | remote_player_compat_set_digital_key | TODO |
 | 16616 | remote_player_compat_update_control_set | TODO; RJUMP_V1 (awaiting test): line 16660 jump ADAPTED as a jump task on key press; other control lines not mapped here; see ledger_maps/rjump_v1.md |
 | 16676 | remote_player_compat_find_slot_for_gta_ped | TODO |
-| 16712 | remote_player_compat_process_control_hook | TODO |
+| 16712 | remote_player_compat_process_control_hook | TODO (hook not copied); PORT-ONLY DRVAIM_V1 (awaiting test): LS:16911 effect only, a remote driver's drive-by auto-aim runs as that driver; map ledger_maps/drvaim_v1.md |
 | 16960 | remote_player_compat_install_process_control_hook | TODO |
 | 17046 | remote_player_compat_uninstall_process_control_hook | TODO |
 | 17139 | remote_vehicle_compat_process_hook_target | TODO |

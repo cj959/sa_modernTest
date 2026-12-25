@@ -2184,6 +2184,7 @@ static void SampOpenArea69() // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelI
     } // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
 } // PORT-ONLY A69OPEN_V1 ENGINE:src/Game/Core/ModelIds.h:2966
 static bool SampGunModel(int m) { return m == MODEL_HUNTER || m == MODEL_SEASPAR || m == MODEL_RCBARON || m == MODEL_RUSTLER; } // PORT-ONLY VEHGUNR1_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6336
+static bool SampRocketModel(int m) { return m == MODEL_HUNTER || m == MODEL_HYDRA; } // PORT-ONLY VEHROCKET_V1
 static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
 {
     static int lastVid = -1, lastPass = 0, enterVid = -1;
@@ -2266,6 +2267,7 @@ static void SampLocalSend(CPed *me, CPad *pad, const CVector &pp)
     if (pad->GetHandBrake() > 0) keys |= 128;
     if (pad->GetWeapon((CPlayerPed *)me)) keys |= 1; // LS:40319 ADAPT:TaskAttack.cpp CTaskSimpleGangDriveBy::ProcessPed pPad->GetWeapon FIREKEY_V1
     if (cv->pDriver == me && SampGunModel(cv->GetModelIndex()) && (pad->GetCarGunFired() == 2 || (!pad->DisablePlayerControls && pad->NewState.RightShoulder1))) keys |= 4; // PORT-ONLY VEHGUNR1_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6336
+    if (cv->pDriver == me && SampRocketModel(cv->GetModelIndex())) keys = (keys & ~1) | (pad->GetCarGunFired() == (cv->GetModelIndex() == MODEL_HYDRA ? 2 : 1) ? 1 : 0); // PORT-ONLY VEHROCKET_V1
     if (pad->GetHorn()) keys |= 2; // LS:40333 ADAPT:src/Game/Core/Pad.h:396 KEYS_V1 ENGINE:src/Game/Core/Pad.h:396
     if (pad->GetExitVehicle()) keys |= 16; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:404 OMP:omp_player.inc:361-372
     if (pad->GetLookRight()) keys |= 64; // PORT-ONLY KEYS_V1 ENGINE:src/Game/Core/Pad.h:392 OMP:omp_player.inc:361-372
@@ -2895,7 +2897,7 @@ extern "C" int SampVehicleFireHook(const void *veh) // PORT-ONLY VEHGUN_V1 ENGIN
         if (!v->pDriver) return 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
         int lr = 0, keys = 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
         samp_ios_veh_keys(i, &lr, &keys); // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
-        return (keys & 4) != 0 ? 1 : 0; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
+        return (keys & 4) != 0 ? 1 : (((keys & 1) != 0 && SampRocketModel(v->GetModelIndex())) ? 2 : 0); // PORT-ONLY VEHROCKET_V1
     } // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
     return -1; // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338
 } // PORT-ONLY VEHGUN_V1 ENGINE:src/Game/Vehicles/Vehicle.cpp:6338

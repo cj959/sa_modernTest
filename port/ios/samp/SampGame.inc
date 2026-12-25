@@ -16,6 +16,7 @@ extern "C" int samp_ios_remote_health(int id);
 extern "C" int samp_ios_remote_armour(int id); // LS:18179 ADAPT:samp_net_ios.cpp:775 g_rp[].armour
 extern "C" unsigned samp_ios_remote_onfoot(int id, float *move_speed); // LS:20664,20676
 extern "C" int samp_ios_remote_special(int id); // PORT-ONLY RSPECIAL_V1
+extern "C" unsigned samp_ios_remote_jump(int id); // PORT-ONLY RJUMP_V1
 extern "C" int samp_ios_tag_info(int id, char *name, int cap, unsigned *color, int *health, int *armour);
 extern "C" int samp_ios_tags_cfg(float *dist);
 extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios_remote_why(int id);
@@ -3526,6 +3527,22 @@ static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:Sam
     applied[i] = (unsigned char)action; // LS:18501 RSPECIAL_V1
     char b[64]; snprintf(b, sizeof(b), "remote_special: p=%d %d->%d", i, previous, action); SampCrumb(b); // PORT-ONLY RSPECIAL_V1
 } // LS:18503 RSPECIAL_V1
+#include "../Task/TaskJumpFall.h" // PORT-ONLY RJUMP_V1
+static void SampRemoteJump(int i, CPed *p) // LS:16660 ADAPT:src/Game/Control/script8.cpp:690-692 RJUMP_V1
+{ // PORT-ONLY RJUMP_V1
+    static unsigned seen[1000], gen[1000]; // PORT-ONLY RJUMP_V1
+    if (i < 0 || i >= 1000) return; // PORT-ONLY RJUMP_V1
+    const unsigned n = samp_ios_remote_jump(i); // PORT-ONLY RJUMP_V1
+    if (gen[i] != samp_ios_remote_gen(i) + 1u) { gen[i] = samp_ios_remote_gen(i) + 1u; seen[i] = n; return; } // PORT-ONLY RJUMP_V1
+    if (n == seen[i]) return; // LS:16660 ADAPT:src/Game/Task/TaskPlayer.cpp:1338 (press edge) RJUMP_V1
+    seen[i] = n; // PORT-ONLY RJUMP_V1
+    if (p->m_nPedFlags.bInVehicle || p->m_nPedFlags.bIsInTheAir) return; // PORT-ONLY RJUMP_V1 ENGINE:src/Game/Task/TaskPlayer.cpp:1336
+    if (p->GetPedIntelligence()->FindTaskByType(CTaskTypes::TASK_COMPLEX_JUMP)) return; // PORT-ONLY RJUMP_V1 ENGINE:src/Game/Task/TaskPlayer.cpp:1348
+    CTaskComplexJump *t = new CTaskComplexJump(0); // LS:16660 ADAPT:src/Game/Control/script8.cpp:690 RJUMP_V1
+    t->SetUsePlayerLaunchForce(true); // PORT-ONLY RJUMP_V1 ENGINE:src/Game/Control/script8.cpp:691
+    SampGiveTask(p, t); // LS:16660 ADAPT:src/Game/Control/script8.cpp:692 RJUMP_V1
+    char b[48]; snprintf(b, sizeof(b), "remote_jump: p=%d", i); SampCrumb(b); // PORT-ONLY RJUMP_V1
+} // PORT-ONLY RJUMP_V1
 
 // LS:44912-45007 local_passenger_entry_compat, adapted to the native 1.00 engine. Differences from libsamp, all listed in ledger_maps/local_passenger_entry_compat.md:
 // the control set at 0xB73458 is CPad::GetPad(0) (keys1 = NewState at +0x00, keys2 = OldState at +0x30, index 8 = DPadUp: Pad.h:131, 209-210; GROUP_CONTROL_FWD sets DPadUp, ControllerConfig.cpp:1074-1085),
@@ -5151,6 +5168,7 @@ void SampNetTick()
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2
         if (on && g_sampPed[i]) SampRemoteDriverShoot(i, g_sampPed[i]); // PORT-ONLY DRVSHOOT_V1
         if (on && g_sampPed[i]) SampRemoteSpecial(i, g_sampPed[i]); // LS:20699 RSPECIAL_V1
+        if (on && g_sampPed[i]) SampRemoteJump(i, g_sampPed[i]); // LS:16660 RJUMP_V1
         if (on && g_sampPed[i]) { g_sampPed[i]->m_nHealth = 100.0f; g_sampPed[i]->m_nArmour = (float)samp_ios_remote_armour(i); } // LS:18178-18181,1096 ADAPT:src/Game/Peds/Ped.h:350,352
         if (on && g_sampPed[i]) { // LS:16051 ADAPT:src/Game/Control/script3.cpp:665-667 SET_CHAR_PROOFS, actor = g_sampPed[i]
             g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByBullets = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:668-669 param 1

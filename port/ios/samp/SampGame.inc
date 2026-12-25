@@ -3525,7 +3525,7 @@ static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:Sam
     CPedIntelligence *in = p->GetPedIntelligence(); // PORT-ONLY RSPECIAL_V1
     if (ducked[i]) { // PORT-ONLY DUCKFIX_V1
         CTaskSimpleDuck *dk = (CTaskSimpleDuck *)in->FindTaskByType(CTaskTypes::TASK_SIMPLE_DUCK); // also finds it under an event response // PORT-ONLY DUCKFIX_V1
-        if (dk && dk->GetControlType() != DUCK_STANDALONE) dk = NULL; // PORT-ONLY DUCKFIX_V1
+        if (dk && dk->GetControlType() != DUCK_SCRIPT_CONTROLLED) dk = NULL; // PORT-ONLY DUCKFIX_V1
         if (action != 1) { // release until the task is gone, including one still pending in the event queue // PORT-ONLY DUCKFIX_V1
             if (dk) { if (!dk->GetIsFinished()) dk->MakeAbortable(p, CTask::ABORT_PRIORITY_URGENT, NULL); } // PORT-ONLY DUCKFIX_V1
             else { // PORT-ONLY DUCKFIX_V1
@@ -3534,7 +3534,7 @@ static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:Sam
             } // PORT-ONLY DUCKFIX_V1
         } else if (previous == 1 && !dk && SampClock() - duckAt[i] > 1.0 && !p->m_nPedFlags.bIsInTheAir && SampStandaloneDuckAllowed(in)) { // PORT-ONLY DUCKFIX_V1
             duckAt[i] = SampClock(); // PORT-ONLY DUCKFIX_V1
-            SampGiveTask(p, new CTaskSimpleDuck(DUCK_STANDALONE, 0, -1)); // PORT-ONLY DUCKFIX_V1
+            SampGiveTask(p, new CTaskSimpleDuck(DUCK_SCRIPT_CONTROLLED, 0, -1)); // PORT-ONLY DUCKFIX_V1
             char rb[48]; snprintf(rb, sizeof(rb), "remote_duck: p=%d given again", i); SampCrumb(rb); // PORT-ONLY DUCKFIX_V1
         } // PORT-ONLY DUCKFIX_V1
     } // PORT-ONLY DUCKFIX_V1
@@ -3552,7 +3552,7 @@ static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:Sam
     else if (action == 10) // LS:18478 RSPECIAL_V1
         SampGiveTask(p, new CTaskSimpleHandsUp(SCRIPT_LOOK_AT_FOREVER)); // LS:18479 ADAPT:src/Game/Control/script8.cpp:843-846 RSPECIAL_V1
     else if (action == 1) { // PORT-ONLY RSPECIAL_V1
-        SampGiveTask(p, new CTaskSimpleDuck(DUCK_STANDALONE, 0, -1)); // PORT-ONLY RSPECIAL_V1 ENGINE:src/Game/Control/script8.cpp:857
+        SampGiveTask(p, new CTaskSimpleDuck(DUCK_SCRIPT_CONTROLLED, 0, -1)); // PORT-ONLY RSPECIAL_V1 ENGINE:src/Game/Task/TaskBasic.cpp:221 RDUCKWALK_V1
         ducked[i] = 1; duckAt[i] = SampClock(); // PORT-ONLY DUCKFIX_V1
     } // PORT-ONLY DUCKFIX_V1
     applied[i] = (unsigned char)action; // LS:18501 RSPECIAL_V1
@@ -4912,6 +4912,47 @@ static bool SampRemoteDirMove(int i, CPed *p, float spS, float along, float side
     return true; // PORT-ONLY RDIRMOVE_V1
 } // PORT-ONLY RDIRMOVE_V1
 
+// crouched movement: ControlDuckMove is the engine's own input (x: right +, y: back +). Side movement is the engine's crouch roll. // PORT-ONLY RDUCKWALK_V1
+static void SampRemoteDuckMove(int i, CPed *p, float spS, float along, float side) // PORT-ONLY RDUCKWALK_V1
+{ // PORT-ONLY RDUCKWALK_V1
+    static CPed *owner[1000]; // PORT-ONLY RDUCKWALK_V1
+    static unsigned char dir[1000], moved[1000], rolled[1000]; // dir: 0 fwd, 1 right, 2 back, 3 left // PORT-ONLY RDUCKWALK_V1
+    static double sideAt[1000]; // PORT-ONLY RDUCKWALK_V1
+    if (owner[i] != p) { owner[i] = p; dir[i] = 0; moved[i] = 0; rolled[i] = 0; sideAt[i] = 0.0; } // PORT-ONLY RDUCKWALK_V1
+    if (!p->m_nPedFlags.bIsDucking) { moved[i] = 0; rolled[i] = 0; sideAt[i] = 0.0; return; } // PORT-ONLY RDUCKWALK_V1
+    p->m_eMoveStateAnim = PEDMOVE_NONE; // so SetMoveAnim blends the standing anim again after the crouch // PORT-ONLY RDUCKWALK_V1
+    CTaskSimpleDuck *dk = (CTaskSimpleDuck *)p->GetPedIntelligence()->FindTaskByType(CTaskTypes::TASK_SIMPLE_DUCK); // PORT-ONLY RDUCKWALK_V1
+    if (!dk || dk->GetControlType() != DUCK_SCRIPT_CONTROLLED || dk->GetIsFinished() || dk->GetIsAborting()) return; // PORT-ONLY RDUCKWALK_V1
+    const bool moving = spS >= (moved[i] ? 0.4f : 0.5f); // PORT-ONLY RDUCKWALK_V1
+    moved[i] = moving ? 1 : 0; // PORT-ONLY RDUCKWALK_V1
+    if (!moving) dir[i] = 0; // PORT-ONLY RDUCKWALK_V1
+    else { // PORT-ONLY RDUCKWALK_V1
+        static const float centre[4] = { 0.0f, 1.5707963f, 3.1415927f, -1.5707963f }; // PORT-ONLY RDUCKWALK_V1
+        const float a = atan2f(side, along); // PORT-ONLY RDUCKWALK_V1
+        if (fabsf(remainderf(a - centre[dir[i]], 6.2831853f)) > 1.0471976f) // PORT-ONLY RDUCKWALK_V1
+            dir[i] = (unsigned char)((int)floorf(a / 1.5707963f + 0.5f) & 3); // PORT-ONLY RDUCKWALK_V1
+    } // PORT-ONLY RDUCKWALK_V1
+    CVector2D v(0.0f, 0.0f); // PORT-ONLY RDUCKWALK_V1
+    if (moving && (dir[i] & 1)) { // one roll per sideways movement, after it has lasted 0.15 s (not on a turn) // PORT-ONLY RDUCKWALK_V1
+        if (sideAt[i] == 0.0) sideAt[i] = SampClock(); // PORT-ONLY RDUCKWALK_V1
+        if (!rolled[i] && SampClock() - sideAt[i] >= 0.15) { // PORT-ONLY RDUCKWALK_V1
+            v.x = dir[i] == 1 ? 1.0f : -1.0f; // PORT-ONLY RDUCKWALK_V1
+            rolled[i] = 1; // PORT-ONLY RDUCKWALK_V1
+            char b[64]; snprintf(b, sizeof(b), "remote_duck: p=%d roll %s speed=%.1f", i, dir[i] == 1 ? "right" : "left", spS); SampCrumb(b); // PORT-ONLY RDUCKWALK_V1
+        } // PORT-ONLY RDUCKWALK_V1
+    } else { // PORT-ONLY RDUCKWALK_V1
+        sideAt[i] = 0.0; // PORT-ONLY RDUCKWALK_V1
+        rolled[i] = 0; // PORT-ONLY RDUCKWALK_V1
+        if (moving) { // PORT-ONLY RDUCKWALK_V1
+            const float base = SampClipSpeed(dir[i] ? ANIM_STD_WEAPON_CROUCH_BACK : ANIM_STD_WEAPON_CROUCH_FWD); // PORT-ONLY RDUCKWALK_V1
+            float m = base > 0.0f ? spS / base : 1.0f; // the engine plays the clip at this rate, not below 0.6 // PORT-ONLY RDUCKWALK_V1
+            if (m > 1.0f) m = 1.0f; // PORT-ONLY RDUCKWALK_V1
+            v.y = dir[i] ? m : -m; // PORT-ONLY RDUCKWALK_V1
+        } // PORT-ONLY RDUCKWALK_V1
+    } // PORT-ONLY RDUCKWALK_V1
+    dk->ControlDuckMove(v); // PORT-ONLY RDUCKWALK_V1
+} // PORT-ONLY RDUCKWALK_V1
+
 void SampNetTick()
 {
     SampPhase("tick-in");
@@ -5331,6 +5372,7 @@ void SampNetTick()
                 float fr = rot * 0.0174533f, along = spS >= 0.5f ? (move_speed[1] * cosf(fr) - move_speed[0] * sinf(fr)) * 50.0f / spS : 1.0f; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
                 static double faceAt[1000]; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
                 float side = spS >= 0.5f ? (move_speed[0] * cosf(fr) + move_speed[1] * sinf(fr)) * 50.0f / spS : 0.0f; // PORT-ONLY RDIRMOVE_V1
+                SampRemoteDuckMove(i, g_sampPed[i], spS, along, side); // PORT-ONLY RDUCKWALK_V1
                 if (!SampRemoteDirMove(i, g_sampPed[i], spS, along, side)) { // PORT-ONLY RDIRMOVE_V1
                 if (along < 0.5f) spM = PEDMOVE_STILL; // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364
                 if (along < 0.5f && SampClock() - faceAt[i] > 2.0) { faceAt[i] = SampClock(); char fb[96]; snprintf(fb, sizeof(fb), "onfoot_face: p=%d face=%.0f along=%.2f speed=%.1f", i, rot, along, spS); SampCrumb(fb); } // PORT-ONLY ONFOOT_DIR_V1 ENGINE:src/Game/Peds/Ped.cpp:1363-1364

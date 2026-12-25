@@ -25,3 +25,8 @@
 - Fix 03: remote backward and sideways movement. Files: SampGame.inc, LIBSAMP_LEDGER.md (apply_onfoot_target row), ledger_maps/rdirmove_v1.md, HANDOFF.md.
 - Checked: selection logic on a stub model; patch applies to the base. Not built, not run on device.
 - Next: build; test aimed and unarmed back/left/right; look for `remote_dir:`.
+
+## RDUCKWALK_V1 (rduckwalk_v1.patch), base 82dedb35, libsamp ba17472
+- Fix 04: remote crouch walk and roll. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 18437), ledger_maps/rduckwalk_v1.md, HANDOFF.md.
+- Checked: stub model; patch applies to the base. Not built, not run on device.
+- Next: build; test crouch idle, walk forward and back, roll, stand up during a roll, aim while crouched; look for `remote_duck:`.

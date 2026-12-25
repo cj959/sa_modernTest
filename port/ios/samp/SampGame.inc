@@ -15,6 +15,7 @@ extern "C" int samp_ios_remote_weapon(int id, int *weapon, int *keys, unsigned *
 extern "C" int samp_ios_remote_health(int id);
 extern "C" int samp_ios_remote_armour(int id); // LS:18179 ADAPT:samp_net_ios.cpp:775 g_rp[].armour
 extern "C" unsigned samp_ios_remote_onfoot(int id, float *move_speed); // LS:20664,20676
+extern "C" int samp_ios_remote_special(int id); // PORT-ONLY RSPECIAL_V1
 extern "C" int samp_ios_tag_info(int id, char *name, int cap, unsigned *color, int *health, int *armour);
 extern "C" int samp_ios_tags_cfg(float *dist);
 extern "C" unsigned samp_ios_remote_gen(int id); extern "C" const char *samp_ios_remote_why(int id);
@@ -3493,6 +3494,38 @@ static void SampGiveTask(CPed *p, CTask *task)
     CEventScriptCommand ev(TASK_PRIORITY_PRIMARY, task, false);
     p->GetPedIntelligence()->AddEvent(ev, false);
 }
+#include "../Task/TaskSecondary.h" // PORT-ONLY RSPECIAL_V1
+static void SampRemoteSpecial(int i, CPed *p) // LS:18437 ADAPT:SampGame.inc:SampGiveTask RSPECIAL_V1
+{ // LS:18437 RSPECIAL_V1
+    static unsigned char applied[1000]; // LS:18449 RSPECIAL_V1
+    static unsigned gen[1000]; // PORT-ONLY RSPECIAL_V1
+    if (i < 0 || i >= 1000) return; // LS:18444-18445 RSPECIAL_V1
+    if (gen[i] != samp_ios_remote_gen(i) + 1u) { gen[i] = samp_ios_remote_gen(i) + 1u; applied[i] = 0; } // PORT-ONLY RSPECIAL_V1
+    const int action = p->m_nPedFlags.bInVehicle ? 0 : samp_ios_remote_special(i); // PORT-ONLY RSPECIAL_V1
+    const int previous = applied[i]; // LS:18449 RSPECIAL_V1
+    if (action == previous) return; // LS:18450-18451 RSPECIAL_V1
+    CPedIntelligence *in = p->GetPedIntelligence(); // PORT-ONLY RSPECIAL_V1
+    if (previous == 11 && action != 11) { // LS:18454 RSPECIAL_V1
+        CTask *ph = in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE); // LS:18455 ADAPT:src/Game/Control/script10.cpp:1085-1086 RSPECIAL_V1
+        if (ph && ph->GetTaskType() == CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) ((CTaskComplexUseMobilePhone *)ph)->Stop(p); // LS:18455 ADAPT:SampGame.inc kind 3 RSPECIAL_V1
+    } // LS:18456 RSPECIAL_V1
+    if (previous == 10 && action != 10) { // LS:18457 RSPECIAL_V1
+        CTask *hu = in->FindTaskByType(CTaskTypes::TASK_SIMPLE_HANDS_UP); // LS:18459 ADAPT:src/Game/Task/TaskAnims.cpp:91 RSPECIAL_V1
+        if (hu) hu->MakeAbortable(p, CTask::ABORT_PRIORITY_URGENT, NULL); // LS:18459 ADAPT:src/Game/Task/TaskAnims.cpp:91 RSPECIAL_V1
+    } // LS:18460 RSPECIAL_V1
+    if (previous == 1 && action != 1) { // PORT-ONLY RSPECIAL_V1
+        CTaskSimpleDuck *dk = in->GetTaskDuck(false); // PORT-ONLY RSPECIAL_V1
+        if (dk) dk->MakeAbortable(p, CTask::ABORT_PRIORITY_IMMEDIATE, NULL); // PORT-ONLY RSPECIAL_V1
+    } // PORT-ONLY RSPECIAL_V1
+    if (action == 11) // LS:18474 RSPECIAL_V1
+        SampGiveTask(p, new CTaskComplexUseMobilePhone(-1)); // LS:18475 ADAPT:src/Game/Control/script10.cpp:1079 RSPECIAL_V1
+    else if (action == 10) // LS:18478 RSPECIAL_V1
+        SampGiveTask(p, new CTaskSimpleHandsUp(SCRIPT_LOOK_AT_FOREVER)); // LS:18479 ADAPT:src/Game/Control/script8.cpp:843-846 RSPECIAL_V1
+    else if (action == 1) // PORT-ONLY RSPECIAL_V1
+        SampGiveTask(p, new CTaskSimpleDuck(DUCK_STANDALONE, 0, -1)); // PORT-ONLY RSPECIAL_V1 ENGINE:src/Game/Control/script8.cpp:857
+    applied[i] = (unsigned char)action; // LS:18501 RSPECIAL_V1
+    char b[64]; snprintf(b, sizeof(b), "remote_special: p=%d %d->%d", i, previous, action); SampCrumb(b); // PORT-ONLY RSPECIAL_V1
+} // LS:18503 RSPECIAL_V1
 
 // LS:44912-45007 local_passenger_entry_compat, adapted to the native 1.00 engine. Differences from libsamp, all listed in ledger_maps/local_passenger_entry_compat.md:
 // the control set at 0xB73458 is CPad::GetPad(0) (keys1 = NewState at +0x00, keys2 = OldState at +0x30, index 8 = DPadUp: Pad.h:131, 209-210; GROUP_CONTROL_FWD sets DPadUp, ControllerConfig.cpp:1074-1085),
@@ -5117,6 +5150,7 @@ void SampNetTick()
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2
         if (on && g_sampPed[i]) SampRemoteDriverShoot(i, g_sampPed[i]); // PORT-ONLY DRVSHOOT_V1
+        if (on && g_sampPed[i]) SampRemoteSpecial(i, g_sampPed[i]); // LS:20699 RSPECIAL_V1
         if (on && g_sampPed[i]) { g_sampPed[i]->m_nHealth = 100.0f; g_sampPed[i]->m_nArmour = (float)samp_ios_remote_armour(i); } // LS:18178-18181,1096 ADAPT:src/Game/Peds/Ped.h:350,352
         if (on && g_sampPed[i]) { // LS:16051 ADAPT:src/Game/Control/script3.cpp:665-667 SET_CHAR_PROOFS, actor = g_sampPed[i]
             g_sampPed[i]->m_nPhysicalFlags.bNotDamagedByBullets = true; // LS:16051 ADAPT:src/Game/Control/script3.cpp:668-669 param 1

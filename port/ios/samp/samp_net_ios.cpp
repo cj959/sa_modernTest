@@ -92,6 +92,7 @@ static SampRP g_rp[1000];
 static float g_rpMoveSpeed[1000][3]; // LS:20676
 static unsigned g_rpSyncSeq[1000]; // LS:20664
 static int g_rpWeapon[1000], g_rpKeys[1000];
+static int g_rpSpecial[1000]; // LS:20670 ADAPT:samp_net_ios.cpp:94 RSPECIAL_V1
 static int g_rpDriveBy[1000]; // PORT-ONLY DRIVEBY_V2
 static samp_raknet_remote_aim_sync g_rpAim[1000];
 static unsigned char g_rpTag[1000];
@@ -716,6 +717,7 @@ static void SampProcessRemote()
             g_team[e.player_id] = e.team; g_teamSet[e.player_id] = true; // PORT-ONLY TEAM_V1
             g_rpWeapon[e.player_id] = 0;
             g_rpKeys[e.player_id] = 0;
+            g_rpSpecial[e.player_id] = 0; // PORT-ONLY RSPECIAL_V1
             memset(&g_rpAim[e.player_id], 0, sizeof(g_rpAim[0]));
             g_rpTag[e.player_id] = 1;  // libsamp: slot->show_name_tag = 1u on add
             memcpy(p.pos, e.pos, sizeof(p.pos));
@@ -834,6 +836,7 @@ static void SampProcessRemote()
         memcpy(g_rpMoveSpeed[f.player_id], f.move_speed, sizeof(g_rpMoveSpeed[0])); // LS:20676
         g_rpWeapon[f.player_id] = f.current_weapon;
         g_rpKeys[f.player_id] = f.keys;
+        g_rpSpecial[f.player_id] = f.special_action; // LS:20670 ADAPT:samp_net_ios.cpp:836 RSPECIAL_V1
     }
     {
         uint32_t tmax = 0;
@@ -2242,6 +2245,7 @@ extern "C" int samp_ios_remote_health(int id) { return (id >= 0 && id < 1000) ? 
 extern "C" int samp_ios_remote_armour(int id) { return (id >= 0 && id < 1000) ? g_rp[id].armour : 0; } // LS:18179 ADAPT:samp_net_ios.cpp:775
 extern "C" int samp_ios_use_cj_walk() { return g_snap && g_snap->init_use_cj_walk; } // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
 extern "C" unsigned samp_ios_remote_onfoot(int id, float *move_speed) { if (id < 0 || id >= 1000) return 0u; memcpy(move_speed, g_rpMoveSpeed[id], sizeof(g_rpMoveSpeed[0])); return g_rpSyncSeq[id]; } // LS:20664,20676
+extern "C" int samp_ios_remote_special(int id) { return (id < 0 || id >= 1000) ? 0 : g_rpSpecial[id]; } // PORT-ONLY RSPECIAL_V1
 extern "C" const char *samp_ios_remote_why(int id) { return (id >= 0 && id < 1000 && g_rpWhy[id]) ? g_rpWhy[id] : "unknown"; }
 
 extern "C" int samp_ios_veh(int id, int *model, float *pos, float *rot, float *health, int *c1, int *c2, float *q, int *driven, float *spd)

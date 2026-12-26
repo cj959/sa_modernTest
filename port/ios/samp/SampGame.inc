@@ -4870,15 +4870,33 @@ static void SampOnfootTarget(CPed *ped, const float pos[3], const float move_spe
 extern "C" int samp_ios_use_cj_walk(); // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
 extern bool g_sampUseCjWalk; // PORT-ONLY CJWALK OMP:Shared/NetCode/core.hpp:165
 #include "../ModelInfo/PedModelInfo.h" // PORT-ONLY RANIMGRP_V1
-static void SampRemoteAnimGroup(CPed *p) // server UsePlayerPedAnims applies to remote players too, else the model's own group // PORT-ONLY RANIMGRP_V1
-{ // PORT-ONLY RANIMGRP_V1
-    CPedModelInfo *mi = (CPedModelInfo *)CModelInfo::GetModelInfo(p->m_nModelIndex); // PORT-ONLY RANIMGRP_V1
-    if (!mi) return; // PORT-ONLY RANIMGRP_V1
-    const AssocGroupId want = g_sampUseCjWalk ? ANIM_PLAYER_PED : mi->GetMotionAnimGroup(); // both live in loaded blocks: "ped" for CJ, the model's for its own // PORT-ONLY RANIMGRP_V1
-    if (p->m_motionAnimGroup == want) return; // PORT-ONLY RANIMGRP_V1
-    p->m_motionAnimGroup = want; // PORT-ONLY RANIMGRP_V1
-    if (!p->m_nPedFlags.bInVehicle) p->m_eMoveStateAnim = PEDMOVE_NONE; // SetMoveAnim then blends from the new group // PORT-ONLY RANIMGRP_V1
-} // PORT-ONLY RANIMGRP_V1
+static void SampRemoteAnimGroup(CPed *p) // user order: remote players always move with CJ anims, whatever the server flag says // PORT-ONLY RPUPPET_V1
+{ // PORT-ONLY RPUPPET_V1
+    if (p->m_motionAnimGroup == ANIM_PLAYER_PED) return; // PORT-ONLY RPUPPET_V1
+    p->m_motionAnimGroup = ANIM_PLAYER_PED; // PORT-ONLY RPUPPET_V1
+    if (!p->m_nPedFlags.bInVehicle) p->m_eMoveStateAnim = PEDMOVE_NONE; // SetMoveAnim then blends from the new group // PORT-ONLY RPUPPET_V1
+} // PORT-ONLY RPUPPET_V1
+// a remote ped is moved by packets only: a forever stand still (FlushImmediately(true) gives one to a mission ped) forces PEDMOVE_STILL every frame // PORT-ONLY RPUPPET_V1
+static void SampRemotePuppet(int i, CPed *p) // PORT-ONLY RPUPPET_V1
+{ // PORT-ONLY RPUPPET_V1
+    CPedIntelligence *in = p->GetPedIntelligence(); // PORT-ONLY RPUPPET_V1
+    CTask *def = in->GetTaskDefault(); // PORT-ONLY RPUPPET_V1
+    if (def && def->GetTaskType() == CTaskTypes::TASK_SIMPLE_STAND_STILL) // PORT-ONLY RPUPPET_V1
+    { // PORT-ONLY RPUPPET_V1
+        in->GetTaskManager().SetTask(NULL, TASK_PRIORITY_DEFAULT, false); // PORT-ONLY RPUPPET_V1
+        p->m_eMoveStateAnim = PEDMOVE_NONE; // PORT-ONLY RPUPPET_V1
+        char b[64]; snprintf(b, sizeof(b), "remote_puppet: p=%d stand still removed", i); SampCrumb(b); // PORT-ONLY RPUPPET_V1
+    } // PORT-ONLY RPUPPET_V1
+    static CPed *owner[1000]; // PORT-ONLY RPUPPET_V1
+    static int seen[1000]; // PORT-ONLY RPUPPET_V1
+    CTask *act = in->GetTaskActive(); // PORT-ONLY RPUPPET_V1
+    const int type = act ? (int)act->GetTaskType() : -1; // PORT-ONLY RPUPPET_V1
+    if (owner[i] != p || seen[i] != type) // PORT-ONLY RPUPPET_V1
+    { // PORT-ONLY RPUPPET_V1
+        owner[i] = p; seen[i] = type; // PORT-ONLY RPUPPET_V1
+        char b[64]; snprintf(b, sizeof(b), "remote_task: p=%d task=%d", i, type); SampCrumb(b); // PORT-ONLY RPUPPET_V1
+    } // PORT-ONLY RPUPPET_V1
+} // PORT-ONLY RPUPPET_V1
 
 #include "../Animation/AnimBlendSequence.h" // PORT-ONLY RDIRMOVE_V1
 static float SampClipSpeed(AnimationId anim) // ground speed (m/s) of a ped.ifp clip, from its root translation // PORT-ONLY RDIRMOVE_V1
@@ -5314,6 +5332,8 @@ void SampNetTick()
             if (g_sampPed[i])
             {
                 g_sampPed[i]->SetCharCreatedBy(MISSION_CHAR);
+                g_sampPed[i]->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY); // LS:16053 ADAPT:src/Game/Control/script8.cpp:1396-1404 (LS:1097 65542 = slot 6, m_empty.ped)
+                g_sampPed[i]->m_nPedFlags.bDontAcceptIKLookAts = true; // PORT-ONLY RPUPPET_V1 ENGINE:src/Game/Peds/PedIntelligence.cpp:LookAtInterestingEntities
                 int ri = samp_ios_interior(); // LS:18017
                 if (ri > 0) g_sampPed[i]->SetAreaCode(ri); // LS:18017-18018 REMOTEINT_V1 (0860 = script11.cpp:976-979)
                 pedModel[i] = m;
@@ -5361,6 +5381,7 @@ void SampNetTick()
         SampFarMarker(i, on && g_sampPed[i]); // PORT-ONLY FARMARK
         if (on && g_sampPed[i]) SampPedVehicle(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteAnimGroup(g_sampPed[i]); // PORT-ONLY RANIMGRP_V1
+        if (on && g_sampPed[i]) SampRemotePuppet(i, g_sampPed[i]); // PORT-ONLY RPUPPET_V1
         if (on && g_sampPed[i]) SampApplyFightStyle(g_sampPed[i], samp_ios_fight_style(i), i);
         if (on && g_sampPed[i]) SampRemoteWeapon(i, g_sampPed[i]);
         if (on && g_sampPed[i]) SampRemoteDriveBy(i, g_sampPed[i]); // PORT-ONLY DRIVEBY_V2

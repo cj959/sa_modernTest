@@ -56,3 +56,9 @@
 - Checked: source; patch applies to the base. Not built, not run on device. No log: link to the ban not proven on device.
 - Next: build; drive car A, exit, /respawn A from the server or go far and return; look for `vehicle DESTROY v=A`, `veh remove v=A`, `veh created v=A`, `send enter v=A`.
 - Open: SET_POS / SET_Z_ANGLE on the vehicle you drive is still ignored until you leave it; stale unoccupied event is not cleared on CREATE.
+
+## RPUPPET_V1 (rpuppet_v1.patch), base 1cffb286, libsamp ba17472
+- Feature: remote ped AI interfering with network movement (skin anims, head turned while running, teleporting). Files: SampGame.inc, LIBSAMP_LEDGER.md (row 16037), ledger_maps/rpuppet_v1.md, HANDOFF.md.
+- Checked: source; patch applies to the base. Not built, not run on device. No log: causes not proven on device.
+- Next: build; watch a player run past, stop, leave a car, run again; send `remote_task:`, `remote_puppet:`, `cjwalk:`, `remote_animgrp:`, `remote_dir:`, `onfoot_err:` lines.
+- Open: ped collision sidestep responses; local player still follows the server CJ flag.

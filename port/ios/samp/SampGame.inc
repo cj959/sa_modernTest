@@ -1963,6 +1963,17 @@ static void SampOnfootAnim(CPed *me)
 extern "C" void samp_ios_set_surf(int vid, const float *off);
 extern "C" void samp_ios_set_onfoot_qmatrix(int v); // LS:45701 ONFOOT_DIAG_V1
 static bool g_sampPinned = false; // PORT-ONLY STICKSPD_V2 ENGINE:n/a
+static CVehicle *g_sampPinVeh = NULL; // PORT-ONLY STICKGATE_V1
+static bool SampSurfAllowed(int id, CVehicle *v, const CVector &pp) // the SampSurf gates (libsamp 45612-45633) // PORT-ONLY STICKGATE_V1
+{ // PORT-ONLY STICKGATE_V1
+    if (id <= 0) return false; // PORT-ONLY STICKGATE_V1
+    bool occ = v->pDriver != NULL; // PORT-ONLY STICKGATE_V1
+    for (int i = 0; i < 8 && !occ; i++) occ = v->pPassengers[i] != NULL; // PORT-ONLY STICKGATE_V1
+    CVector vp = v->GetPosition(); // PORT-ONLY STICKGATE_V1
+    float dx = pp.x - vp.x, dy = pp.y - vp.y, dz = pp.z - vp.z; // PORT-ONLY STICKGATE_V1
+    float d2 = dx * dx + dy * dy + dz * dz; // PORT-ONLY STICKGATE_V1
+    return occ && __builtin_isfinite(d2) && d2 < 5.0f * 5.0f; // PORT-ONLY STICKGATE_V1
+} // PORT-ONLY STICKGATE_V1
 static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 { // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     g_sampPinned = false; // PORT-ONLY STICKSPD_V2 ENGINE:n/a
@@ -1978,6 +1989,7 @@ static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Pe
     { // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
         id = gid; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
         if (id < 0 || !g_sampVeh[id]) { id = -1; return; } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+        if (!SampSurfAllowed(id, g_sampVeh[id], p)) { id = -1; return; } // PORT-ONLY STICKGATE_V1
         CVehicle *v = g_sampVeh[id]; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
         CVector d = p - v->GetPosition(); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
         lx = DotProduct(d, v->GetMatrix().GetRight()); // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
@@ -1987,10 +1999,12 @@ static void SampStick(CPed *me, CPad *pad) // PORT-ONLY STICK ENGINE:src/Game/Pe
         return; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     CVehicle *v = g_sampVeh[id]; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
+    if (!SampSurfAllowed(id, v, p)) { char b[64]; snprintf(b, sizeof(b), "stick: release vehicle=%d (no surf)", id); SampCrumb(b); id = -1; return; } // PORT-ONLY STICKGATE_V1
     CVector n = v->GetPosition() + v->GetMatrix().GetRight() * lx + v->GetMatrix().GetForward() * ly + v->GetMatrix().GetUp() * lz; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     if (!me->m_pMat) return; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     me->m_pMat->tx = n.x; me->m_pMat->ty = n.y; me->m_pMat->tz = n.z; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
     g_sampPinned = true; // PORT-ONLY STICKSPD_V2 ENGINE:n/a
+    g_sampPinVeh = v; // PORT-ONLY STICKGATE_V1
     me->m_vecMoveSpeed = v->m_vecMoveSpeed; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102 PORT-ONLY STICKSPD_V2 (revert of STICKSPD_V1)
     last = n; // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
 } // PORT-ONLY STICK ENGINE:src/Game/Peds/Ped.cpp:2102
@@ -2032,23 +2046,13 @@ static void SampSurf(CPed *me, const CVector &pp)
     float off[3] = { 0.0f, 0.0f, 0.0f };
     int vid = -1;
     CEntity *e = me->m_pGroundPhysical; // LS:45604-45611 SURF_V3 ped+0x568 (526); Ped.h:364 names 0x568 m_pGroundPhysical, m_pEntityStandingOn is 0x584
+    if (g_sampPinned) e = g_sampPinVeh; // PORT-ONLY STICKGATE_V1
     int id = e ? SampVehIdOf((CVehicle *)e) : -1;
-    if (id > 0) // libsamp: vehicle id 0 is rejected
+    if (id > 0 && SampSurfAllowed(id, (CVehicle *)e, pp)) // LS:45612-45633 PORT-ONLY STICKGATE_V1
     {
-        CVehicle *v = (CVehicle *)e;
-        bool occ = v->pDriver != NULL; // LS:11079 SURF_V3 driver at +1120 (558)
-        for (int i = 0; i < 8 && !occ; i++) occ = v->pPassengers[i] != NULL; // LS:11090 SAMP_VEHICLE_PASSENGER_COUNT 8u (560)
-        if (occ)
-        {
-            CVector vp = v->GetPosition();
-            float dx = pp.x - vp.x, dy = pp.y - vp.y, dz = pp.z - vp.z;
-            float d2 = dx * dx + dy * dy + dz * dz;
-            if (__builtin_isfinite(d2) && d2 < 5.0f * 5.0f) // SAMP_SURFING_VEHICLE_MAX_DISTANCE
-            {
-                off[0] = dx; off[1] = dy; off[2] = dz;
-                vid = id;
-            }
-        }
+        CVector vp = ((CVehicle *)e)->GetPosition();
+        off[0] = pp.x - vp.x; off[1] = pp.y - vp.y; off[2] = pp.z - vp.z;
+        vid = id;
     }
     if (vid != last)
     {

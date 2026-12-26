@@ -42,3 +42,9 @@
 - Checked: host test 0 failures; snippet type check; patch applies to the base. Not built for iOS, not run on device.
 - Next: build; follow a remote car, bike, boat, aircraft and a truck with trailer at low and high ping; send `vehplay:` lines.
 - Watch: tyres resisting the sideways correction, remote bike lean, parked-but-driven car settling, rammed car.
+
+## STICKGATE_V1 (stickgate_v1.patch), base d6b06aac, libsamp ba17472
+- Feature: surf pin could move the local player while the packet said "not surfing" with speed 0. Files: SampGame.inc, LIBSAMP_LEDGER.md (row 45647), ledger_maps/stickgate_v1.md, HANDOFF.md.
+- Checked: host harness on the real SampStick/SampSurf text, 40 bad frames before, 0 after. Not built for iOS, not run on device. No kick log: link to the server kick NOT PROVEN.
+- Next: build; surf, have the driver leave, surf a long vehicle; send `onfoot_sync:`, `surf:`, `stick:`, `vehplay:` lines around any kick and the server kick text.
+- Open: vehplay snap=1 still moves a pinned player with the car.

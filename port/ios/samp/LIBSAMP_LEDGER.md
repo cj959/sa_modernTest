@@ -227,7 +227,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 9371 | vehicle_compat_skip_pending_slot | TODO |
 | 9387 | vehicle_compat_count_mods | TODO |
 | 9402 | vehicle_compat_disable_marker | TODO |
-| 9420 | vehicle_compat_destroy_slot | TODO |
+| 9420 | vehicle_compat_destroy_slot | TODO - PORT-ONLY VEHGHOST_V1 (awaiting test): server remove/replace was skipped on foot for the last used vehicle (m_pMyVehicle); skipped now only while seated; no MAP for the libsamp function, status stays TODO |
 | 9544 | vehicle_compat_create_slot | TODO |
 | 9615 | vehicle_compat_read_u8 | TODO |
 | 9624 | vehicle_compat_read_u32 | TODO |
@@ -246,7 +246,7 @@ Functions marked EARLIER THREAD were worked before this thread; their status was
 | 9887 | vehicle_compat_apply_damage | TODO |
 | 9945 | vehicle_compat_apply_created_state | TODO |
 | 9989 | vehicle_compat_apply_pending_slot | TODO: CTORFIELDS_V1 ADAPTED (user approved): 10076-10079 door lock + dirt -> m_eDoorLockState (Vehicle.h:402) and nBodyDirtLevel (Vehicle.h:383), COPIED (awaiting test), added after bIsLocked = false in SampGame.inc; 10076 constructor_fields_ok flag and 10080-10085 trace NOT COPIED (rule 17); position/order vs 10090+ DIFFERENT; rest of function NOT MAPPED; NOT CHECKED: CreateCarForScript runs the CAutomobile ctor lock (Automobile.cpp:431-435), later code resetting the lock, default dirt level; see ledger_maps |
-| 10167 | vehicle_compat_set_health | TODO - PORT-ONLY VEHHP_V1 (awaiting test, user gave go): libsamp writes the server vehicle health into the vehicle whoever drives it (10190); the port applied it only when pDriver != me (PASSENGER_V3), so a server SetVehicleHealth never reached the vehicle you drive and the incar packet sent the engine health; VEHHP_V1 applies it once per SET_HEALTH event (hdirty latch, consumed each tick) to the vehicle you drive; effect unknown until tested; NOT CHECKED: whether this is the health kick cause, SET_POS dirty flag still never consumed for a driven vehicle (stale teleport on exit), the vehicle_compat_health_plausible check (10167-10170) not copied, no MAP stored so status stays TODO |
+| 10167 | vehicle_compat_set_health | TODO - PORT-ONLY VEHHP_V1 (awaiting test, user gave go): libsamp writes the server vehicle health into the vehicle whoever drives it (10190); the port applied it only when pDriver != me (PASSENGER_V3), so a server SetVehicleHealth never reached the vehicle you drive and the incar packet sent the engine health; VEHHP_V1 applies it once per SET_HEALTH event (hdirty latch, consumed each tick) to the vehicle you drive; effect unknown until tested; NOT CHECKED: whether this is the health kick cause, SET_POS dirty flag still never consumed for a driven vehicle (stale teleport on exit), the vehicle_compat_health_plausible check (10167-10170) not copied, no MAP stored so status stays TODO; VEHGHOST_V1: SET_HEALTH no longer teleports, re-heads or stops an undriven vehicle (health only, 10190); awaiting test |
 | 10202 | vehicle_compat_put_local_player | TODO |
 | 10312 | vehicle_compat_defer_local_player_put | TODO |
 | 10339 | vehicle_compat_apply_pending_local_player_put | TODO |

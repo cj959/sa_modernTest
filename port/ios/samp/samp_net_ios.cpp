@@ -237,8 +237,7 @@ static void SampProcessVehicles()
         }
         else if (e.action == SAMP_RAKNET_VEHICLE_ACTION_SET_HEALTH && v.active)
         {
-            v.health = e.health;
-            v.dirty = 1;
+            v.health = e.health; // LS:10190 health only, no position write (VEHGHOST_V1)
             v.hdirty = 1; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
         }
         else if (e.action == SAMP_RAKNET_VEHICLE_ACTION_SET_POS && v.active)

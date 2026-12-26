@@ -48,3 +48,11 @@
 - Checked: host harness on the real SampStick/SampSurf text, 40 bad frames before, 0 after. Not built for iOS, not run on device. No kick log: link to the server kick NOT PROVEN.
 - Next: build; surf, have the driver leave, surf a long vehicle; send `onfoot_sync:`, `surf:`, `stick:`, `vehplay:` lines around any kick and the server kick text.
 - Open: vehplay snap=1 still moves a pinned player with the car.
+
+## VEHGHOST_V1 (vehghost_v1.patch), base 4451c1c7, libsamp ba17472
+- Feature: vehicle state with no driver. Files: SampGame.inc, samp_net_ios.cpp, LIBSAMP_LEDGER.md (rows 9420, 10167), ledger_maps/vehghost_v1.md, HANDOFF.md.
+- Cause: the last used vehicle was never removed or recreated on foot (guard tested m_pMyVehicle only). The same `continue` also dropped all its later syncs.
+- Cause 2: server SetVehicleHealth moved, re-headed and stopped an undriven vehicle.
+- Checked: source; patch applies to the base. Not built, not run on device. No log: link to the ban not proven on device.
+- Next: build; drive car A, exit, /respawn A from the server or go far and return; look for `vehicle DESTROY v=A`, `veh remove v=A`, `veh created v=A`, `send enter v=A`.
+- Open: SET_POS / SET_Z_ANGLE on the vehicle you drive is still ignored until you leave it; stale unoccupied event is not cleared on CREATE.

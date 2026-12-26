@@ -1228,7 +1228,7 @@ static void SampVehicles(CPed *me)
         }
         if (v && (!on || g_sampVehGen[i] != samp_ios_veh_gen(i)))
         {
-            if (me->m_pMyVehicle == v) continue;
+            if (me->m_nPedFlags.bInVehicle && me->m_pMyVehicle == v) continue; // PORT-ONLY VEHGHOST_V1 ENGINE:src/Game/Task/TaskCarAccessories.cpp:CTaskSimpleCarSetPedOut (m_pMyVehicle stays set on foot)
             { char rb[48]; snprintf(rb, sizeof(rb), "veh remove v=%d", i); SampCrumb(rb); }
             SampVehFree(v);
             g_sampVeh[i] = v = NULL;
@@ -1377,7 +1377,7 @@ static void SampVehicles(CPed *me)
                 char wb[64]; snprintf(wb, sizeof(wb), "veh col ready v=%d z=%.1f", i, v->GetPosition().z); SampCrumb(wb); // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
             } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
         } // PORT-ONLY VEHWAIT ENGINE:src/Game/Control/script.cpp:1657
-        if (on && v && samp_ios_veh_hdirty(i) && v->pDriver == me) v->m_nHealth = health; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
+        if (on && v && samp_ios_veh_hdirty(i)) v->m_nHealth = health; // LS:10190,10837-10838 PORT-ONLY VEHHP_V1 ENGINE:n/a
         if (on && v && v->pDriver != me) // PORT-ONLY PASSENGER_V3
         {
             if (samp_ios_veh_dirty(i))
